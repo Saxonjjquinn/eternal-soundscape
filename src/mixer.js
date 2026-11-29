@@ -282,7 +282,7 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   const momentDur = sets.some((m) => m.id === 'bowl') ? 9 : 6;
   let plan;
   if (auto) {
-    const AUTO_LEAD = 4, AUTO_GAP = 3, AUTO_TAIL = 5;
+    const AUTO_LEAD = 2, AUTO_GAP = 3, AUTO_TAIL = 2.5;
     const r0 = seeded(seed);
     // one quiet spot for little moments, after the middle recording
     const slotAfter = sets.length ? Math.floor((n - 1) / 2) : -1;
@@ -341,8 +341,8 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
     // first layer fades in from the start; the others drift in one after another
     // Music starts right away at 10% of its chosen volume and rises slowly to it.
     const musicRamp = auto ? Math.min(12, Math.max(4, seconds * 0.3)) : Math.min(45, Math.max(15, seconds * 0.25));
-    const fadeStart = k === 0 || l.music ? 0 : auto ? k : +(k * between(r, 7, 11)).toFixed(1);
-    const fadeLen = l.music ? musicRamp : k === 0 ? (auto ? 3 : 4) : auto ? 3 : 10;
+    const fadeStart = k === 0 || l.music ? 0 : auto ? 0 : +(k * between(r, 7, 11)).toFixed(1);
+    const fadeLen = l.music ? musicRamp : k === 0 ? (auto ? 1.5 : 4) : auto ? 2 : 10;
     const period = between(r, 18, 34).toFixed(1); // slow "breathing" in volume
     const phase = (r() * 6.28).toFixed(2);
     layerInfo.push({ fadeStart, fadeLen });
@@ -363,7 +363,7 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   const finalInputs = `[ducked][vox]${momentsWav ? `[${vIn + 2}:a]` : ''}`;
   f.push(
     `${finalInputs}amix=inputs=${momentsWav ? 3 : 2}:normalize=0:duration=first,` +
-      (auto ? `afade=t=in:d=3,afade=t=out:st=${seconds - 4}:d=4[out]` : `afade=t=in:d=4,afade=t=out:st=${seconds - 6}:d=6[out]`)
+      (auto ? `afade=t=in:d=1.5,afade=t=out:st=${seconds - 2}:d=2[out]` : `afade=t=in:d=4,afade=t=out:st=${seconds - 6}:d=6[out]`)
   );
   const premaster = path.join(workDir, 'premaster.wav');
   args.push('-filter_complex', f.join(';'), '-map', '[out]', '-c:a', 'pcm_s16le', premaster);

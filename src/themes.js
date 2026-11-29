@@ -53,7 +53,7 @@ const COMBOS = [
 // Limits for each tier. Plus is a placeholder until payments exist.
 const TIERS = {
   free: { maxClips: 2, minMinutes: 1, maxMinutes: 3, maxLayers: 2 },
-  plus: { maxClips: 8, minMinutes: 1, maxMinutes: 15, maxLayers: 3 },
+  plus: { maxClips: 8, minMinutes: 1, maxMinutes: 3, maxLayers: 3 },
 };
 
 const MAX_CLIP_SECONDS = 60; // longest stretch of a single recording we use

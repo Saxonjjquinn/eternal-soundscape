@@ -10,7 +10,7 @@ Parents upload candid recordings of their kids. The app blends them with a soft 
 2. **Choose your sounds**: layer up to 2 sounds (free) or 3 (Plus), each with its own volume, and hear them together before you create. Gentle Rain, Ocean Waves, Lullaby Glow and Music Box are free. Forest Morning, Cosy Fireplace, Starry Night and Soft Wind are Plus.
 3. **Little moments** (optional): wind chimes, a music-box phrase or a singing bowl, placed now and then in the quiet stretches between voices.
 4. **Add recordings**: voice memos, phone videos (only the sound is used) or record in the browser. Pick which part of each recording to use (up to 60 s). 2 recordings free, up to 8 on Plus.
-5. **Choose a length**: 1 to 3 minutes free, 5 / 10 / 15 minutes on Plus.
+5. **Choose a length**: match the recordings (default), or 1, 2 or 3 minutes.
 6. **Name it** and tick the parent/guardian permission box.
 7. **Create**: you get a player, a timeline showing where each voice, sound and moment lands, a Download button, and a link like `/s/AbC123xyz_-Q` that opens a full-screen player with a big play button, looping on by default and the screen kept awake while it plays.
 

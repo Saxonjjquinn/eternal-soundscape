@@ -2,7 +2,7 @@
   const $ = (s) => document.querySelector(s);
   const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
-  const LENGTHS = ['auto', 1, 2, 3, 5, 10, 15]; // 'auto' = as long as the recordings
+  const LENGTHS = ['auto', 1, 2, 3]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
   const CLIP_COLORS = ['#e07a5f', '#3d85c6', '#81b29a', '#f2a541', '#9b72cf', '#d1495b', '#2a9d8f', '#c08552'];
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -267,11 +267,11 @@
     });
     renderLengthHint();
   }
-  // matches the server: 4 s before, 3 s between recordings, 5 s after (plus room for a moment)
+  // matches the server: 2 s before, 3 s between recordings, 2.5 s after (plus room for a moment)
   function autoSeconds() {
     const ready = state.clips.filter((c) => c.duration);
     if (!ready.length) return 0;
-    return Math.ceil(4 + ready.reduce((a, c) => a + (c.to - c.from), 0) + 3 * (ready.length - 1) + 5 + (state.moments.length ? 9 : 0));
+    return Math.ceil(2 + ready.reduce((a, c) => a + (c.to - c.from), 0) + 3 * (ready.length - 1) + 2.5 + (state.moments.length ? 9 : 0));
   }
   function renderLengthHint() {
     if (state.minutes === 'auto') {
@@ -284,7 +284,7 @@
     if (state.clips.length > 1 && used > room) {
       hint.innerHTML = '<span class="warn">Your recordings add up to more than fits in this length, so some may be left out. Choose a longer duration or shorten a recording.</span>';
     } else {
-      hint.textContent = state.minutes >= 5 ? 'Each recording plays clearly once, then comes back now and then as a softer echo, with long quiet stretches between.' : state.minutes >= 3 ? 'Each recording plays clearly once, and may come back once as a softer echo.' : 'Each recording plays once, with quiet music in between. Players can loop it.';
+      hint.textContent = state.minutes >= 3 ? 'Each recording plays clearly once, and may come back once as a softer echo.' : 'Each recording plays once, with quiet music in between. Players can loop it.';
     }
   }
 
