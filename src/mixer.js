@@ -265,8 +265,11 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   // plays once) stretch their pauses so they fill the length; in longer ones
   // just open them up a little, since they come back as echoes anyway.
   const n = clips.length;
+  // seconds = 0/null: "match my recordings" - the soundscape is just as long as
+  // the recordings, with a few seconds of sound before and after.
+  const auto = !seconds;
   const room = seconds - 16 - 6 * (n - 1);
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < (auto ? 0 : n); i++) {
     // leave some quiet stretches for little moments if any were chosen
     const target = (seconds <= 120 ? room / n : durations[i] * 1.4) * (moments && moments.sets && moments.sets.length ? 0.75 : 1);
     const spaced = await spaceClip(prepared[i], path.join(workDir, `clip${i}-spaced.wav`), target);
@@ -277,7 +280,24 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   // moments: { dir, sets: [{ id, variants }] } - any number of kinds, mixed at random
   const sets = (moments && moments.sets) || [];
   const momentDur = sets.some((m) => m.id === 'bowl') ? 9 : 6;
-  const plan = schedule(durations, seconds, { seed, momentVariants: sets.length ? 4 : 0, momentDur });
+  let plan;
+  if (auto) {
+    const AUTO_LEAD = 4, AUTO_GAP = 3, AUTO_TAIL = 5;
+    const r0 = seeded(seed);
+    // one quiet spot for little moments, after the middle recording
+    const slotAfter = sets.length ? Math.floor((n - 1) / 2) : -1;
+    plan = { voices: [], moments: [] };
+    let t = AUTO_LEAD;
+    durations.forEach((dur, i) => {
+      plan.voices.push({ clip: i, start: t, dur, pan: +((i % 2 ? 1 : -1) * between(r0, 0.08, 0.25)).toFixed(2), gain: +between(r0, 0.9, 1).toFixed(2) });
+      t += dur;
+      if (i === slotAfter) { plan.moments.push({ start: t + 1.5, dur: momentDur, pan: +between(r0, -0.3, 0.3).toFixed(2) }); t += momentDur + 3; }
+      if (i < n - 1) t += AUTO_GAP;
+    });
+    seconds = Math.ceil(t + AUTO_TAIL);
+  } else {
+    plan = schedule(durations, seconds, { seed, momentVariants: sets.length ? 4 : 0, momentDur });
+  }
   // take turns between the chosen kinds (in a shuffled order) so each one is heard
   const mr = seeded(seed * 13 + 5);
   const turn = [...sets].sort(() => mr() - 0.5);
@@ -320,9 +340,9 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   layers.forEach((l, k) => {
     // first layer fades in from the start; the others drift in one after another
     // Music starts right away at 10% of its chosen volume and rises slowly to it.
-    const musicRamp = Math.min(45, Math.max(15, seconds * 0.25));
-    const fadeStart = k === 0 || l.music ? 0 : +(k * between(r, 7, 11)).toFixed(1);
-    const fadeLen = l.music ? musicRamp : k === 0 ? 4 : 10;
+    const musicRamp = auto ? Math.min(12, Math.max(4, seconds * 0.3)) : Math.min(45, Math.max(15, seconds * 0.25));
+    const fadeStart = k === 0 || l.music ? 0 : auto ? k : +(k * between(r, 7, 11)).toFixed(1);
+    const fadeLen = l.music ? musicRamp : k === 0 ? (auto ? 3 : 4) : auto ? 3 : 10;
     const period = between(r, 18, 34).toFixed(1); // slow "breathing" in volume
     const phase = (r() * 6.28).toFixed(2);
     layerInfo.push({ fadeStart, fadeLen });
@@ -343,7 +363,7 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   const finalInputs = `[ducked][vox]${momentsWav ? `[${vIn + 2}:a]` : ''}`;
   f.push(
     `${finalInputs}amix=inputs=${momentsWav ? 3 : 2}:normalize=0:duration=first,` +
-      `afade=t=in:d=4,afade=t=out:st=${seconds - 6}:d=6[out]`
+      (auto ? `afade=t=in:d=3,afade=t=out:st=${seconds - 4}:d=4[out]` : `afade=t=in:d=4,afade=t=out:st=${seconds - 6}:d=6[out]`)
   );
   const premaster = path.join(workDir, 'premaster.wav');
   args.push('-filter_complex', f.join(';'), '-map', '[out]', '-c:a', 'pcm_s16le', premaster);

@@ -73,7 +73,9 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
     // account/payment check before launch.
     const tierName = req.body.plus === '1' ? 'plus' : 'free';
     const tier = TIERS[tierName];
-    const minutes = Number(req.body.minutes);
+    // 'auto' = as long as the recordings, plus a few seconds either side
+    const auto = req.body.minutes === 'auto';
+    const minutes = auto ? 0 : Number(req.body.minutes);
     const title = String(req.body.title || '').trim().slice(0, 80) || 'Our soundscape';
     const parse = (v, d) => { try { return JSON.parse(v); } catch { return d; } };
 
@@ -94,7 +96,7 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
 
     if (!files.length) throw new Error('Please add at least one voice clip.');
     if (files.length > tier.maxClips) throw new Error(`You can add up to ${tier.maxClips} clips${tierName === 'free' ? ' on the free plan' : ''}.`);
-    if (!(minutes >= tier.minMinutes && minutes <= tier.maxMinutes)) throw new Error(`Length must be between ${tier.minMinutes} and ${tier.maxMinutes} minutes.`);
+    if (!auto && !(minutes >= tier.minMinutes && minutes <= tier.maxMinutes)) throw new Error(`Length must be between ${tier.minMinutes} and ${tier.maxMinutes} minutes.`);
     if (req.body.consent !== '1') throw new Error('Please confirm you have permission to use these recordings.');
     const clipInfo = parse(req.body.clipInfo, []);
 
@@ -114,7 +116,7 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
           to: clipInfo[i] && clipInfo[i].to,
         })),
         moments: momentSets.length ? { dir: path.join(PUBLIC, 'moments'), sets: momentSets.map((m) => ({ id: m.id, variants: m.variants })) } : null,
-        seconds: Math.round(minutes * 60),
+        seconds: auto ? 0 : Math.round(minutes * 60),
         output: path.join(dir, 'soundscape.mp3'),
         workDir,
         bedLevel,
@@ -131,7 +133,7 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
     timeline.unused = files.length - new Set(timeline.voices.map((v) => v.clip)).size;
     const meta = {
       id, title, theme: layers[0].theme.id, layers: layers.map((l) => ({ id: l.theme.id, volume: l.volume })), bedLevel, moments: momentSets.map((m) => m.id),
-      minutes, clips: files.length, tier: tierName, preview: req.body.preview === '1', createdAt: new Date().toISOString(), mixMs: Date.now() - started, timeline,
+      minutes: auto ? 'auto' : minutes, seconds: timeline.total, clips: files.length, tier: tierName, preview: req.body.preview === '1', createdAt: new Date().toISOString(), mixMs: Date.now() - started, timeline,
     };
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
     dropPreview(req.body.replaces);

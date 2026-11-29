@@ -2,14 +2,14 @@
   const $ = (s) => document.querySelector(s);
   const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
-  const LENGTHS = [1, 2, 3, 5, 10, 15];
+  const LENGTHS = ['auto', 1, 2, 3, 5, 10, 15]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
   const CLIP_COLORS = ['#e07a5f', '#3d85c6', '#81b29a', '#f2a541', '#9b72cf', '#d1495b', '#2a9d8f', '#c08552'];
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const curve = (level) => Math.pow(level, 1.25); // so each volume step is clearly audible
 
   let config;
-  const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, moments: [], minutes: 2, clips: [], plus: false };
+  const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, moments: [], minutes: 'auto', clips: [], plus: false };
   try { state.plus = localStorage.getItem('le-plus') === '1'; } catch {}
   const tier = () => config.tiers[state.plus ? 'plus' : 'free'];
   const themeById = (id) => config.themes.find((t) => t.id === id);
@@ -231,6 +231,7 @@
         if (m.id === 'none') state.moments = [];
         else state.moments = on ? state.moments.filter((x) => x !== m.id) : [...state.moments, m.id];
         renderMoments();
+        renderLengths();
       };
       b.addEventListener('click', choose);
       b.addEventListener('keydown', (e) => { if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); } });
@@ -248,13 +249,15 @@
     const wrap = $('#lengths');
     wrap.innerHTML = '';
     LENGTHS.forEach((m) => {
-      const locked = m > tier().maxMinutes;
+      const locked = m !== 'auto' && m > tier().maxMinutes;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'len' + (locked ? ' locked' : '');
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(state.minutes === m));
-      b.innerHTML = `${m} min${locked ? '<span class="lock">🔒 Plus</span>' : ''}`;
+      b.innerHTML = m === 'auto'
+        ? `Match my recordings<span class="lock">${autoSeconds() ? `about ${fmt(autoSeconds())}` : 'recommended'}</span>`
+        : `${m} min${locked ? '<span class="lock">🔒 Plus</span>' : ''}`;
       b.addEventListener('click', () => {
         if (locked) return openPlus();
         state.minutes = m;
@@ -264,7 +267,17 @@
     });
     renderLengthHint();
   }
+  // matches the server: 4 s before, 3 s between recordings, 5 s after (plus room for a moment)
+  function autoSeconds() {
+    const ready = state.clips.filter((c) => c.duration);
+    if (!ready.length) return 0;
+    return Math.ceil(4 + ready.reduce((a, c) => a + (c.to - c.from), 0) + 3 * (ready.length - 1) + 5 + (state.moments.length ? 9 : 0));
+  }
   function renderLengthHint() {
+    if (state.minutes === 'auto') {
+      $('#lengthHint').textContent = 'Just as long as your recordings, with a few seconds of sound fading in before and out after. It loops, so it can play all afternoon.';
+      return;
+    }
     const used = state.clips.reduce((a, c) => a + (c.duration ? c.to - c.from : 0), 0);
     const room = state.minutes * 60 - 16 - Math.max(0, state.clips.length - 1) * 4;
     const hint = $('#lengthHint');
@@ -339,7 +352,7 @@
       }
       list.appendChild(li);
     });
-    renderLengthHint();
+    renderLengths();
   }
 
   // Decode in the browser where we can: it lets us play the recording in the
