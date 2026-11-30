@@ -9,7 +9,7 @@
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
   let config;
-  const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, moments: [], minutes: 'auto', clips: [], plus: false };
+  const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, vol: {}, moments: [], minutes: 'auto', clips: [], plus: false };
   try { state.plus = localStorage.getItem('le-plus') === '1'; } catch {}
   const tier = () => config.tiers[state.plus ? 'plus' : 'free'];
   const themeById = (id) => config.themes.find((t) => t.id === id);
@@ -105,6 +105,7 @@
         state.music = c.music;
         state.bgLevel = c.bgLevel;
         state.musicLevel = c.musicLevel;
+        state.vol = {};
         stopAudition();
         renderAll();
         showError('');
@@ -173,6 +174,7 @@
         else state.ambience.push(t.id);
         showError('');
         renderBackground();
+        renderMixer();
       }));
     });
   }
@@ -188,6 +190,7 @@
         else state.music = t.id;
         showError('');
         renderMusic();
+        renderMixer();
       }));
     });
   }
@@ -206,10 +209,39 @@
       b.innerHTML = `${v * 100}%${v === def ? '<span class="lock">default</span>' : v === 0.25 ? '<span class="lock">very soft</span>' : ''}`;
       b.addEventListener('click', () => {
         state[key] = v;
+        // a group volume resets any fine-tuning of the sounds in that group
+        Object.keys(state.vol).forEach((id) => { if (groupOf(id) === key) delete state.vol[id]; });
         renderLevel(el, key);
         levelChanged(key);
+        renderMixer();
       });
       wrap.appendChild(b);
+    });
+  }
+
+  // ---------- fine-tune each sound (step 8, next to Preview) ----------
+  const groupOf = (id) => (themeById(id).kind === 'music' ? 'musicLevel' : 'bgLevel');
+  const levelOf = (id) => (state.vol[id] != null ? state.vol[id] : state[groupOf(id)]);
+  function renderMixer() {
+    const wrap = $('#mixer');
+    const rows = [];
+    if (state.clips.length) rows.push({ id: 'voice', name: 'Your recordings', get: () => state.voiceLevel, set: (v) => { state.voiceLevel = v; renderLevel('#voiceLevel', 'voiceLevel'); } });
+    [...state.ambience, ...(state.music ? [state.music] : [])].forEach((id) => rows.push({
+      id, name: themeById(id).name, get: () => levelOf(id), set: (v) => { state.vol[id] = v; },
+    }));
+    wrap.hidden = !rows.length;
+    wrap.innerHTML = rows.length ? '<p class="subq-label">Volume of each sound</p>' : '';
+    rows.forEach((row) => {
+      const r = document.createElement('label');
+      r.className = 'mix-row';
+      const pct = Math.round(row.get() * 100);
+      r.innerHTML = `<span class="mix-name"></span><input type="range" min="5" max="100" step="5" value="${pct}"><output>${pct}%</output>`;
+      r.querySelector('.mix-name').textContent = row.name;
+      const input = r.querySelector('input'), out = r.querySelector('output');
+      input.setAttribute('aria-label', `${row.name} volume`);
+      input.addEventListener('input', () => { out.textContent = `${input.value}%`; row.set(Number(input.value) / 100); });
+      input.addEventListener('change', updatePreviewNote);
+      wrap.appendChild(r);
     });
   }
 
@@ -354,6 +386,7 @@
       list.appendChild(li);
     });
     renderLengths();
+    renderMixer();
   }
 
   // Decode in the browser where we can: it lets us play the recording in the
@@ -515,6 +548,7 @@
     renderMusic();
     renderLevel('#musicLevel', 'musicLevel');
     renderLengths();
+    renderMixer();
   }
 
   // ---------- submit ----------
@@ -522,7 +556,7 @@
 
   // What the soundscape is made from (not the title), so we know if a preview is still current.
   function fingerprint() {
-    return JSON.stringify([state.ambience, state.music, state.bgLevel, state.musicLevel, state.voiceLevel, state.moments, state.minutes,
+    return JSON.stringify([state.ambience, state.music, state.bgLevel, state.musicLevel, state.voiceLevel, state.vol, state.moments, state.minutes,
       state.clips.map((c) => [c.name, c.from, c.to, c.file.size])]);
   }
   let preview = null; // { id, fp, data }
@@ -537,8 +571,8 @@
 
   function buildForm(isPreview) {
     const layers = [
-      ...state.ambience.map((id) => ({ id, volume: curve(state.bgLevel) })),
-      ...(state.music ? [{ id: state.music, volume: curve(state.musicLevel) }] : []),
+      ...state.ambience.map((id) => ({ id, volume: curve(levelOf(id)) })),
+      ...(state.music ? [{ id: state.music, volume: curve(levelOf(state.music)) }] : []),
     ];
     const fd = new FormData();
     fd.append('layers', JSON.stringify(layers));
@@ -602,14 +636,15 @@
   });
 
   // if anything changes after a preview, say so
-  document.addEventListener('click', () => setTimeout(() => {
+  document.addEventListener('click', () => setTimeout(updatePreviewNote, 0));
+  function updatePreviewNote() {
     if (preview && !$('#previewBox').hidden) {
       const stale = preview.fp !== fingerprint();
       $('#previewNote').textContent = stale
         ? 'You\'ve changed something since this preview. Tap Preview to hear the new version.'
         : 'This is exactly how it will sound. Happy? Tap Create. Otherwise change anything above and preview again.';
     }
-  }, 0));
+  }
 
   $('#create').addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -89,7 +89,7 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
     if (layers.length > tier.maxLayers) throw new Error(`You can layer up to ${tier.maxLayers} sounds${tierName === 'free' ? ' on the free plan' : ''}.`);
     const locked = layers.find((l) => !l.theme.free && tierName !== 'plus');
     if (locked) throw new Error(`${locked.theme.name} is a Plus sound.`);
-    const voiceLevel = [0.25, 0.5, 0.75, 1].includes(Number(req.body.voiceLevel)) ? Number(req.body.voiceLevel) : 1;
+    const voiceLevel = Number(req.body.voiceLevel) >= 0.05 && Number(req.body.voiceLevel) <= 1 ? Number(req.body.voiceLevel) : 1;
     const bedLevel = [0.25, 0.5, 0.75, 1].includes(Number(req.body.bedLevel)) ? Number(req.body.bedLevel) : 0.5;
     // little moments: any number of kinds, comma separated ("none" or empty for none)
     const momentSets = [...new Set(String(req.body.moments || '').split(','))].map((id) => MOMENTS.find((m) => m.id === id.trim())).filter((m) => m && m.variants);

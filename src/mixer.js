@@ -363,7 +363,7 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   const bedLabels = layers.map((_, k) => `[b${k}]`).join('');
   f.push(layers.length > 1 ? `${bedLabels}amix=inputs=${layers.length}:normalize=0:duration=first[bed]` : `[b0]anull[bed]`);
   f.push(`[bed][${vIn}:a]sidechaincompress=threshold=0.015:ratio=4:attack=150:release=1800[ducked]`);
-  const vGain = Math.pow(Math.max(0.25, Math.min(1, Number(voiceLevel) || 1)), 1.25);
+  const vGain = Math.pow(Math.max(0.05, Math.min(1, Number(voiceLevel) || 1)), 1.25);
   f.push(`[${vIn + 1}:a]volume=${vGain.toFixed(3)}[vox]`);
   const finalInputs = `[ducked][vox]${momentsWav ? `[${vIn + 2}:a]` : ''}`;
   f.push(
