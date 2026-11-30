@@ -96,15 +96,15 @@
       const vol = document.getElementById('vol');
       const PLAY = '<path d="M7 4.5v15l13-7.5z"/>';
       const PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+      const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
       let wakeLock = null;
+      let loopOn = true;
 
-      audio.src = d.audioUrl;
-      audio.loop = true;
       document.getElementById('download').href = d.downloadUrl;
       try { const v = localStorage.getItem('le-vol'); if (v !== null) vol.value = v; } catch {}
-      audio.volume = Number(vol.value);
+      // let Web Audio play even with an iPhone's silent switch on
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 
-      const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
       async function keepAwake(on) {
         try {
           if (on && 'wakeLock' in navigator && !wakeLock) {
@@ -113,37 +113,122 @@
           } else if (!on && wakeLock) { await wakeLock.release(); }
         } catch {}
       }
-      function sync() {
-        const on = !audio.paused;
+      function showState(on) {
         icon.innerHTML = on ? PAUSE : PLAY;
         play.setAttribute('aria-label', on ? 'Pause' : 'Play');
         document.body.classList.toggle('playing', on);
         keepAwake(on);
       }
-      play.addEventListener('click', () => (audio.paused ? audio.play() : audio.pause()));
-      audio.addEventListener('play', sync);
-      audio.addEventListener('pause', sync);
-      audio.addEventListener('timeupdate', () => {
-        document.getElementById('time').textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration || d.minutes * 60)}`;
-        document.getElementById('progress').style.width = `${(audio.currentTime / (audio.duration || 1)) * 100}%`;
-      });
+      function showTime(pos, dur) {
+        document.getElementById('time').textContent = `${fmt(pos)} / ${fmt(dur)}`;
+        document.getElementById('progress').style.width = `${(pos / (dur || 1)) * 100}%`;
+      }
+      const total = d.seconds || (typeof d.minutes === 'number' ? d.minutes * 60 : 0);
+      showTime(0, total);
+
+      // ---- Gapless player: the soundscape is decoded once and looped sample-
+      // accurately with Web Audio (an <audio> loop leaves a small gap). ----
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const wa = { ctx: null, buf: null, src: null, gain: null, startedAt: 0, offset: 0, playing: false, ready: null };
+      if (AC) {
+        wa.ctx = new AC();
+        wa.ready = (async () => {
+          const data = await fetch(d.audioUrl).then((r) => r.arrayBuffer());
+          const decoded = await new Promise((res, rej) => { const p = wa.ctx.decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); });
+          wa.buf = trimPadding(decoded);
+          wa.gain = wa.ctx.createGain();
+          wa.gain.gain.value = 0;
+          wa.gain.connect(wa.ctx.destination);
+          return true;
+        })().catch(() => false);
+      }
+      // MP3 adds a little digital silence at both ends; the soundscape itself never
+      // starts or ends in silence, so cut it off to make the loop join seamless.
+      function trimPadding(b) {
+        const chans = [...Array(b.numberOfChannels).keys()].map((c) => b.getChannelData(c));
+        const loud = (i) => chans.some((ch) => Math.abs(ch[i]) > 1e-4);
+        let a = 0, z = b.length - 1;
+        while (a < z && !loud(a)) a++;
+        while (z > a && !loud(z)) z--;
+        if (a === 0 && z === b.length - 1) return b;
+        const out = wa.ctx.createBuffer(b.numberOfChannels, z - a + 1, b.sampleRate);
+        chans.forEach((ch, c) => out.getChannelData(c).set(ch.subarray(a, z + 1)));
+        return out;
+      }
+      const waPos = () => {
+        const dur = wa.buf.duration;
+        const p = wa.ctx.currentTime - wa.startedAt;
+        return loopOn ? p % dur : Math.min(p, dur);
+      };
+      function waStart() {
+        const src = wa.ctx.createBufferSource();
+        src.buffer = wa.buf;
+        src.loop = loopOn;
+        src.connect(wa.gain);
+        src.onended = () => { if (wa.src === src && !src.loop) { wa.playing = false; wa.offset = 0; wa.src = null; showState(false); } };
+        src.start(0, wa.offset);
+        wa.startedAt = wa.ctx.currentTime - wa.offset;
+        wa.src = src;
+        wa.playing = true;
+        // drift in gently rather than starting abruptly
+        wa.gain.gain.cancelScheduledValues(wa.ctx.currentTime);
+        wa.gain.gain.setValueAtTime(0, wa.ctx.currentTime);
+        wa.gain.gain.linearRampToValueAtTime(Number(vol.value), wa.ctx.currentTime + 1.5);
+        showState(true);
+      }
+      function waStop() {
+        wa.offset = waPos();
+        const src = wa.src; wa.src = null; wa.playing = false;
+        wa.gain.gain.setTargetAtTime(0, wa.ctx.currentTime, 0.05);
+        setTimeout(() => { try { src.stop(); } catch {} }, 250);
+        showState(false);
+      }
+      setInterval(() => { if (wa.playing) showTime(waPos(), wa.buf.duration); }, 250);
+
+      // ---- fallback: a plain <audio> element ----
+      let fallback = false;
+      function useFallback() {
+        fallback = true;
+        audio.src = d.audioUrl;
+        audio.loop = loopOn;
+        audio.volume = Number(vol.value);
+        audio.addEventListener('play', () => showState(true));
+        audio.addEventListener('pause', () => showState(false));
+        audio.addEventListener('timeupdate', () => showTime(audio.currentTime, audio.duration || total));
+      }
+      if (!wa.ready) useFallback();
+
+      async function toggle() {
+        if (fallback) return audio.paused ? audio.play() : audio.pause();
+        if (wa.playing) return waStop();
+        const resumed = wa.ctx.resume(); // inside the tap, so phones allow sound
+        play.disabled = true;
+        const ok = await wa.ready;
+        play.disabled = false;
+        if (!ok) { useFallback(); return audio.play(); }
+        await resumed;
+        waStart();
+      }
+      play.addEventListener('click', toggle);
       loopBtn.addEventListener('click', () => {
-        audio.loop = !audio.loop;
-        loopBtn.setAttribute('aria-pressed', String(audio.loop));
+        loopOn = !loopOn;
+        loopBtn.setAttribute('aria-pressed', String(loopOn));
+        if (fallback) audio.loop = loopOn;
+        else if (wa.src) { if (!loopOn) wa.startedAt = wa.ctx.currentTime - waPos(); wa.src.loop = loopOn; }
       });
       vol.addEventListener('input', () => {
-        audio.volume = Number(vol.value);
+        if (fallback) audio.volume = Number(vol.value);
+        else if (wa.gain) wa.gain.gain.setTargetAtTime(Number(vol.value), wa.ctx.currentTime, 0.05);
         try { localStorage.setItem('le-vol', vol.value); } catch {}
       });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && !audio.paused) keepAwake(true); });
-      document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); play.click(); } });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && (wa.playing || !audio.paused)) keepAwake(true); });
+      document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); toggle(); } });
 
       if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({ title: d.title, artist: 'Little Echoes', album: d.themeName });
-        navigator.mediaSession.setActionHandler('play', () => audio.play());
-        navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+        navigator.mediaSession.setActionHandler('play', () => { if (!wa.playing) toggle(); });
+        navigator.mediaSession.setActionHandler('pause', () => { if (wa.playing || !audio.paused) toggle(); });
       }
-      document.getElementById('time').textContent = `0:00 / ${fmt(d.minutes * 60)}`;
     })();
   </script>
 </body>

@@ -240,7 +240,7 @@ async function renderTrack(items, total, output, extra = () => '') {
 
 /**
  * @param {object} o
- * @param {{file:string, volume:number, music?:boolean}[]} o.layers  ambient beds (1–3), volume 0..1
+ * @param {{file:string, volume:number, music?:boolean, noise?:boolean}[]} o.layers  ambient beds (1–3), volume 0..1
  * @param {{file:string, from?:number, to?:number, name?:string}[]} o.clips
  * @param {{dir:string, sets:{id:string, variants:number}[]}|null} o.moments
  * @param {number} o.seconds
@@ -307,11 +307,16 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
     m.file = path.join(moments.dir, `${set.id}-${1 + Math.floor(mr() * set.variants)}.mp3`);
   });
 
+  // Everything is rendered FOLD seconds longer than the soundscape; that extra
+  // tail is then crossfaded over the start, so the file loops without a seam.
+  const FOLD = 2;
+  const renderLen = seconds + FOLD;
+
   // Pass 2a: voice track and moments track.
   const voicesWav = path.join(workDir, 'voices.wav');
   await renderTrack(
     plan.voices.map((v) => ({ ...v, file: prepared[v.clip] })),
-    seconds,
+    renderLen,
     voicesWav,
     (v) => `atrim=0:${v.dur.toFixed(2)},afade=t=in:d=${v.echo ? 1.2 : 0.25},afade=t=out:st=${Math.max(0, v.dur - (v.echo ? 1.5 : 0.6)).toFixed(2)}:d=${v.echo ? 1.5 : 0.6},` +
       (v.echo ? 'lowpass=f=2800,aecho=0.8:0.6:60|140|260:0.3|0.2|0.12,' : 'aecho=0.85:0.5:45|95:0.18|0.1,')
@@ -321,7 +326,7 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
     momentsWav = path.join(workDir, 'moments.wav');
     await renderTrack(
       plan.moments.map((m) => ({ ...m, gain: +(0.8 * Math.sqrt(level)).toFixed(3) })),
-      seconds,
+      renderLen,
       momentsWav
     );
   }
@@ -338,21 +343,21 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   const layerScale = 1 / Math.sqrt(layers.length); // similar overall bed level however many layers
   const layerInfo = [];
   layers.forEach((l, k) => {
-    // first layer fades in from the start; the others drift in one after another
-    // Music starts right away at 10% of its chosen volume and rises slowly to it.
-    const musicRamp = auto ? Math.min(12, Math.max(4, seconds * 0.3)) : Math.min(45, Math.max(15, seconds * 0.25));
-    const fadeStart = k === 0 || l.music ? 0 : auto ? 0 : +(k * between(r, 7, 11)).toFixed(1);
-    const fadeLen = l.music ? musicRamp : k === 0 ? (auto ? 1.5 : 4) : auto ? 2 : 10;
+    // Every layer runs the whole way through (the loop fold fades them in).
+    // Music starts at half its chosen volume and rises gently to it.
+    const musicRamp = auto ? Math.min(10, Math.max(4, seconds * 0.3)) : Math.min(30, Math.max(10, seconds * 0.2));
+    const fadeStart = 0;
+    const fadeLen = l.music ? musicRamp : FOLD;
+    // steady noise (rain, waves, fan, wind) sits lower than everything else
+    const noiseTrim = l.noise ? 0.55 : 1;
     const period = between(r, 18, 34).toFixed(1); // slow "breathing" in volume
     const phase = (r() * 6.28).toFixed(2);
     layerInfo.push({ fadeStart, fadeLen });
     f.push(
-      `[${k}:a]aformat=sample_rates=${SR}:channel_layouts=stereo,atrim=0:${seconds},asetpts=PTS-STARTPTS,` +
-        `volume=${(Math.max(0, Math.min(1, l.volume)) * layerScale * 1.25 * level).toFixed(3)},` +
+      `[${k}:a]aformat=sample_rates=${SR}:channel_layouts=stereo,atrim=0:${renderLen},asetpts=PTS-STARTPTS,` +
+        `volume=${(Math.max(0, Math.min(1, l.volume)) * noiseTrim * layerScale * 1.25 * level).toFixed(3)},` +
         `volume='0.86+0.14*sin(2*PI*t/${period}+${phase})':eval=frame,` +
-        (l.music
-          ? `volume='0.1+0.9*min(1,t/${musicRamp.toFixed(1)})':eval=frame,afade=t=in:d=2[b${k}]`
-          : `afade=t=in:st=${fadeStart}:d=${fadeLen}[b${k}]`)
+        (l.music ? `volume='0.5+0.5*min(1,t/${musicRamp.toFixed(1)})':eval=frame[b${k}]` : `anull[b${k}]`)
     );
   });
   const bedLabels = layers.map((_, k) => `[b${k}]`).join('');
@@ -362,18 +367,24 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   f.push(`[${vIn + 1}:a]volume=${vGain.toFixed(3)}[vox]`);
   const finalInputs = `[ducked][vox]${momentsWav ? `[${vIn + 2}:a]` : ''}`;
   f.push(
-    `${finalInputs}amix=inputs=${momentsWav ? 3 : 2}:normalize=0:duration=first,` +
-      (auto ? `afade=t=in:d=1.5,afade=t=out:st=${seconds - 2}:d=2[out]` : `afade=t=in:d=4,afade=t=out:st=${seconds - 6}:d=6[out]`)
+    `${finalInputs}amix=inputs=${momentsWav ? 3 : 2}:normalize=0:duration=first,asplit[m1][m2]`
   );
+  // the loop fold: the extra tail fades out over the start as the start fades in
+  f.push(`[m1]atrim=0:${seconds},asetpts=PTS-STARTPTS,afade=t=in:d=${FOLD}:curve=qsin[head]`);
+  f.push(`[m2]atrim=${seconds}:${renderLen},asetpts=PTS-STARTPTS,afade=t=out:d=${FOLD}:curve=qsin[tail]`);
+  f.push(`[head][tail]amix=inputs=2:normalize=0:duration=first[out]`);
   const premaster = path.join(workDir, 'premaster.wav');
   args.push('-filter_complex', f.join(';'), '-map', '[out]', '-c:a', 'pcm_s16le', premaster);
   await run(args);
 
-  // Level the finished mix with one fixed gain (not an automatic leveller,
-  // which would pull the quiet ambience-only stretches up between voices),
-  // then a gentle peak limiter.
-  const lufs = await measureLufs(premaster);
-  const gainDb = lufs == null ? 0 : Math.max(-20, Math.min(20, -20 - lufs));
+  // Level the finished mix with one fixed gain set from the VOICES, so the
+  // recordings always land at the same loudness and the chosen sound volumes
+  // stay where they were put (levelling the whole mix would push quiet
+  // background sounds back up when the voices are short). Then a gentle limiter.
+  const voiceLufs = await measureLufs(voicesWav);
+  const gainDb = voiceLufs != null
+    ? Math.max(-20, Math.min(20, -19 - voiceLufs))
+    : Math.max(-20, Math.min(20, -20 - ((await measureLufs(premaster)) ?? -20)));
   const master = ['-i', premaster, '-af', `volume=${gainDb.toFixed(2)}dB,alimiter=limit=0.84:attack=5:release=80:level=disabled`, '-ar', String(SR), '-c:a', 'libmp3lame', '-b:a', '192k'];
   if (title) master.push('-metadata', `title=${title}`);
   master.push(output);

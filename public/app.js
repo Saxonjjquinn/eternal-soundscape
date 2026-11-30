@@ -6,7 +6,7 @@
   const LEVELS = [0.25, 0.5, 0.75, 1];
   const CLIP_COLORS = ['#e07a5f', '#3d85c6', '#81b29a', '#f2a541', '#9b72cf', '#d1495b', '#2a9d8f', '#c08552'];
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const curve = (level) => Math.pow(level, 1.25); // so each volume step is clearly audible
+  const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
   let config;
   const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, moments: [], minutes: 'auto', clips: [], plus: false };
@@ -14,6 +14,7 @@
   const tier = () => config.tiers[state.plus ? 'plus' : 'free'];
   const themeById = (id) => config.themes.find((t) => t.id === id);
   const layerCount = () => state.ambience.length + (state.music ? 1 : 0);
+  const noiseTrim = (id) => (themeById(id).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
   const gradient = (c) => `linear-gradient(135deg, ${c[0]}, ${c[1]})`;
 
   // ---------- listening to sounds (the ▶ on each card, and volume changes) ----------
@@ -53,11 +54,11 @@
     if (btn) btn.innerHTML = PAUSE;
     sounds.forEach((x) => x.el.addEventListener('ended', () => { if (audition && audition.sounds === sounds && !x.el.loop) stopAudition(); }));
   }
-  function playAudition(btn, src, { loop = true, key = null } = {}) {
+  function playAudition(btn, src, { loop = true, key = null, scale = 1 } = {}) {
     const same = audition && audition.btn === btn;
     stopAudition();
     if (same) return;
-    startAudition(btn, [makeSound(src, { loop, key })]);
+    startAudition(btn, [makeSound(src, { loop, key, scale })]);
   }
   // A volume choice changes what's playing straight away. If nothing of that
   // kind is playing, play the chosen sounds for a few seconds at the new level.
@@ -72,7 +73,7 @@
     if (!ids.length) return;
     stopAudition();
     const scale = 1 / Math.sqrt(ids.length);
-    startAudition(null, ids.map((id) => makeSound(`/beds/${id}.mp3`, { key, scale })), { stopAfter: 12000 });
+    startAudition(null, ids.map((id) => makeSound(`/beds/${id}.mp3`, { key, scale: scale * noiseTrim(id) })), { stopAfter: 12000 });
   }
 
   // ---------- favourite combinations ----------
@@ -119,7 +120,7 @@
     if (same) return;
     const scale = 1.2 / Math.sqrt(c.ambience.length + 1);
     startAudition(btn, [
-      ...c.ambience.map((id) => makeSound(`/beds/${id}.mp3`, { level: c.bgLevel, scale })),
+      ...c.ambience.map((id) => makeSound(`/beds/${id}.mp3`, { level: c.bgLevel, scale: scale * noiseTrim(id) })),
       makeSound(`/beds/${c.music}.mp3`, { level: c.musicLevel, scale }),
     ]);
   }
@@ -140,7 +141,7 @@
     el.querySelector('h3').textContent = t.name;
     el.querySelector('p').textContent = t.blurb;
     const btn = el.querySelector('.play');
-    btn.addEventListener('click', (e) => { e.stopPropagation(); playAudition(btn, `/beds/${t.id}.mp3`, { key: t.kind === 'music' ? 'musicLevel' : 'bgLevel' }); });
+    btn.addEventListener('click', (e) => { e.stopPropagation(); playAudition(btn, `/beds/${t.id}.mp3`, { key: t.kind === 'music' ? 'musicLevel' : 'bgLevel', scale: noiseTrim(t.id) }); });
     const go = () => (locked ? openPlus() : onToggle());
     el.addEventListener('click', go);
     el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } });
