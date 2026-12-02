@@ -6,7 +6,7 @@
 //   is heard clearly once; longer soundscapes bring them back as softer, more
 //   distant echoes (cycling through all before any repeats, never the same clip
 //   twice in a row), each placed slightly left or right.
-//   Small "moments" (chimes, music-box phrases) go in some of the quiet gaps.
+//   Small "moments" (chimes, a piano phrase…) repeat softly throughout.
 // Pass 2a: render the voice track and the moments track.
 // Pass 2b: loop up to three ambient layers, bring them in one at a time,
 //   let each breathe slowly in volume, dip them under the voices, add the
@@ -112,6 +112,20 @@ async function spaceClip(file, output, target) {
   await run(['-i', file, '-filter_complex', f.join(';'), '-map', '[out]', '-ac', '2', '-ar', String(SR), '-c:a', 'pcm_s16le', output]);
   const out = wavSeconds(output);
   return { file: output, dur: out, stretched: out - dur };
+}
+
+// How long a sound effect is actually audible (ignoring its silent tail).
+const audibleCache = new Map();
+async function audibleLength(file) {
+  if (audibleCache.has(file)) return audibleCache.get(file);
+  const out = await run(['-i', file, '-af', 'silencedetect=noise=-50dB:d=0.4', '-f', 'null', '-'], 'info');
+  const dur = out.match(/time=(\d+):(\d+):([\d.]+)/g);
+  const total = dur ? (([h, m, s2]) => h * 3600 + m * 60 + s2)(dur[dur.length - 1].slice(5).split(':').map(Number)) : 5;
+  const starts = [...out.matchAll(/silence_start: ([\d.]+)/g)].map((m) => Number(m[1]));
+  const lastStart = starts.length ? starts[starts.length - 1] : total;
+  const len = Math.max(1, lastStart > 0.5 ? lastStart : total);
+  audibleCache.set(file, len);
+  return len;
 }
 
 // Small deterministic random generator so a given soundscape can be rebuilt identically.
@@ -270,47 +284,53 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   const auto = !seconds;
   const room = seconds - 16 - 6 * (n - 1);
   for (let i = 0; i < (auto ? 0 : n); i++) {
-    // leave some quiet stretches for little moments if any were chosen
-    const target = (seconds <= 120 ? room / n : durations[i] * 1.4) * (moments && moments.sets && moments.sets.length ? 0.75 : 1);
+    const target = seconds <= 120 ? room / n : durations[i] * 1.4;
     const spaced = await spaceClip(prepared[i], path.join(workDir, `clip${i}-spaced.wav`), target);
     prepared[i] = spaced.file;
     durations[i] = spaced.dur;
   }
 
-  // moments: { dir, sets: [{ id, variants }] } - any number of kinds, mixed at random
+  // moments: { dir, sets: [{ id, variants, volume }] } - any number of kinds
   const sets = (moments && moments.sets) || [];
-  const momentDur = sets.some((m) => m.id === 'bowl') ? 9 : 6;
   let plan;
   if (auto) {
     const AUTO_LEAD = 2, AUTO_GAP = 3, AUTO_TAIL = 2.5;
     const r0 = seeded(seed);
-    // one quiet spot for little moments, after the middle recording
-    const slotAfter = sets.length ? Math.floor((n - 1) / 2) : -1;
     plan = { voices: [], moments: [] };
     let t = AUTO_LEAD;
     durations.forEach((dur, i) => {
       plan.voices.push({ clip: i, start: t, dur, pan: +((i % 2 ? 1 : -1) * between(r0, 0.08, 0.25)).toFixed(2), gain: +between(r0, 0.9, 1).toFixed(2) });
       t += dur;
-      if (i === slotAfter) { plan.moments.push({ start: t + 1.5, dur: momentDur, pan: +between(r0, -0.3, 0.3).toFixed(2) }); t += momentDur + 3; }
       if (i < n - 1) t += AUTO_GAP;
     });
     seconds = Math.ceil(t + AUTO_TAIL);
   } else {
-    plan = schedule(durations, seconds, { seed, momentVariants: sets.length ? 4 : 0, momentDur });
+    plan = schedule(durations, seconds, { seed });
   }
-  // take turns between the chosen kinds (in a shuffled order) so each one is heard
-  const mr = seeded(seed * 13 + 5);
-  const turn = [...sets].sort(() => mr() - 0.5);
-  plan.moments.forEach((m, k) => {
-    const set = turn[k % turn.length];
-    m.kind = set.id;
-    m.file = path.join(moments.dir, `${set.id}-${1 + Math.floor(mr() * set.variants)}.mp3`);
-  });
 
   // Everything is rendered FOLD seconds longer than the soundscape; that extra
   // tail is then crossfaded over the start, so the file loops without a seam.
   const FOLD = 2;
   const renderLen = seconds + FOLD;
+
+  // Little moments repeat softly all the way through, at a steady level, each
+  // kind on its own: one plays, a quiet pause of a few seconds, then another.
+  plan.moments = [];
+  for (let si = 0; si < sets.length; si++) {
+    const set = sets[si];
+    const mr = seeded(seed * 31 + si * 7 + 1);
+    let t = between(mr, 0.5, 2.5) + si * 1.7;
+    let prev = 0;
+    while (t < renderLen - 1) {
+      let v = 1 + Math.floor(mr() * set.variants);
+      if (v === prev && set.variants > 1) v = (v % set.variants) + 1;
+      prev = v;
+      const file = path.join(moments.dir, `${set.id}-${v}.mp3`);
+      const len = await audibleLength(file);
+      plan.moments.push({ start: +t.toFixed(2), dur: +len.toFixed(2), kind: set.id, file, pan: +between(mr, -0.45, 0.45).toFixed(2), gain: +(Math.max(0, Math.min(1, set.volume ?? 0.3)) * 0.5).toFixed(3) });
+      t += Math.min(len * 0.6, 4) + between(mr, 2, 3.5); // a few quiet seconds after the main part, then the next
+    }
+  }
 
   // Pass 2a: voice track and moments track.
   const voicesWav = path.join(workDir, 'voices.wav');
@@ -325,7 +345,7 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   if (plan.moments.length) {
     momentsWav = path.join(workDir, 'moments.wav');
     await renderTrack(
-      plan.moments.map((m) => ({ ...m, gain: +(0.8 * Math.sqrt(level)).toFixed(3) })),
+      plan.moments,
       renderLen,
       momentsWav
     );
@@ -361,14 +381,14 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
     );
   });
   const bedLabels = layers.map((_, k) => `[b${k}]`).join('');
-  f.push(layers.length > 1 ? `${bedLabels}amix=inputs=${layers.length}:normalize=0:duration=first[bed]` : `[b0]anull[bed]`);
+  // little moments join the background, so they dip under the voices too
+  const bedInputs = bedLabels + (momentsWav ? `[${vIn + 2}:a]` : '');
+  const bedCount = layers.length + (momentsWav ? 1 : 0);
+  f.push(bedCount > 1 ? `${bedInputs}amix=inputs=${bedCount}:normalize=0:duration=first[bed]` : `[b0]anull[bed]`);
   f.push(`[bed][${vIn}:a]sidechaincompress=threshold=0.015:ratio=4:attack=150:release=1800[ducked]`);
   const vGain = Math.pow(Math.max(0.05, Math.min(1, Number(voiceLevel) || 1)), 1.25);
   f.push(`[${vIn + 1}:a]volume=${vGain.toFixed(3)}[vox]`);
-  const finalInputs = `[ducked][vox]${momentsWav ? `[${vIn + 2}:a]` : ''}`;
-  f.push(
-    `${finalInputs}amix=inputs=${momentsWav ? 3 : 2}:normalize=0:duration=first,asplit[m1][m2]`
-  );
+  f.push(`[ducked][vox]amix=inputs=2:normalize=0:duration=first,asplit[m1][m2]`);
   // the loop fold: the extra tail fades out over the start as the start fades in
   f.push(`[m1]atrim=0:${seconds},asetpts=PTS-STARTPTS,afade=t=in:d=${FOLD}:curve=qsin[head]`);
   f.push(`[m2]atrim=${seconds}:${renderLen},asetpts=PTS-STARTPTS,afade=t=out:d=${FOLD}:curve=qsin[tail]`);

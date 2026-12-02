@@ -7,6 +7,7 @@
   <meta name="description" content="A {{THEME_NAME}} soundscape made with Little Echoes. Press play and let it fill the room.">
   <meta property="og:title" content="{{TITLE}}">
   <meta property="og:description" content="A {{THEME_NAME}} soundscape made with Little Echoes. Tap to listen.">
+  {{OG_IMAGE}}
   <meta name="theme-color" content="{{C1}}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,9 +58,18 @@
     .vol input { width: 110px; accent-color: #fff; }
     footer { margin-top: 36px; opacity: .65; font-size: .85rem; }
     footer a { color: inherit; }
+    /* a family photo behind everything, softly darkened so the text stays readable */
+    .has-photo { background: #1b1724; }
+    .has-photo::before {
+      content: ''; position: fixed; inset: 0; z-index: -1;
+      background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)), url('{{PHOTO_URL}}') center / cover no-repeat;
+    }
+    .has-photo .orb { opacity: .55; }
+    .has-photo .orb-wrap::before { opacity: .4; }
+    .has-photo h1, .has-photo .eyebrow, .has-photo .time { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
   </style>
 </head>
-<body>
+<body class="{{BODY_CLASS}}">
   <p class="eyebrow">{{THEME_NAME}}</p>
   <h1>{{TITLE}}</h1>
 
@@ -77,6 +87,7 @@
     <button class="ctl" id="loop" aria-pressed="true">↻ Loop</button>
     <label class="vol">Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></label>
     <a class="ctl" id="download" href="#">⤓ Download</a>
+    <button class="ctl" id="share" type="button">↗ Share</button>
   </div>
 
   <footer>Made with <a href="/">Little Echoes</a></footer>
@@ -101,6 +112,20 @@
       let loopOn = true;
 
       document.getElementById('download').href = d.downloadUrl;
+      // Share: the phone's share sheet where there is one, otherwise copy the link
+      const shareBtn = document.getElementById('share');
+      shareBtn.addEventListener('click', async () => {
+        const url = location.href.split('#')[0];
+        if (navigator.share) {
+          try { await navigator.share({ title: d.title, text: 'A little soundscape for you', url }); } catch {}
+          return;
+        }
+        try { await navigator.clipboard.writeText(url); } catch {
+          const t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+        }
+        shareBtn.textContent = '✓ Link copied';
+        setTimeout(() => (shareBtn.textContent = '↗ Share'), 1800);
+      });
       try { const v = localStorage.getItem('le-vol'); if (v !== null) vol.value = v; } catch {}
       // let Web Audio play even with an iPhone's silent switch on
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}

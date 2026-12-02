@@ -9,12 +9,12 @@
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
   let config;
-  const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, vol: {}, moments: [], minutes: 'auto', clips: [], plus: false };
+  const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, vol: {}, moments: [], photo: null, minutes: 'auto', clips: [], plus: false };
   try { state.plus = localStorage.getItem('le-plus') === '1'; } catch {}
   const tier = () => config.tiers[state.plus ? 'plus' : 'free'];
   const themeById = (id) => config.themes.find((t) => t.id === id);
   const layerCount = () => state.ambience.length + (state.music ? 1 : 0);
-  const noiseTrim = (id) => (themeById(id).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
+  const noiseTrim = (id) => ((config.themes.find((t) => t.id === id) || {}).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
   const gradient = (c) => `linear-gradient(135deg, ${c[0]}, ${c[1]})`;
 
   // ---------- listening to sounds (the ▶ on each card, and volume changes) ----------
@@ -137,12 +137,16 @@
     el.style.background = gradient(t.colors);
     el.innerHTML = `${locked ? '<span class="art-dim"></span>' : ''}${on ? '<span class="layer-no" aria-hidden="true">✓</span>' : ''}
       <div><h3></h3><p></p></div>
-      <div class="row"><span class="tag">${t.free ? 'Free' : locked ? '🔒 Plus' : 'Plus'}</span>
+      <div class="row"><span class="tag">${t.tagText || (t.free ? 'Free' : locked ? '🔒 Plus' : 'Plus')}</span>
       <button class="play" type="button" aria-label="Hear ${t.name} on its own">${PLAY}</button></div>`;
     el.querySelector('h3').textContent = t.name;
     el.querySelector('p').textContent = t.blurb;
     const btn = el.querySelector('.play');
-    btn.addEventListener('click', (e) => { e.stopPropagation(); playAudition(btn, `/beds/${t.id}.mp3`, { key: t.kind === 'music' ? 'musicLevel' : 'bgLevel', scale: noiseTrim(t.id) }); });
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (t.variants) return playAudition(btn, `/moments/${t.id}-${1 + Math.floor(Math.random() * t.variants)}.mp3`, { loop: false, key: 'bgLevel', scale: 0.6 });
+      playAudition(btn, `/beds/${t.id}.mp3`, { key: t.kind === 'music' ? 'musicLevel' : 'bgLevel', scale: noiseTrim(t.id) });
+    });
     const go = () => (locked ? openPlus() : onToggle());
     el.addEventListener('click', go);
     el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } });
@@ -157,7 +161,7 @@
   function renderBackground() {
     const max = tier().maxLayers;
     const hint = $('#bgHint');
-    hint.innerHTML = 'Tap to add a sound. Press ▶ on a card to hear it. ';
+    hint.innerHTML = 'Tap to add a sound, and press ▶ to hear it. The ones marked "Comes and goes" drift in softly every few seconds. ';
     if (!state.plus) {
       const up = document.createElement('button');
       up.type = 'button'; up.className = 'upsell'; up.textContent = 'Use 3 sounds with Plus';
@@ -173,6 +177,15 @@
         else if (layerCount() >= max) return showError(limitMessage());
         else state.ambience.push(t.id);
         showError('');
+        renderBackground();
+        renderMixer();
+      }));
+    });
+    // little moments sit in the same list; they come and go, and don't count towards the sound limit
+    config.moments.forEach((m) => {
+      const on = state.moments.includes(m.id);
+      wrap.appendChild(soundCard({ ...m, free: true, tagText: 'Comes and goes' }, on, () => {
+        state.moments = on ? state.moments.filter((x) => x !== m.id) : [...state.moments, m.id];
         renderBackground();
         renderMixer();
       }));
@@ -220,14 +233,15 @@
   }
 
   // ---------- fine-tune each sound (step 8, next to Preview) ----------
-  const groupOf = (id) => (themeById(id).kind === 'music' ? 'musicLevel' : 'bgLevel');
+  const groupOf = (id) => ((config.themes.find((t) => t.id === id) || {}).kind === 'music' ? 'musicLevel' : 'bgLevel');
+  const soundName = (id) => (config.themes.find((t) => t.id === id) || config.moments.find((m) => m.id === id) || { name: id }).name;
   const levelOf = (id) => (state.vol[id] != null ? state.vol[id] : state[groupOf(id)]);
   function renderMixer() {
     const wrap = $('#mixer');
     const rows = [];
     if (state.clips.length) rows.push({ id: 'voice', name: 'Your recordings', get: () => state.voiceLevel, set: (v) => { state.voiceLevel = v; renderLevel('#voiceLevel', 'voiceLevel'); } });
-    [...state.ambience, ...(state.music ? [state.music] : [])].forEach((id) => rows.push({
-      id, name: themeById(id).name, get: () => levelOf(id), set: (v) => { state.vol[id] = v; },
+    [...state.ambience, ...state.moments, ...(state.music ? [state.music] : [])].forEach((id) => rows.push({
+      id, name: soundName(id), get: () => levelOf(id), set: (v) => { state.vol[id] = v; },
     }));
     wrap.hidden = !rows.length;
     wrap.innerHTML = rows.length ? '<p class="subq-label">Volume of each sound</p>' : '';
@@ -242,38 +256,6 @@
       input.addEventListener('input', () => { out.textContent = `${input.value}%`; row.set(Number(input.value) / 100); });
       input.addEventListener('change', updatePreviewNote);
       wrap.appendChild(r);
-    });
-  }
-
-  // ---------- moments ----------
-  function renderMoments() {
-    const wrap = $('#moments');
-    wrap.innerHTML = '';
-    config.moments.forEach((m) => {
-      const b = document.createElement('div');
-      b.className = 'len moment-opt';
-      b.setAttribute('role', 'checkbox');
-      b.setAttribute('tabindex', '0');
-      const on = m.id === 'none' ? !state.moments.length : state.moments.includes(m.id);
-      b.setAttribute('aria-checked', String(on));
-      b.innerHTML = `<span></span>${m.variants ? `<button type="button" class="play" aria-label="Hear ${m.name}">${PLAY}</button>` : ''}`;
-      b.querySelector('span').textContent = m.name;
-      if (!m.variants) b.style.paddingRight = '16px';
-      // pick as many as you like; "None" clears them
-      const choose = () => {
-        if (m.id === 'none') state.moments = [];
-        else state.moments = on ? state.moments.filter((x) => x !== m.id) : [...state.moments, m.id];
-        renderMoments();
-        renderLengths();
-      };
-      b.addEventListener('click', choose);
-      b.addEventListener('keydown', (e) => { if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(); } });
-      const p = b.querySelector('.play');
-      if (p) p.addEventListener('click', (e) => {
-        e.stopPropagation();
-        playAudition(p, `/moments/${m.id}-${1 + Math.floor(Math.random() * m.variants)}.mp3`, { loop: false, key: 'bgLevel' });
-      });
-      wrap.appendChild(b);
     });
   }
 
@@ -304,7 +286,7 @@
   function autoSeconds() {
     const ready = state.clips.filter((c) => c.duration);
     if (!ready.length) return 0;
-    return Math.ceil(2 + ready.reduce((a, c) => a + (c.to - c.from), 0) + 3 * (ready.length - 1) + 2.5 + (state.moments.length ? 9 : 0));
+    return Math.ceil(2 + ready.reduce((a, c) => a + (c.to - c.from), 0) + 3 * (ready.length - 1) + 2.5);
   }
   function renderLengthHint() {
     if (state.minutes === 'auto') {
@@ -542,7 +524,6 @@
     renderCombos();
     renderClips();
     renderBackground();
-    renderMoments();
     renderLevel('#voiceLevel', 'voiceLevel');
     renderLevel('#bgLevel', 'bgLevel');
     renderMusic();
@@ -551,12 +532,55 @@
     renderMixer();
   }
 
+  // ---------- photo for the share page ----------
+  // Shrunk in the browser to a JPEG (also turns iPhone photos into something every browser shows).
+  async function preparePhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86));
+      if (!blob) throw new Error('no blob');
+      return blob;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function renderPhoto() {
+    const p = state.photo;
+    $('#photoThumb').hidden = !p;
+    $('#photoRemove').hidden = !p;
+    $('#photoLabel').textContent = p ? 'Change photo' : '＋ Add a photo';
+    if (p) $('#photoThumb').src = p.url;
+  }
+  $('#photoInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const blob = await preparePhoto(file);
+      if (state.photo) URL.revokeObjectURL(state.photo.url);
+      state.photo = { blob, url: URL.createObjectURL(blob), size: blob.size };
+      showError('');
+    } catch {
+      showError('That photo couldn\'t be opened. Try a JPEG or PNG.');
+    }
+    renderPhoto();
+    updatePreviewNote();
+  });
+  $('#photoRemove').addEventListener('click', () => {
+    if (state.photo) URL.revokeObjectURL(state.photo.url);
+    state.photo = null;
+    renderPhoto();
+  });
+
   // ---------- submit ----------
   function showError(msg) { $('#formError').textContent = msg || ''; }
 
   // What the soundscape is made from (not the title), so we know if a preview is still current.
   function fingerprint() {
-    return JSON.stringify([state.ambience, state.music, state.bgLevel, state.musicLevel, state.voiceLevel, state.vol, state.moments, state.minutes,
+    return JSON.stringify([state.ambience, state.music, state.bgLevel, state.musicLevel, state.voiceLevel, state.vol, state.moments, state.minutes, state.photo && state.photo.size,
       state.clips.map((c) => [c.name, c.from, c.to, c.file.size])]);
   }
   let preview = null; // { id, fp, data }
@@ -578,12 +602,13 @@
     fd.append('layers', JSON.stringify(layers));
     fd.append('bedLevel', '1'); // volumes are already in each layer
     fd.append('voiceLevel', String(state.voiceLevel));
-    fd.append('moments', state.moments.join(','));
+    fd.append('moments', JSON.stringify(state.moments.map((id) => ({ id, volume: curve(levelOf(id)) }))));
     fd.append('minutes', String(state.minutes));
     fd.append('title', $('#title').value.trim());
     fd.append('consent', '1');
     fd.append('plus', state.plus ? '1' : '0');
     if (isPreview) fd.append('preview', '1');
+    if (state.photo) fd.append('photo', state.photo.blob, 'photo.jpg');
     if (preview) fd.append('replaces', preview.id);
     const info = [];
     state.clips.forEach((c) => {
@@ -778,6 +803,9 @@
     state.clips.forEach((c) => c.url && URL.revokeObjectURL(c.url));
     state.clips = [];
     $('#title').value = '';
+    if (state.photo) URL.revokeObjectURL(state.photo.url);
+    state.photo = null;
+    renderPhoto();
     renderClips();
     $('#create').scrollIntoView({ behavior: 'smooth' });
   });

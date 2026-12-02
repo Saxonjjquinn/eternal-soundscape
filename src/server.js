@@ -5,6 +5,8 @@ const express = require('express');
 const multer = require('multer');
 const { THEMES, MOMENTS, COMBOS, TIERS, MAX_CLIP_SECONDS } = require('./themes');
 const { mix } = require('./mixer');
+const { execFile } = require('child_process');
+const ffmpegPath = require('./ffmpeg-path');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -50,8 +52,12 @@ function queue(task) {
 // ---------- uploads ----------
 const upload = multer({
   dest: UPLOADS,
-  limits: { fileSize: 250 * 1024 * 1024, files: TIERS.plus.maxClips }, // videos can be big if the browser couldn't extract the sound
+  limits: { fileSize: 250 * 1024 * 1024, files: TIERS.plus.maxClips + 1 }, // videos can be big if the browser couldn't extract the sound
   fileFilter: (req, file, cb) => {
+    if (file.fieldname === 'photo') {
+      const img = /^image\//.test(file.mimetype);
+      return cb(img ? null : new Error('The photo needs to be an image file.'), img);
+    }
     const ok = /^(audio|video)\//.test(file.mimetype) || /\.(m4a|mp3|wav|aac|ogg|opus|webm|mp4|mov|caf|amr|3gp|flac)$/i.test(file.originalname);
     cb(ok ? null : new Error(`"${file.originalname}" doesn't look like an audio or video file.`), ok);
   },
@@ -65,9 +71,10 @@ app.get('/api/config', (req, res) => {
   res.json({ themes: THEMES, moments: MOMENTS, combos: COMBOS, tiers: TIERS, maxClipSeconds: MAX_CLIP_SECONDS, examples });
 });
 
-app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
-  const files = req.files || [];
-  const cleanup = () => files.forEach((f) => fs.rm(f.path, { force: true }, () => {}));
+app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plus.maxClips }, { name: 'photo', maxCount: 1 }]), async (req, res) => {
+  const files = (req.files && req.files.clips) || [];
+  const photoFile = req.files && req.files.photo && req.files.photo[0];
+  const cleanup = () => [...files, ...(photoFile ? [photoFile] : [])].forEach((f) => fs.rm(f.path, { force: true }, () => {}));
   try {
     // PROTOTYPE: "plus" is trusted from the browser. Replace with a real
     // account/payment check before launch.
@@ -92,7 +99,14 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
     const voiceLevel = Number(req.body.voiceLevel) >= 0.05 && Number(req.body.voiceLevel) <= 1 ? Number(req.body.voiceLevel) : 1;
     const bedLevel = [0.25, 0.5, 0.75, 1].includes(Number(req.body.bedLevel)) ? Number(req.body.bedLevel) : 0.5;
     // little moments: any number of kinds, comma separated ("none" or empty for none)
-    const momentSets = [...new Set(String(req.body.moments || '').split(','))].map((id) => MOMENTS.find((m) => m.id === id.trim())).filter((m) => m && m.variants);
+    // JSON [{id, volume}], or an older comma list of ids
+    let momentReq = parse(req.body.moments, null);
+    if (!Array.isArray(momentReq)) momentReq = String(req.body.moments || '').split(',').map((id) => ({ id: id.trim(), volume: 0.3 }));
+    const seenMoments = new Set();
+    const momentSets = momentReq
+      .map((m) => ({ def: MOMENTS.find((x) => x.id === (m && m.id)), volume: Math.max(0.01, Math.min(1, Number(m && m.volume) || 0.3)) }))
+      .filter((m) => m.def && m.def.variants && !seenMoments.has(m.def.id) && seenMoments.add(m.def.id))
+      .map((m) => ({ ...m.def, volume: m.volume }));
 
     if (!files.length) throw new Error('Please add at least one voice clip.');
     if (files.length > tier.maxClips) throw new Error(`You can add up to ${tier.maxClips} clips${tierName === 'free' ? ' on the free plan' : ''}.`);
@@ -115,7 +129,7 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
           from: clipInfo[i] && clipInfo[i].from,
           to: clipInfo[i] && clipInfo[i].to,
         })),
-        moments: momentSets.length ? { dir: path.join(PUBLIC, 'moments'), sets: momentSets.map((m) => ({ id: m.id, variants: m.variants })) } : null,
+        moments: momentSets.length ? { dir: path.join(PUBLIC, 'moments'), sets: momentSets.map((m) => ({ id: m.id, variants: m.variants, volume: m.volume })) } : null,
         seconds: auto ? 0 : Math.round(minutes * 60),
         output: path.join(dir, 'soundscape.mp3'),
         workDir,
@@ -131,7 +145,13 @@ app.post('/api/soundscapes', upload.array('clips'), async (req, res) => {
       fs.rmSync(workDir, { recursive: true, force: true });
     }
     timeline.unused = files.length - new Set(timeline.voices.map((v) => v.clip)).size;
+    // optional photo for the share page: re-encode it (strips anything odd, and location data) at a sensible size
+    let photo = false;
+    if (photoFile) {
+      photo = await new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-i', photoFile.path, '-frames:v', '1', '-vf', "scale='min(1600,iw)':-2", '-q:v', '4', '-map_metadata', '-1', path.join(dir, 'photo.jpg')], (err) => resolve(!err)));
+    }
     const meta = {
+      photo,
       id, title, theme: layers[0].theme.id, layers: layers.map((l) => ({ id: l.theme.id, volume: l.volume })), bedLevel, moments: momentSets.map((m) => m.id),
       minutes: auto ? 'auto' : minutes, seconds: timeline.total, clips: files.length, tier: tierName, preview: req.body.preview === '1', createdAt: new Date().toISOString(), mixMs: Date.now() - started, timeline,
     };
@@ -184,6 +204,12 @@ app.get('/media/:file', (req, res) => {
 
 // ---------- player page (server-filled so link previews show the title) ----------
 const playerTemplate = fs.readFileSync(path.join(PUBLIC, 'player.html'), 'utf8');
+app.get('/photo/:file', (req, res) => {
+  const meta = readMeta(req.params.file.replace(/\.jpg$/, ''));
+  if (!meta || !meta.photo) return res.status(404).send('Not found');
+  res.sendFile(path.join(STORE, meta.id, 'photo.jpg'), { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } });
+});
+
 app.get('/s/:id', (req, res) => {
   const meta = readMeta(req.params.id);
   if (!meta) return res.status(404).sendFile(path.join(PUBLIC, '404.html'));
@@ -194,6 +220,9 @@ app.get('/s/:id', (req, res) => {
     .replaceAll('{{THEME_NAME}}', escapeHtml(layerNames))
     .replaceAll('{{C1}}', theme.colors[0])
     .replaceAll('{{C2}}', theme.colors[1])
+    .replaceAll('{{BODY_CLASS}}', meta.photo ? 'has-photo' : '')
+    .replaceAll('{{PHOTO_URL}}', meta.photo ? `/photo/${meta.id}.jpg` : '')
+    .replaceAll('{{OG_IMAGE}}', meta.photo ? `<meta property="og:image" content="${escapeHtml(`${baseUrl(req)}/photo/${meta.id}.jpg`)}">` : '')
     .replaceAll('{{DATA}}', escapeHtml(JSON.stringify({ ...meta, themeName: layerNames, colors: theme.colors, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` })));
   res.type('html').send(html);
 });

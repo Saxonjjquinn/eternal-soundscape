@@ -20,23 +20,20 @@ const THEMES = [
   { id: 'ocean-waves', kind: 'ambience', noise: true, name: 'Ocean Waves', blurb: 'Slow waves rolling in and drawing back.', free: true, colors: ['#2f6f7e', '#9fd3d6'] },
   { id: 'distant-birds', kind: 'ambience', gen: 'music', name: 'Distant Birds', blurb: 'Birds faintly calling somewhere outside.', free: true, colors: ['#6f8f5e', '#dfe8c4'] },
   { id: 'fan-hum', kind: 'ambience', noise: true, gen: 'music', name: 'Fan', blurb: 'The steady whoosh of a fan in the corner.', free: true, colors: ['#6d7a84', '#cfd8de'] },
-  { id: 'little-footsteps', kind: 'ambience', gen: 'music', name: 'Little Footsteps', blurb: 'Small feet pattering through the house now and then.', free: false, colors: ['#a0745a', '#f1d7c0'] },
   { id: 'forest-morning', kind: 'ambience', name: 'Forest Morning', blurb: 'A light breeze and birds waking up.', free: false, colors: ['#4f7a4a', '#c8dca4'] },
   { id: 'cosy-fireplace', kind: 'ambience', name: 'Cosy Fireplace', blurb: 'A low crackling fire on a winter evening.', free: false, colors: ['#9a4f2c', '#f0c48a'] },
   { id: 'starry-night', kind: 'ambience', name: 'Starry Night', blurb: 'Crickets and a slow, starlit hum.', free: false, colors: ['#26305c', '#8d93c9'] },
-  { id: 'soft-wind', kind: 'ambience', noise: true, name: 'Soft Wind', blurb: 'Air moving gently through an open window.', free: false, colors: ['#6b7f8e', '#d5dee4'] },
 ];
 
-// Small one-off sounds scattered in the quiet stretches between voices.
+// Small sounds that come and go softly all the way through ("little moments").
 // Each has several variations in public/moments/<id>-<n>.mp3.
 const MOMENTS = [
-  { id: 'none', name: 'None', variants: 0 },
-  { id: 'chimes', name: 'Wind chimes', variants: 4 },
-  { id: 'whistle', name: 'Whistling', variants: 4 },
-  { id: 'footsteps', name: 'Footsteps', variants: 4 },
-  { id: 'bikebell', name: 'Bike bell', variants: 3 },
-  { id: 'musicbox', name: 'Music-box phrase', variants: 4 },
-  { id: 'bowl', name: 'Singing bowl', variants: 3 },
+  { id: 'chimes', name: 'Wind Chimes', blurb: 'A few soft chimes on a light breeze.', variants: 4, colors: ['#5f8a8b', '#d7ece6'] },
+  { id: 'whistle', name: 'Whistling', blurb: 'Someone whistling a little tune.', variants: 4, colors: ['#8b6f5f', '#efdcc9'] },
+  { id: 'footsteps', name: 'Footsteps', blurb: 'Small feet pattering past.', variants: 4, colors: ['#a0745a', '#f1d7c0'] },
+  { id: 'bikebell', name: 'Bike Bell', blurb: 'A bicycle bell out on the street.', variants: 3, colors: ['#6a7fa0', '#d9e2f0'] },
+  { id: 'musicbox', name: 'Piano Phrase', blurb: 'A few soft piano notes.', variants: 4, colors: ['#7a6a8f', '#e6dcf0'] },
+  { id: 'bowl', name: 'Singing Bowl', blurb: 'A warm, ringing bowl.', variants: 3, colors: ['#9a7b3c', '#f0e0b8'] },
 ];
 
 // Ready-made combinations shown at the top of the page. Levels are 0.25–1.

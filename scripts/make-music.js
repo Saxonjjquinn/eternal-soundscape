@@ -461,10 +461,8 @@ const pieces = {
 
   // ---------- background sounds ----------
   'distant-birds'(R) {
+    // just the birds, no air or hiss underneath
     const T = new Track(60);
-    // faint air
-    for (let i = 0; i < T.N; i++) { const w = (R() * 2 - 1) * 0.02; T.L[i] += w; T.R[i] += w; }
-    lowpassTrack(T, 500);
     const birds = new Track(60);
     for (let k = 0; k < 22; k++) {
       const t = R() * 60;
@@ -481,40 +479,6 @@ const pieces = {
     lowpassTrack(birds, 4200); // distance takes the edge off
     reverb(birds, 0.55, 0.88, 0.4);
     return T.mix(birds);
-  },
-
-  'little-footsteps'(R) {
-    const T = new Track(60);
-    // quiet room tone
-    for (let i = 0; i < T.N; i++) { const w = (R() * 2 - 1) * 0.01; T.L[i] += w; T.R[i] += w; }
-    lowpassTrack(T, 300);
-    const steps = new Track(60);
-    const step = (vel) => {
-      const f = 70 + R() * 25;
-      let lo = 0;
-      return render(0.12, (t) => {
-        const w = R() * 2 - 1;
-        lo += 0.08 * (w - lo);
-        return vel * (Math.sin(TAU * f * t) * Math.exp(-t * 45) * 0.9 + lo * Math.exp(-t * 80) * 2.2);
-      });
-    };
-    let t = 1 + R() * 2;
-    while (t < 56) {
-      const running = R() < 0.55;
-      const n = running ? 5 + Math.floor(R() * 8) : 3 + Math.floor(R() * 4);
-      const gap = running ? 0.22 + R() * 0.06 : 0.42 + R() * 0.1;
-      const from = R(), to = R() < 0.5 ? from * 0.3 : 1 - (1 - from) * 0.3;
-      const loud = 0.5 + R() * 0.5;
-      for (let i = 0; i < n; i++) {
-        const x = i / Math.max(1, n - 1);
-        const arc = Math.sin(Math.PI * (0.2 + 0.6 * x)); // come closer, then away
-        steps.put(step(loud * arc * (i % 2 ? 0.85 : 1)), t + i * gap + (R() - 0.5) * 0.03, 0.5, from + (to - from) * x);
-      }
-      t += n * gap + 4 + R() * 7;
-    }
-    lowpassTrack(steps, 1600);
-    reverb(steps, 0.4, 0.75, 0.5);
-    return T.mix(steps);
   },
 
   'fan-hum'(R) {
@@ -570,7 +534,7 @@ for (const [id, fn] of Object.entries(pieces)) {
   writeWav(wav, t.L, t.R);
   // loudnorm in linear mode keeps the dynamics of the music intact
   // faint sounds sit lower so they stay in the distance
-  const target = { 'distant-birds': -28, 'little-footsteps': -31 }[id] || -23;
+  const target = { 'distant-birds': -28 }[id] || -23;
   execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', wav, '-af', `loudnorm=I=${target}:TP=-2:LRA=20:linear=true`, '-ar', '44100', '-b:a', '160k', path.join(outDir, `${id}.mp3`)]);
   console.log('wrote', id, `${(t.N / SR).toFixed(0)}s`);
 }

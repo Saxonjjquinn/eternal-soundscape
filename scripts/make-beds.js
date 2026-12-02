@@ -214,14 +214,6 @@ const recipes = {
     const Rr = add(Float32Array.from(notes), air, 0.02);
     return { L, R: Rr };
   },
-  'soft-wind'(R) {
-    const mk = (ph) => {
-      const n = lowpass(highpass(pink(R), 120), 900);
-      add(n, lowpass(highpass(pink(R), 1500), 3000), 0.15);
-      return modulate(n, (i) => 0.45 + 0.35 * (0.5 + 0.5 * lfo(i, 12, ph)) + 0.2 * lfo(i, 30, ph * 2));
-    };
-    return { L: mk(0), R: mk(1.9) };
-  },
   'starry-night'(R) {
     const p = pad([110, 164.81, 246.94, 329.63], 0.45, 20);
     const crickets = (ph, f) => {
@@ -314,13 +306,26 @@ function momentBuffers(id, variant) {
       t += 0.12 + R() * 0.45;
     }
   } else if (id === 'musicbox') {
+    // the same little phrase as before, now on a soft, felt-damped piano
     let idx = 2 + Math.floor(R() * 3);
     let t = 0.05;
     const notes = 4 + Math.floor(R() * 3);
+    const piano = (start, f, gain) => {
+      const parts = [1, 2, 3, 4, 5].map((k) => [k * Math.sqrt(1 + 0.0004 * k * k), 1 / Math.pow(k, 1.9), 1 / (0.6 + 0.5 * k)]);
+      for (let j = Math.floor(start * SR); j < n; j++) {
+        const u = j / SR - start;
+        const atk = Math.min(1, u / 0.012); // soft felt hammer
+        let v = 0;
+        for (const [m, g, d] of parts) v += Math.sin(2 * Math.PI * f * m * u) * g * Math.exp(-u / (1.8 * d));
+        v *= atk * gain;
+        if (u > 3 && Math.abs(v) < 1e-5) break;
+        L[j] += v * 0.5; Rr[j] += v * 0.5;
+      }
+    };
     for (let k = 0; k < notes; k++) {
       idx = Math.max(0, Math.min(PENTA.length - 1, idx + (R() < 0.5 ? -1 : 1)));
-      tone(t, PENTA[idx] * 2, 0.22, 0.9, 0.5, [[1, 1, 1], [2, 0.25, 0.4], [3, 0.08, 0.3]]);
-      t += 0.38 + R() * 0.2;
+      piano(t, PENTA[idx] * 2, 0.16);
+      t += 0.42 + R() * 0.22;
     }
   } else if (id === 'whistle') {
     // a short, relaxed whistled tune: a pure tone gliding between notes, a little vibrato and breath
@@ -390,7 +395,7 @@ MOMENTS.filter((m) => m.variants && !MODELLED.includes(m.id)).forEach((m) => {
     const wav = path.join(tmp, `${m.id}-${v}.wav`);
     writeWav(wav, L, R);
     const out = path.join(momentsDir, `${m.id}-${v}.mp3`);
-    execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', wav, '-af', `aecho=0.8:0.6:70|140:0.25|0.15,${m.id === 'bikebell' ? 'lowpass=f=6000,' : ''}loudnorm=I=${{ bikebell: -28, footsteps: -27, whistle: -26 }[m.id] || -24}:TP=-3`, '-ar', '44100', '-b:a', '160k', out]);
+    execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', wav, '-af', `aecho=0.8:0.6:70|140:0.25|0.15,${m.id === 'bikebell' ? 'lowpass=f=6000,' : ''}loudnorm=I=${{ bikebell: -28, footsteps: -27, whistle: -26, musicbox: -30 }[m.id] || -24}:TP=-3`, '-ar', '44100', '-b:a', '160k', out]);
   }
   console.log('wrote moments', m.id);
 });

@@ -54,11 +54,6 @@
         <div class="step-head"><span class="num">2</span><h2>Add background sounds</h2></div>
         <p class="muted" id="bgHint"></p>
         <div class="themes" id="bgList" role="group" aria-label="Background sounds"></div>
-        <div class="subq">
-          <span class="subq-label">Little moments <span class="optional">optional</span></span>
-          <span class="muted small">Pick as many as you like. They drift in now and then, softly, between the voices.</span>
-          <div class="lengths" id="moments" role="group" aria-label="Little moments"></div>
-        </div>
       </div>
 
       <div class="step">
@@ -88,6 +83,12 @@
       <div class="step">
         <div class="step-head"><span class="num">7</span><h2>Name it</h2></div>
         <input class="text" id="title" maxlength="80" placeholder="e.g. Mia's rainy afternoon">
+        <div class="photo-row">
+          <label class="btn ghost" id="photoPick"><input type="file" id="photoInput" accept="image/*" hidden><span id="photoLabel">＋ Add a photo</span> <span class="optional">optional</span></label>
+          <img id="photoThumb" alt="Your photo" hidden>
+          <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
+        </div>
+        <p class="muted small">It shows behind the play button when family open your link.</p>
         <label class="check"><input type="checkbox" id="consent"> I'm a parent or guardian of the children in these recordings and I'm happy to share them with family.</label>
       </div>
 
@@ -144,7 +145,7 @@
     <form method="dialog">
       <h2>Little Echoes Plus</h2>
       <ul class="perks">
-        <li>All sounds, including Forest Morning, Cosy Fireplace, Starry Night and Soft Wind</li>
+        <li>All sounds, including Forest Morning, Cosy Fireplace and Starry Night</li>
         <li>Use up to 3 sounds at once</li>
         <li>Up to 8 voice clips per soundscape</li>
       </ul>

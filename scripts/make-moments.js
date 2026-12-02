@@ -206,18 +206,15 @@ function chimes(R, variant) {
       })),
     };
   });
-  // a breeze: strikes cluster where the gust is strongest
-  const peak = 1 + R() * 2;
+  // a light, steady breeze: a few gentle knocks at an even level (no build-up)
   const strikes = [];
   let last = -1;
-  for (let s = 0.1; s < 6.5;) {
-    const gust = Math.exp(-((s - peak) ** 2) / 2.2);
-    s += 0.06 + (-Math.log(1 - R()) / (1 + 9 * gust)) * 0.9;
-    if (s > 6.5 || strikes.length > 16) break;
+  for (let s = 0.1 + R() * 0.2; s < 4.2;) {
     let tube = Math.floor(R() * tubes.length);
     if (tube === last) tube = (tube + 1 + Math.floor(R() * (tubes.length - 1))) % tubes.length;
     last = tube;
-    strikes.push({ t: s, tube, v: (0.3 + 0.7 * gust) * (0.5 + R() * 0.5) });
+    strikes.push({ t: s, tube, v: 0.55 + R() * 0.2 });
+    s += 0.35 + R() * 0.55;
   }
   if (!strikes.length) strikes.push({ t: 0.3, tube: 0, v: 0.6 });
   for (const st of strikes) {
