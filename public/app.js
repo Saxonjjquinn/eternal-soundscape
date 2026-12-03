@@ -533,20 +533,6 @@
   }
 
   // ---------- photo for the share page ----------
-  // Shrunk in the browser to a JPEG (also turns iPhone photos into something every browser shows).
-  async function preparePhoto(file) {
-    const url = URL.createObjectURL(file);
-    try {
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86));
-      if (!blob) throw new Error('no blob');
-      return blob;
-    } finally { URL.revokeObjectURL(url); }
-  }
   function renderPhoto() {
     const p = state.photo;
     $('#photoThumb').hidden = !p;
@@ -554,23 +540,107 @@
     $('#photoLabel').textContent = p ? 'Change photo' : '＋ Add a photo';
     if (p) $('#photoThumb').src = p.url;
   }
-  $('#photoInput').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
+  // Crop: the photo sits in a phone-shaped frame; pinch (or scroll) to zoom and
+  // drag to move it, and exactly what's inside the frame is saved.
+  const OUT_W = 900, OUT_H = 1950; // a phone screen's shape
+  const crop = { img: null, url: null, s: 1, x: 0, y: 0, min: 1, pointers: new Map(), last: null };
+  const frame = $('#cropFrame'), cropImg = $('#cropImg'), cropDialog = $('#cropDialog');
+  const fsize = () => frame.getBoundingClientRect();
+  function clampCrop() {
+    const { width: fw, height: fh } = fsize();
+    crop.s = Math.max(crop.min, Math.min(crop.min * 6, crop.s));
+    const w = crop.img.naturalWidth * crop.s, h = crop.img.naturalHeight * crop.s;
+    crop.x = Math.min(0, Math.max(fw - w, crop.x)); // the photo always fills the frame
+    crop.y = Math.min(0, Math.max(fh - h, crop.y));
+    cropImg.style.transform = `translate(${crop.x}px, ${crop.y}px) scale(${crop.s})`;
+  }
+  function zoomAt(factor, cx, cy) {
+    const s0 = crop.s;
+    crop.s = Math.max(crop.min, Math.min(crop.min * 6, crop.s * factor));
+    const k = crop.s / s0;
+    crop.x = cx - (cx - crop.x) * k;
+    crop.y = cy - (cy - crop.y) * k;
+    clampCrop();
+  }
+  function openCrop(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        crop.img = img; crop.url = url;
+        cropImg.src = url;
+        cropDialog.showModal();
+        requestAnimationFrame(() => {
+          const { width: fw, height: fh } = fsize();
+          crop.min = Math.max(fw / img.naturalWidth, fh / img.naturalHeight);
+          crop.s = crop.min;
+          crop.x = (fw - img.naturalWidth * crop.s) / 2;
+          crop.y = (fh - img.naturalHeight * crop.s) / 2;
+          clampCrop();
+        });
+        cropDialog.onclose = () => resolve(cropDialog.returnValue === 'use');
+      };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+  const local = (e) => { const r = fsize(); return [e.clientX - r.left, e.clientY - r.top]; };
+  frame.addEventListener('pointerdown', (e) => { frame.setPointerCapture(e.pointerId); crop.pointers.set(e.pointerId, local(e)); crop.last = null; });
+  frame.addEventListener('pointermove', (e) => {
+    if (!crop.pointers.has(e.pointerId)) return;
+    const prev = crop.pointers.get(e.pointerId);
+    const now = local(e);
+    crop.pointers.set(e.pointerId, now);
+    const pts = [...crop.pointers.values()];
+    if (pts.length === 1) { crop.x += now[0] - prev[0]; crop.y += now[1] - prev[1]; clampCrop(); return; }
+    const [a, b] = pts;
+    const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (crop.last) {
+      crop.x += mid[0] - crop.last.mid[0]; crop.y += mid[1] - crop.last.mid[1];
+      zoomAt(dist / crop.last.dist, mid[0], mid[1]);
+    }
+    crop.last = { dist, mid };
+  });
+  const lift = (e) => { crop.pointers.delete(e.pointerId); crop.last = null; };
+  frame.addEventListener('pointerup', lift);
+  frame.addEventListener('pointercancel', lift);
+  frame.addEventListener('wheel', (e) => { e.preventDefault(); const [cx, cy] = local(e); zoomAt(Math.exp(-e.deltaY * 0.0015), cx, cy); }, { passive: false });
+  $('#cropZoomIn').addEventListener('click', () => { const { width, height } = fsize(); zoomAt(1.2, width / 2, height / 2); });
+  $('#cropZoomOut').addEventListener('click', () => { const { width, height } = fsize(); zoomAt(1 / 1.2, width / 2, height / 2); });
+  async function cropToBlob() {
+    const { width: fw } = fsize();
+    const c = document.createElement('canvas');
+    c.width = OUT_W; c.height = OUT_H;
+    const k = OUT_W / fw; // frame pixels -> output pixels
+    c.getContext('2d').drawImage(crop.img, crop.x * k, crop.y * k, crop.img.naturalWidth * crop.s * k, crop.img.naturalHeight * crop.s * k);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86));
+    if (!blob) throw new Error('no blob');
+    return blob;
+  }
+  async function choosePhoto(srcUrl) {
     try {
-      const blob = await preparePhoto(file);
+      const use = await openCrop(srcUrl);
+      if (!use) return;
+      const blob = await cropToBlob();
       if (state.photo) URL.revokeObjectURL(state.photo.url);
-      state.photo = { blob, url: URL.createObjectURL(blob), size: blob.size };
+      if (state.photo && state.photo.src !== srcUrl) URL.revokeObjectURL(state.photo.src);
+      state.photo = { blob, url: URL.createObjectURL(blob), size: blob.size, src: srcUrl };
       showError('');
     } catch {
       showError('That photo couldn\'t be opened. Try a JPEG or PNG.');
     }
     renderPhoto();
     updatePreviewNote();
+  }
+  $('#photoInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) choosePhoto(URL.createObjectURL(file));
   });
+  // tap the little preview to adjust the crop again
+  $('#photoThumb').addEventListener('click', () => { if (state.photo) choosePhoto(state.photo.src); });
   $('#photoRemove').addEventListener('click', () => {
-    if (state.photo) URL.revokeObjectURL(state.photo.url);
+    if (state.photo) { URL.revokeObjectURL(state.photo.url); URL.revokeObjectURL(state.photo.src); }
     state.photo = null;
     renderPhoto();
   });

@@ -215,4 +215,13 @@ dialog::backdrop { background: rgba(27, 23, 36, .55); }
 
 .photo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
 .photo-row .btn { cursor: pointer; }
-#photoThumb { width: 56px; height: 56px; object-fit: cover; border-radius: 12px; box-shadow: var(--shadow); }
+#photoThumb { width: 40px; height: 72px; object-fit: cover; border-radius: 12px; box-shadow: var(--shadow); }
+
+/* photo crop */
+.crop-dialog { max-width: 380px; padding: 20px; }
+.crop-dialog h2 { margin: 0 0 4px; }
+.crop-frame { position: relative; width: min(230px, 56vw, 26vh); aspect-ratio: 900 / 1950; margin: 12px auto; border-radius: 22px; overflow: hidden; background: #1b1724; touch-action: none; cursor: grab; box-shadow: 0 0 0 3px var(--ink), var(--shadow); user-select: none; }
+.crop-frame img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
+.crop-zoom { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.crop-zoom .btn { min-width: 52px; font-size: 1.2rem; }
+#photoThumb { cursor: pointer; }

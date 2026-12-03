@@ -141,6 +141,19 @@
     </div>
   </div>
 
+  <dialog id="cropDialog" class="crop-dialog">
+    <form method="dialog">
+      <h2>Fit your photo</h2>
+      <p class="muted small">Pinch to zoom and drag to move. What's inside the frame is what family will see behind the play button.</p>
+      <div class="crop-frame" id="cropFrame"><img id="cropImg" alt="" draggable="false"></div>
+      <div class="crop-zoom"><button type="button" class="btn ghost" id="cropZoomOut" aria-label="Zoom out">－</button><button type="button" class="btn ghost" id="cropZoomIn" aria-label="Zoom in">＋</button></div>
+      <div class="actions">
+        <button class="btn primary" value="use">Use this</button>
+        <button class="btn ghost" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="plusDialog">
     <form method="dialog">
       <h2>Little Echoes Plus</h2>
