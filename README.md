@@ -77,3 +77,11 @@ public/              home page, player page, styles, ambient beds
 scripts/make-beds.js synthesises the ambient beds
 scripts/make-examples.js builds home-page examples from examples/
 ```
+
+## Feedback survey
+
+A few seconds after someone makes their first soundscape, a short tap-to-answer survey pops up (ease of use, whether they'd send it to family and when, features they'd like, and how they'd prefer to pay). It shows once per device. Anyone who taps "Maybe later" can still open it from the "Got a minute?" link under their soundscape.
+
+- Questions live in `src/survey.js`. Edit them there and both the popup and the results page update.
+- Answers are saved to `DATA_DIR/feedback.jsonl`.
+- See the results as charts at `/feedback?key=YOUR_FEEDBACK_KEY`, with a CSV download for a spreadsheet. On Render, `FEEDBACK_KEY` is generated for you: find it under the service's Environment settings.

@@ -202,6 +202,90 @@ app.get('/media/:file', (req, res) => {
   res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); // supports range requests for seeking
 });
 
+// ---------- feedback survey ----------
+// Answers are saved one per line in DATA_DIR/feedback.jsonl.
+// See them at /feedback?key=YOUR_FEEDBACK_KEY (set FEEDBACK_KEY on the server).
+const FEEDBACK = path.join(DATA, 'feedback.jsonl');
+const survey = require('./survey');
+
+app.get('/api/survey', (req, res) => res.json({ questions: survey.QUESTIONS }));
+
+app.post('/api/feedback', express.json({ limit: '20kb' }), (req, res) => {
+  const answers = survey.clean(req.body);
+  if (!Object.keys(answers).length) return res.status(400).json({ error: 'Please answer at least one question.' });
+  const row = { at: new Date().toISOString(), soundscape: validId(String(req.body.soundscape || '')) ? req.body.soundscape : null, ...answers };
+  fs.appendFile(FEEDBACK, JSON.stringify(row) + '\n', (err) => {
+    if (err) { console.error('feedback save failed:', err.message); return res.status(500).json({ error: 'Sorry, that didn’t save. Please try again.' }); }
+    res.json({ ok: true });
+  });
+});
+
+function readFeedback() {
+  try { return fs.readFileSync(FEEDBACK, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
+}
+function feedbackAllowed(req, res) {
+  const key = process.env.FEEDBACK_KEY;
+  if (!key) { res.status(403).type('text').send('Set FEEDBACK_KEY on the server to see feedback.'); return false; }
+  const given = String(req.query.key || '');
+  const ok = given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key));
+  if (!ok) { res.status(403).type('text').send('Wrong or missing key. Open /feedback?key=YOUR_FEEDBACK_KEY'); return false; }
+  return true;
+}
+
+app.get('/feedback.csv', (req, res) => {
+  if (!feedbackAllowed(req, res)) return;
+  const rows = readFeedback();
+  const cols = ['at', 'soundscape', ...survey.QUESTIONS.map((q) => q.id)];
+  const cell = (v) => { const s = Array.isArray(v) ? v.join('; ') : v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  res.attachment('little-echoes-feedback.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
+});
+
+app.get('/feedback', (req, res) => {
+  if (!feedbackAllowed(req, res)) return;
+  const rows = readFeedback();
+  const n = rows.length;
+  const bar = (label, count, total) => {
+    const pct = total ? Math.round((count / total) * 100) : 0;
+    return `<div class="bar"><span class="lbl">${escapeHtml(label)}</span><span class="track"><span style="width:${pct}%"></span></span><span class="num">${count} <small>(${pct}%)</small></span></div>`;
+  };
+  const sections = survey.QUESTIONS.map((q) => {
+    const answered = rows.filter((r) => r[q.id] != null);
+    let body = '';
+    if (q.type === 'stars') {
+      const avg = answered.length ? (answered.reduce((s, r) => s + r[q.id], 0) / answered.length).toFixed(1) : '–';
+      body = `<p class="big">${avg} <small>out of 5</small></p>` + [5, 4, 3, 2, 1].map((s) => bar('★'.repeat(s), answered.filter((r) => r[q.id] === s).length, answered.length)).join('');
+    } else if (q.type === 'one' || q.type === 'many') {
+      const counts = q.options.map((o) => [o, answered.filter((r) => (q.type === 'many' ? r[q.id].includes(o) : r[q.id] === o)).length]);
+      if (q.type === 'many') counts.sort((a, b) => b[1] - a[1]);
+      body = counts.map(([o, c]) => bar(o, c, answered.length)).join('');
+    } else {
+      body = answered.length ? `<ul>${answered.slice().reverse().map((r) => `<li>${escapeHtml(r[q.id])}</li>`).join('')}</ul>` : '<p class="muted">Nothing yet.</p>';
+    }
+    return `<section><h2>${escapeHtml(q.q)}</h2><p class="muted">${answered.length} answered${q.type === 'many' ? ' · people could tick more than one' : ''}</p>${body}</section>`;
+  }).join('');
+  res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Little Echoes · Feedback</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fbf6ef;color:#2f2540;font-family:Nunito,system-ui,sans-serif;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}
+h1{font-size:2rem}h2{font-size:1.2rem}
+.muted{color:#6f6680;margin:4px 0 12px}
+section{background:#fff;border-radius:18px;padding:20px;margin:16px 0;box-shadow:0 1px 2px rgba(47,37,64,.06),0 8px 24px rgba(47,37,64,.06)}
+.bar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:.95rem}
+.track{height:12px;background:#efe7f7;border-radius:999px;overflow:hidden}.track span{display:block;height:100%;background:#7a5ea8;border-radius:999px}
+.num{font-weight:700;white-space:nowrap}small{color:#6f6680;font-weight:400}
+.big{font-size:2rem;font-weight:700;margin:0 0 6px}
+ul{padding-left:20px}li{margin:6px 0}
+a.btn{display:inline-block;background:#7a5ea8;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:700}
+@media(max-width:520px){.bar{grid-template-columns:1fr auto}.track{grid-column:1/-1;grid-row:2}}
+</style></head><body><main>
+<h1>Feedback</h1><p class="muted">${n} response${n === 1 ? '' : 's'} so far.</p>
+<a class="btn" href="/feedback.csv?key=${encodeURIComponent(req.query.key)}">Download as a spreadsheet (CSV)</a>
+${sections}
+</main></body></html>`);
+});
+
 // ---------- player page (server-filled so link previews show the title) ----------
 const playerTemplate = fs.readFileSync(path.join(PUBLIC, 'player.html'), 'utf8');
 app.get('/photo/:file', (req, res) => {

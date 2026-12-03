@@ -758,6 +758,7 @@
       $('#previewBox').hidden = true;
       $('#previewAudio').removeAttribute('src');
       showResult(data);
+      if (window.LittleEchoesSurvey) window.LittleEchoesSurvey.afterCreate(data.id);
     } catch (err) {
       showError(err.message);
     }
@@ -848,6 +849,8 @@
     renderTimeline(d);
     $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  $('#surveyLink').addEventListener('click', () => window.LittleEchoesSurvey && window.LittleEchoesSurvey.open());
 
   $('#copyBtn').addEventListener('click', async () => {
     const input = $('#shareUrl');
