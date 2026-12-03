@@ -543,11 +543,12 @@
   // Crop: the photo sits in a phone-shaped frame; pinch (or scroll) to zoom and
   // drag to move it, and exactly what's inside the frame is saved.
   const OUT_W = 900, OUT_H = 1950; // a phone screen's shape
-  const crop = { img: null, url: null, s: 1, x: 0, y: 0, min: 1, pointers: new Map(), last: null };
+  const crop = { img: null, url: null, s: 1, x: 0, y: 0, min: 1, fw: 0, pointers: new Map(), last: null };
   const frame = $('#cropFrame'), cropImg = $('#cropImg'), cropDialog = $('#cropDialog');
   const fsize = () => frame.getBoundingClientRect();
   function clampCrop() {
     const { width: fw, height: fh } = fsize();
+    if (fw) crop.fw = fw; // remembered, because the frame has no size once the dialog closes
     crop.s = Math.max(crop.min, Math.min(crop.min * 6, crop.s));
     const w = crop.img.naturalWidth * crop.s, h = crop.img.naturalHeight * crop.s;
     crop.x = Math.min(0, Math.max(fw - w, crop.x)); // the photo always fills the frame
@@ -608,7 +609,10 @@
   $('#cropZoomIn').addEventListener('click', () => { const { width, height } = fsize(); zoomAt(1.2, width / 2, height / 2); });
   $('#cropZoomOut').addEventListener('click', () => { const { width, height } = fsize(); zoomAt(1 / 1.2, width / 2, height / 2); });
   async function cropToBlob() {
-    const { width: fw } = fsize();
+    // The dialog is already closed here, so the frame measures 0 wide; use the
+    // width remembered while cropping (measuring now made k Infinity: a black photo).
+    const fw = crop.fw || fsize().width;
+    if (!fw) throw new Error('crop frame not measured');
     const c = document.createElement('canvas');
     c.width = OUT_W; c.height = OUT_H;
     const k = OUT_W / fw; // frame pixels -> output pixels
