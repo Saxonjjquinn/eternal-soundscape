@@ -66,6 +66,8 @@
     }
     /* their own silent video instead of a photo, under the same soft shade */
     .bgvid { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+    .bgvid { pointer-events: none; }
+    .bgvid::-webkit-media-controls, .bgvid::-webkit-media-controls-start-playback-button, .bgvid::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
     .has-video::before { background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)); }
     .close { position: fixed; top: 14px; left: 14px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: inherit; text-decoration: none; font-size: 1.6rem; line-height: 1; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); }
     .has-photo .orb { opacity: .55; }
@@ -168,6 +170,8 @@
         icon.innerHTML = on ? PAUSE : PLAY;
         play.setAttribute('aria-label', on ? 'Pause' : 'Play');
         document.body.classList.toggle('playing', on);
+        const v = document.querySelector('.bgvid');
+        if (v) { if (on) v.play().catch(() => {}); else v.pause(); }
         keepAwake(on);
       }
       function showTime(pos, dur) {
@@ -261,19 +265,14 @@
         await resumed;
         waStart();
       }
-      play.addEventListener('click', toggle);
-      // Their background video: phones can refuse to auto-start it (Low Power
-      // Mode, data saver) and show only its first frame. Try again on load and
-      // on every tap, which phones always allow.
+      // Their background video moves only while the soundscape plays. Started
+      // right inside the tap, because phones (Low Power Mode) block it otherwise.
       const bgv = document.querySelector('.bgvid');
       if (bgv) {
         bgv.muted = true;
-        const go = () => { if (bgv.paused) bgv.play().catch(() => {}); };
-        go();
-        bgv.addEventListener('canplay', go);
-        ['click', 'touchend'].forEach((ev) => document.addEventListener(ev, go, { passive: true }));
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) go(); });
+        play.addEventListener('click', () => { if (!document.body.classList.contains('playing')) bgv.play().catch(() => {}); else bgv.pause(); });
       }
+      play.addEventListener('click', toggle);
       loopBtn.addEventListener('click', () => {
         loopOn = !loopOn;
         loopBtn.setAttribute('aria-pressed', String(loopOn));
