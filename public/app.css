@@ -62,7 +62,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   min-height: 50px; padding: 0 22px; border-radius: 999px; border: 1.5px solid var(--ink);
   background: transparent; color: var(--ink); font-weight: 600; font-size: 1rem; text-decoration: none; cursor: pointer;
 }
-.btn.primary { background: var(--brand); color: var(--ink); border-color: var(--brand); }
+.btn.primary { background: var(--lavender); color: #fff; border-color: var(--lavender); } /* filled lavender, the inverse of the outlined buttons */
 .btn.quiet { border-color: var(--line); }
 .btn.big { min-height: 58px; font-size: 1.06rem; }
 .btn.wide { width: 100%; }
@@ -304,3 +304,32 @@ dialog .two { margin-top: 16px; }
 #recordBtn { border-color: var(--coral); color: var(--ink); background: var(--card); }
 #recordBtn::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); flex: none; }
 #recordBtn.recording::before { border-radius: 3px; }
+
+/* ---- Dec 5 tweaks ---- */
+.title.plain b { font-weight: inherit; }
+#recordBtn { color: var(--coral); }
+#recordBtn.recording { color: var(--coral); border-color: var(--coral); }
+/* volume: round buttons, just the meter and the % */
+.levels { grid-template-columns: repeat(4, minmax(0, 76px)); justify-content: space-between; }
+.lvl { aspect-ratio: 1; border-radius: 50%; padding: 0; align-items: center; justify-content: center; text-align: center; gap: 2px; }
+.lvl .meter { margin-bottom: 0; height: 16px; }
+.lvl b { font-size: 1.1rem; }
+/* length: round too */
+.lengths { grid-template-columns: repeat(4, minmax(0, 80px)); justify-content: space-between; }
+.len { min-height: 0; aspect-ratio: 1; border-radius: 50%; padding: 0; align-items: center; justify-content: center; text-align: center; gap: 4px; }
+.len.locked { border-style: dashed; }
+@media (max-width: 380px) { .len b { font-size: 1.15rem; } .lvl b { font-size: .95rem; } }
+/* selected sound or music: white tick on a dark circle */
+.tile.on .tile-box { background: var(--dusk); color: #fff; border-color: var(--dusk); }
+/* pop-ups: no ring around the close button when the pop-up opens */
+dialog .icon-btn:focus-visible { outline: none; border-color: var(--ink); }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.three .btn { padding: 0 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+/* result card: their photo or a still of their video behind it */
+.result-card { position: relative; overflow: hidden; isolation: isolate; }
+.result-card .rc-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.result-card.has-media::before { content: ""; position: absolute; inset: 0; background: rgba(30, 40, 60, .38); z-index: -1; }
+.result-card.has-media, .result-card.has-media .rc-top .mono, .result-card.has-media .num { color: #fff; }
+.result-card.has-media h2 span { background: var(--peachy); color: var(--ink); }
+dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }

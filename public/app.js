@@ -156,25 +156,30 @@
     const max = tier().maxLayers;
     return state.plus
       ? `You can use up to ${max} background sounds, plus one piece of music. Tap one to remove it first.`
-      : `The free plan uses up to ${max} background sounds, plus one piece of music. Unlock Plus for ${config.tiers.plus.maxLayers}.`;
+      : 'Unlock Plus to add multiple sounds.';
   }
+  // on the free plan, the unlocked sounds come first
+  const freeFirst = (x, y) => (state.plus ? 0 : (y.free ? 1 : 0) - (x.free ? 1 : 0));
   function renderBackground() {
     const max = tier().maxLayers;
-    $('#soundCount').textContent = `${max} sounds`;
+    $('#soundTitle').innerHTML = state.plus ? 'Add your <span>sounds</span>' : 'Add <span>one sound</span>';
     const hint = $('#bgHint');
-    hint.innerHTML = 'Tap a sound to add it, and ▶ to hear it. "Comes and goes" sounds drift in softly every few seconds. ';
+    hint.innerHTML = state.plus
+      ? 'Tap sounds to add them, and ▶ to hear them. "Comes and goes" sounds drift in softly every few seconds. '
+      : 'Tap a sound to add it, and ▶ to hear it. ';
     if (!state.plus) {
       const up = document.createElement('button');
-      up.type = 'button'; up.className = 'upsell'; up.textContent = `Use up to ${config.tiers.plus.maxLayers} sounds with Plus`;
+      up.type = 'button'; up.className = 'upsell'; up.textContent = 'Unlock Plus to add multiple sounds';
       up.addEventListener('click', openPlus);
       hint.appendChild(up);
     }
     const wrap = $('#bgList');
     wrap.innerHTML = '';
-    config.themes.filter((t) => t.kind !== 'music').forEach((t) => {
+    config.themes.filter((t) => t.kind !== 'music').sort(freeFirst).forEach((t) => {
       const on = state.ambience.includes(t.id);
       wrap.appendChild(soundCard(t, on, () => {
         if (on) state.ambience = state.ambience.filter((x) => x !== t.id);
+        else if (max === 1) state.ambience = [t.id]; // one sound: tapping another swaps it
         else if (layerCount() >= max) return showError(limitMessage());
         else state.ambience.push(t.id);
         showError('');
@@ -185,7 +190,7 @@
     // little moments sit in the same list; they come and go, and don't count towards the sound limit
     config.moments.forEach((m) => {
       const on = state.moments.includes(m.id);
-      wrap.appendChild(soundCard({ ...m, free: true, tagText: 'comes and goes' }, on, () => {
+      wrap.appendChild(soundCard({ ...m, free: false, tagText: state.plus ? 'comes and goes' : '' }, on, () => {
         state.moments = on ? state.moments.filter((x) => x !== m.id) : [...state.moments, m.id];
         renderBackground();
         renderMixer();
@@ -196,7 +201,7 @@
     $('#musicHint').textContent = 'Choose one piece, or none. Tap a different one to swap.';
     const wrap = $('#musicList');
     wrap.innerHTML = '';
-    config.themes.filter((t) => t.kind === 'music').forEach((t) => {
+    config.themes.filter((t) => t.kind === 'music').sort(freeFirst).forEach((t) => {
       const on = state.music === t.id;
       wrap.appendChild(soundCard(t, on, () => {
         if (on) state.music = null;
@@ -221,7 +226,7 @@
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(state[key] === v));
       b.innerHTML = `<span class="meter" aria-hidden="true">${[0, 1, 2, 3].map((k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>
-        <b>${v * 100}%</b><span class="mono">${v === def ? 'default' : LEVEL_NAMES[v]}</span>`;
+        <b>${v * 100}%</b>`;
       b.addEventListener('click', () => {
         state[key] = v;
         // a group volume resets any fine-tuning of the sounds in that group
@@ -317,15 +322,15 @@
     const full = state.clips.length >= max;
     const hint = $('#clipHint');
     hint.textContent = max === 1
-      ? `Add 1 recording: giggles, chatter, a song, "hi Nana!". We use up to ${config.maxClipSeconds} seconds of it.`
-      : `Add up to ${max} recordings: giggles, chatter, a song, "hi Nana!". We use up to ${config.maxClipSeconds} seconds from each one.`;
+      ? `Add 1 recording. Upload audio, record in the app, or upload a video and we'll use its sound: kids giggling, playing, singing happy birthday. We use up to ${config.maxClipSeconds} seconds of it.`
+      : `Add up to ${max} recordings. Upload audio, record in the app, or upload a video and we'll use its sound: kids giggling, playing, singing happy birthday. We use up to ${config.maxClipSeconds} seconds from each one.`;
     $('#clipWord').textContent = max === 1 ? 'recording' : 'recordings';
     // the upsell sits outside the upload box, so tapping it doesn't open the file picker
     const ups = $('#clipUpsell');
     ups.innerHTML = '';
     if (!state.plus) {
       const up = document.createElement('button');
-      up.type = 'button'; up.className = 'upsell'; up.textContent = `Want up to ${config.tiers.plus.maxClips} recordings? Unlock Plus`;
+      up.type = 'button'; up.className = 'upsell'; up.textContent = 'Unlock Plus and upload more than one recording.';
       up.addEventListener('click', openPlus);
       ups.appendChild(up);
     }
@@ -522,6 +527,7 @@
     if (!on) {
       state.ambience = state.ambience.filter((id) => themeById(id).free);
       if (state.music && !themeById(state.music).free) state.music = null;
+      state.moments = [];
     }
     while (layerCount() > tier().maxLayers) state.ambience.pop();
     if (state.minutes > tier().maxMinutes) state.minutes = tier().maxMinutes;
@@ -910,7 +916,7 @@
     closeFlowUi();
     $('#home').hidden = true;
     $('#result').hidden = false;
-    $('#closeFlow').hidden = false;
+    $('#closeFlow').hidden = true;
     const ids = [...(d.layers || []).map((l) => l.id)];
     const main = ids.find((id) => (themeById(id) || {}).kind !== 'music') || ids[0] || d.theme;
     $('#resultCard').style.background = flatColor(main);
@@ -932,13 +938,18 @@
     $('#downloadLink').href = d.downloadUrl;
     $('#openLink').href = d.listenUrl;
     $('#shareUrl').value = d.listenUrl;
+    // Share: the phone's share sheet (Messages, WhatsApp, Instagram, TikTok... whatever
+    // they have). Sends the video file with the listen link when the phone allows it.
     $('#shareBtn').onclick = async () => {
       askAfterShare();
+      const text = `A little soundscape for you: ${d.listenUrl}`;
+      if (canShareFile()) { try { await navigator.share({ files: [video.file], title: d.title, text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       if (navigator.share) { try { await navigator.share({ title: d.title, text: 'A little soundscape for you', url: d.listenUrl }); } catch {} return; }
       try { await navigator.clipboard.writeText(d.listenUrl); } catch { const i = $('#shareUrl'); i.select(); document.execCommand('copy'); }
-      $('#shareBtn').firstChild.textContent = 'Link copied ';
-      setTimeout(() => ($('#shareBtn').firstChild.textContent = 'Send to family '), 1800);
+      $('#shareLabel').textContent = 'Link copied';
+      setTimeout(() => ($('#shareLabel').textContent = 'Share with loved ones or upload'), 1800);
     };
+    setCardMedia();
     $('#social').hidden = true;
     $('#videoToggle').setAttribute('aria-expanded', 'false');
     renderTimeline(d);
@@ -971,7 +982,7 @@
     $('#nextLabel').textContent = NEXT_LABEL[n] || 'Next';
     $('#backBtn').hidden = n === 1;
     $('#progress').hidden = n === 1;
-    $('#closeFlow').hidden = n === 1;
+    $('#closeFlow').hidden = true;
     showError('');
     window.scrollTo({ top: 0 });
   }
@@ -1017,6 +1028,7 @@
   function prepareVideo(d) {
     const url = `/video/${d.id}.mp4`;
     $('#videoLink').href = `${url}?download=1`;
+    $('#saveVideo').href = `${url}?download=1`;
     $('#videoStatus').textContent = '';
     if (video.id === d.id) return;
     video.id = d.id; video.file = null;
@@ -1055,6 +1067,28 @@
   $('#igBtn').addEventListener('click', () => shareVideo('Instagram'));
   $('#ttBtn').addEventListener('click', () => shareVideo('TikTok'));
   $('#videoLink').addEventListener('click', (e) => { shareInstead(e, video.file); askAfterShare(); });
+  $('#saveVideo').addEventListener('click', (e) => { shareInstead(e, video.file); askAfterShare(); });
+
+  // The result card shows their photo, or a still of their video, behind the title.
+  function setCardMedia() {
+    const card = $('#resultCard');
+    card.querySelectorAll('.rc-media').forEach((n) => n.remove());
+    card.classList.remove('has-media');
+    const p = state.photo;
+    if (!p) return;
+    let m;
+    if (p.video) {
+      m = document.createElement('video');
+      m.muted = true; m.playsInline = true; m.preload = 'auto';
+      m.src = p.url + '#t=0.1';
+    } else {
+      m = document.createElement('img');
+      m.alt = ''; m.src = p.url;
+    }
+    m.className = 'rc-media';
+    card.prepend(m);
+    card.classList.add('has-media');
+  }
 
   // Download: on phones open the share sheet with the file (Save to Files,
   // Save Video, AirDrop... and it has its own close), instead of sending the

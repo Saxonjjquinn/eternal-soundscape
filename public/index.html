@@ -56,11 +56,10 @@
         <label class="drop" id="drop">
           <input type="file" id="fileInput" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm,.mp4,.mov,.caf" multiple hidden>
           <span class="drop-icon" aria-hidden="true">＋</span>
-          <h2 class="title">Add your <span id="clipWord">recordings</span></h2>
+          <h2 class="title plain">Add your <b id="clipWord">recordings</b></h2>
         </label>
         <div class="drop-notes">
           <p class="muted" id="clipHint"></p>
-          <p class="muted small">Voice memos or phone videos. From a video we only use the sound.</p>
         </div>
         <p class="small" id="clipUpsell"></p>
         <div class="or-record">
@@ -69,14 +68,14 @@
         </div>
         <ul class="clips" id="clipList"></ul>
         <div class="subq">
-          <div class="label-row"><span class="label">Voice volume</span><span class="muted small">how loud the voices are</span></div>
+          <div class="label-row"><span class="label">Volume</span></div>
           <div class="levels" id="voiceLevel" role="radiogroup" aria-label="Recording volume"></div>
         </div>
       </section>
 
       <section class="step" data-step="2" hidden>
         <p class="label">Step 2 of 4</p>
-        <h2 class="title">Add up to <span id="soundCount">3 sounds</span></h2>
+        <h2 class="title" id="soundTitle">Add <span id="soundCount">one sound</span></h2>
         <p class="muted" id="bgHint"></p>
         <div class="tiles" id="bgList" role="group" aria-label="Background sounds"></div>
         <div class="subq">
@@ -109,14 +108,13 @@
           <input class="text" id="title" maxlength="80" placeholder="e.g. Mia's rainy afternoon">
         </div>
         <div class="subq">
-          <span class="label">Photo or video <em class="optional">optional</em></span>
           <div class="photo-row">
             <label class="btn" id="photoPick"><input type="file" id="photoInput" accept="image/*,video/*" hidden><span id="photoLabel">＋ Add a photo or video</span></label>
             <img id="photoThumb" alt="Your photo" hidden>
             <video id="videoThumb" muted playsinline loop autoplay hidden></video>
             <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
           </div>
-          <p class="muted small">It shows behind the play button when family open your link, and in the Reel or TikTok video. A video plays silently, and we use up to the first 20 seconds.</p>
+          <p class="muted small">Upload an image or video to show behind your recording when you download or share it. A video plays behind the audio when you tap play (we use up to the first 20 seconds, without its sound).</p>
         </div>
         <label class="check"><input type="checkbox" id="consent"> I'm a parent or guardian of the children in these recordings and I'm happy to share them with family.</label>
         <details class="finetune">
@@ -132,7 +130,7 @@
       </div>
 
       <div class="flow-bar">
-        <button class="icon-btn lg" id="backBtn" type="button" aria-label="Back">‹</button>
+        <button class="icon-btn lg" id="backBtn" type="button" aria-label="Back">←</button>
         <button class="icon-btn lg" id="previewBtn" type="button" aria-label="Preview the soundscape" title="Preview">▶</button>
         <button class="btn primary big arrow" id="nextBtn" type="button"><span id="nextLabel">Next</span> <i aria-hidden="true">→</i></button>
         <button class="btn primary big arrow" id="submitBtn" type="submit" hidden>Create <i aria-hidden="true">→</i></button>
@@ -156,11 +154,13 @@
       <audio id="resultAudio" loop preload="metadata" hidden></audio>
       <div class="timeline" id="timeline" aria-label="Timeline of your soundscape" hidden></div>
 
-      <button class="btn primary big arrow wide" type="button" id="shareBtn">Send to family <i aria-hidden="true">↗</i></button>
-      <div class="two">
+      <button class="btn primary big arrow wide" type="button" id="shareBtn"><span id="shareLabel">Share with loved ones or upload</span> <i aria-hidden="true">↗</i></button>
+      <div class="three">
         <a class="btn" id="downloadLink" href="#">Download</a>
-        <button class="btn" type="button" id="videoToggle" aria-expanded="false" aria-controls="social">Make a video</button>
+        <button type="button" class="btn" id="copyBtn">Copy link</button>
+        <a class="btn" id="saveVideo" href="#">Save</a>
       </div>
+      <button class="btn" type="button" id="videoToggle" aria-expanded="false" aria-controls="social" hidden>Make a video</button>
 
       <div class="social" id="social" hidden>
         <p class="muted small">Post it on Instagram Reels or TikTok and add your own clips in their editor. We turn your soundscape into a phone-shaped video with your video or photo (or your sound's colour).</p>
@@ -177,7 +177,7 @@
         </details>
       </div>
 
-      <div class="linkbox"><input id="shareUrl" readonly aria-label="Shareable link"><button type="button" class="btn" id="copyBtn">Copy link</button></div>
+      <input id="shareUrl" class="sr-only" readonly aria-label="Shareable link" tabindex="-1">
 
       <ul class="list">
         <li><button type="button" id="tweakBtn">Change something <span>→</span></button></li>
@@ -233,8 +233,8 @@
     <form method="dialog">
       <div class="dlg-head"><h2>Little Echoes <span class="grey">Plus</span></h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
       <ul class="perks">
-        <li>All sounds, including Forest Morning, Cosy Fireplace and Starry Night</li>
-        <li>Use up to 3 background sounds at once, plus music</li>
+        <li>Every sound and every piece of music</li>
+        <li>Layer as many sounds as you like, plus music</li>
         <li>Up to 8 voice clips per soundscape</li>
       </ul>
       <p class="muted small">Payments aren't built yet. In this prototype, the button below simply unlocks Plus on this device so you can try it.</p>

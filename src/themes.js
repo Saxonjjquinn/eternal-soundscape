@@ -4,14 +4,14 @@
 const THEMES = [
   // ---- music (only one piece at a time, so keys and tempos never clash) ----
   { id: 'classical-piano', kind: 'music', gen: 'music', name: 'Classical Piano', blurb: 'Slow, rolling piano with a simple melody.', free: true, colors: ['#5d5a7a', '#d9d2e9'] },
-  { id: 'lofi-jazz-house', kind: 'music', gen: 'music', name: 'Lo-fi Jazz House', blurb: 'Warm keys over a soft, steady four-on-the-floor.', free: true, colors: ['#3e6e75', '#e3c9a1'] },
+  { id: 'lofi-jazz-house', kind: 'music', gen: 'music', name: 'Lo-fi Jazz House', blurb: 'Warm keys over a soft, steady four-on-the-floor.', free: false, colors: ['#3e6e75', '#e3c9a1'] },
   { id: 'acoustic-porch', kind: 'music', gen: 'music', name: 'Porch Guitar', blurb: 'Simple fingerpicked acoustic guitar, warm and unhurried.', free: true, colors: ['#8a6a48', '#ecd9bd'] },
-  { id: 'nylon-evening', kind: 'music', gen: 'music', name: 'Nylon Evening', blurb: 'Soft strummed guitar in a slow, swaying waltz.', free: true, colors: ['#9a7556', '#f0dcc4'] },
-  { id: 'morning-fingerpick', kind: 'music', gen: 'music', name: 'Morning Fingerpick', blurb: 'Rolling, rippling guitar notes, light and hopeful.', free: true, colors: ['#7f8a5e', '#e3e8cf'] },
-  { id: 'guitar-lullaby', kind: 'music', gen: 'music', name: 'Guitar Lullaby', blurb: 'A slow, simple melody on low strings, dreamy and still.', free: true, colors: ['#6f6a8a', '#e1def0'] },
-  { id: 'sunset-house', kind: 'music', gen: 'music', name: 'Sunset House', blurb: 'Slow, warm keys with a soft vibraphone answer.', free: true, colors: ['#b5654f', '#f3c9a0'] },
-  { id: 'lullaby-glow', kind: 'music', name: 'Lullaby Glow', blurb: 'A soft pad with music-box notes, like a nightlight.', free: true, colors: ['#8a6fa8', '#e8c9e0'] },
-  { id: 'music-box', kind: 'music', name: 'Music Box', blurb: 'A few slow, twinkling notes and nothing else.', free: true, colors: ['#b0697f', '#f4cdd4'] },
+  { id: 'nylon-evening', kind: 'music', gen: 'music', name: 'Nylon Evening', blurb: 'Soft strummed guitar in a slow, swaying waltz.', free: false, colors: ['#9a7556', '#f0dcc4'] },
+  { id: 'morning-fingerpick', kind: 'music', gen: 'music', name: 'Morning Fingerpick', blurb: 'Rolling, rippling guitar notes, light and hopeful.', free: false, colors: ['#7f8a5e', '#e3e8cf'] },
+  { id: 'guitar-lullaby', kind: 'music', gen: 'music', name: 'Guitar Lullaby', blurb: 'A slow, simple melody on low strings, dreamy and still.', free: false, colors: ['#6f6a8a', '#e1def0'] },
+  { id: 'sunset-house', kind: 'music', gen: 'music', name: 'Sunset House', blurb: 'Slow, warm keys with a soft vibraphone answer.', free: false, colors: ['#b5654f', '#f3c9a0'] },
+  { id: 'lullaby-glow', kind: 'music', name: 'Lullaby Glow', blurb: 'A soft pad with music-box notes, like a nightlight.', free: false, colors: ['#8a6fa8', '#e8c9e0'] },
+  { id: 'music-box', kind: 'music', name: 'Music Box', blurb: 'A few slow, twinkling notes and nothing else.', free: false, colors: ['#b0697f', '#f4cdd4'] },
   { id: 'midnight-house', kind: 'music', gen: 'music', name: 'Midnight House', blurb: 'Dark, slow chords and a gentle pulse.', free: false, colors: ['#2b2f55', '#8f86c4'] },
   { id: 'window-seat', kind: 'music', gen: 'music', name: 'Window Seat', blurb: 'Soft felt piano over a slow, steady pulse.', free: false, colors: ['#556b7d', '#d6dfe6'] },
   { id: 'golden-hour', kind: 'music', gen: 'music', name: 'Golden Hour', blurb: 'Warm keys with a little plucked guitar.', free: false, colors: ['#a7743a', '#f2d49b'] },
@@ -20,12 +20,12 @@ const THEMES = [
   { id: 'slow-blues', kind: 'music', gen: 'music', name: 'Slow Blues', blurb: 'An easy shuffle with a little guitar.', free: false, colors: ['#2c4a7a', '#9cc0e8'] },
 
   // ---- background sounds (mix freely) ----
-  { id: 'gentle-rain', kind: 'ambience', noise: true, name: 'Gentle Rain', blurb: 'Soft rain on the window with a warm hum underneath.', free: true, colors: ['#5b7a99', '#a9c1d9'] },
-  { id: 'ocean-waves', kind: 'ambience', noise: true, name: 'Ocean Waves', blurb: 'Slow waves rolling in and drawing back.', free: true, colors: ['#2f6f7e', '#9fd3d6'] },
+  { id: 'gentle-rain', kind: 'ambience', noise: true, name: 'Gentle Rain', blurb: 'Soft rain on the window with a warm hum underneath.', free: false, colors: ['#5b7a99', '#a9c1d9'] },
+  { id: 'ocean-waves', kind: 'ambience', noise: true, name: 'Ocean Waves', blurb: 'Slow waves rolling in and drawing back.', free: false, colors: ['#2f6f7e', '#9fd3d6'] },
   { id: 'distant-birds', kind: 'ambience', gen: 'music', name: 'Distant Birds', blurb: 'Birds faintly calling somewhere outside.', free: true, colors: ['#6f8f5e', '#dfe8c4'] },
-  { id: 'fan-hum', kind: 'ambience', noise: true, gen: 'music', name: 'Fan', blurb: 'The steady whoosh of a fan in the corner.', free: true, colors: ['#6d7a84', '#cfd8de'] },
+  { id: 'fan-hum', kind: 'ambience', noise: true, gen: 'music', name: 'Fan', blurb: 'The steady whoosh of a fan in the corner.', free: false, colors: ['#6d7a84', '#cfd8de'] },
   { id: 'forest-morning', kind: 'ambience', name: 'Forest Morning', blurb: 'A light breeze and birds waking up.', free: false, colors: ['#4f7a4a', '#c8dca4'] },
-  { id: 'cosy-fireplace', kind: 'ambience', name: 'Cosy Fireplace', blurb: 'A low crackling fire on a winter evening.', free: false, colors: ['#9a4f2c', '#f0c48a'] },
+  { id: 'cosy-fireplace', kind: 'ambience', name: 'Cosy Fireplace', blurb: 'A low crackling fire on a winter evening.', free: true, colors: ['#9a4f2c', '#f0c48a'] },
   { id: 'starry-night', kind: 'ambience', name: 'Starry Night', blurb: 'Crickets and a slow, starlit hum.', free: false, colors: ['#26305c', '#8d93c9'] },
 ];
 
@@ -53,8 +53,8 @@ const COMBOS = [
 
 // Limits for each tier. Plus is a placeholder until payments exist.
 const TIERS = {
-  free: { maxClips: 1, minMinutes: 1, maxMinutes: 3, maxLayers: 2 },
-  plus: { maxClips: 8, minMinutes: 1, maxMinutes: 3, maxLayers: 3 },
+  free: { maxClips: 1, minMinutes: 1, maxMinutes: 3, maxLayers: 1 },
+  plus: { maxClips: 8, minMinutes: 1, maxMinutes: 3, maxLayers: 99 }, // Plus: no limit on sounds
 };
 
 const MAX_CLIP_SECONDS = 60; // longest stretch of a single recording we use
