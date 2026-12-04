@@ -1,10 +1,11 @@
 // Little Echoes flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
-  const O = '#E27837', S = '#CBC4B8', Y = '#F9FF95', L = '#DBCCDC'; // the four primary colours
+  // soft tints of the Ocean Sunset primaries: dusk blue, dusty lavender, rosewood, light coral, peach
+  const D = '#A4B0BF', V = '#BDB4C3', R = '#DEBAC1', C = '#F3BCBE', E = '#F6DACB';
   const P = {
-    lavender: L, stone: S, terracotta: O, butter: Y,
-    sage: Y, rose: O, lilac: L, ochre: O, sky: L, mint: S,
+    lavender: V, stone: E, terracotta: C, butter: E,
+    sage: D, rose: R, lilac: V, ochre: C, sky: D, mint: R,
   };
   const BY_ID = {
     // music
