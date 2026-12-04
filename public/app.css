@@ -9,7 +9,7 @@
   --accent: #1E1A22;
   --hot: #E8733F;
   --brand: #FF915F; /* Little Echoes brand colour */
-  --head: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --head: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
   --error: #C4321C;
   --radius: 26px;
   --mono: "DM Mono", ui-monospace, monospace;
@@ -22,9 +22,9 @@ body {
   font: 500 16px/1.45 "Bricolage Grotesque", system-ui, -apple-system, sans-serif; letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3 { margin: 0; font-family: var(--head); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
+h1, h2, h3 { margin: 0; font-family: var(--head); font-weight: 800; letter-spacing: -0.015em; line-height: 1.02; }
 /* a highlighted word: a flat colour marker behind bold text */
-h1 span, h2 span, .grey { background: var(--hl, #F4E68A); border-radius: .22em; padding: 0 .14em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+h1 span, h2 span, .grey { background: var(--brand); border-radius: .22em; padding: 0 .14em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .mono { font-family: var(--mono); font-weight: 500; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
 .muted { color: var(--muted); }
 .small { font-size: .875rem; }
@@ -34,7 +34,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 
 /* ---------- top bar ---------- */
 .top { display: flex; justify-content: space-between; align-items: center; max-width: 760px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 20px 10px; gap: 10px; }
-.brand { font-family: var(--head); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand { font-family: var(--head); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.03em; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .brand { display: inline-flex; align-items: center; gap: 8px; }
 .brand img { width: 34px; height: 30px; }
 .brand span { color: var(--brand); }
@@ -115,9 +115,6 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .drop .title span { --hl: var(--brand); }
 #clipUpsell { margin: 10px 0 0; }
 #clipUpsell:empty { display: none; }
-.step[data-step="2"] .title span { --hl: #9ED6C8; }
-.step[data-step="3"] .title span { --hl: #EE8C9E; }
-.step[data-step="4"] .title span { --hl: #9EC5E8; }
 .step > .muted { margin: 0 0 18px; }
 .upsell { color: var(--ink); background: none; border: none; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 .subq { margin-top: 26px; display: flex; flex-direction: column; gap: 8px; }
@@ -148,7 +145,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .tile { position: relative; min-height: 104px; border-radius: 24px; padding: 12px; background: var(--c); display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; border: 2px solid transparent; }
 .tile-hit { position: absolute; inset: 0; border: none; background: none; border-radius: 22px; cursor: pointer; padding: 0; }
-.tile-name { font-family: var(--head); font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; line-height: 1.05; padding-right: 40px; pointer-events: none; }
+.tile-name { font-family: var(--head); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; line-height: 1.05; padding-right: 40px; pointer-events: none; }
 .tile-tag { opacity: .65; font-size: .62rem; pointer-events: none; }
 .tile-box { position: absolute; top: 10px; left: 10px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-size: .8rem; pointer-events: none; background: rgba(255,255,255,.4); }
 .tile .sq-btn { position: absolute; right: 10px; bottom: 10px; }
@@ -162,7 +159,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 /* volume: four steps with a level meter */
 .levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .lvl { border: 2px solid var(--line); background: var(--card); border-radius: 20px; padding: 10px 10px 9px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; cursor: pointer; text-align: left; color: var(--ink); }
-.lvl b { font-family: var(--head); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; color: var(--brand); }
+.lvl b { font-family: var(--head); font-size: 1.25rem; font-weight: 800; letter-spacing: -0.03em; color: var(--brand); }
 .lvl .mono { font-size: .58rem; color: var(--muted); }
 .meter { display: flex; align-items: flex-end; gap: 3px; height: 18px; margin-bottom: 4px; }
 .meter i { width: 5px; border-radius: 2px; background: var(--line); }
@@ -175,7 +172,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 /* lengths as big numbers */
 .lengths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .len { min-height: 86px; border-radius: 20px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 10px 12px; text-align: left; }
-.len b { font-family: var(--head); font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--brand); }
+.len b { font-family: var(--head); font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--brand); }
 .len .lock { font-size: .6rem; color: var(--muted); }
 .len[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .len[aria-checked="true"] .lock { color: var(--grey); }
@@ -218,7 +215,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .rc-open { font-size: 1.3rem; color: var(--bg); background: var(--ink); text-decoration: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
 .rc-top .mono { opacity: .7; }
 .result-card h2 { font-size: clamp(2rem, 9vw, 2.8rem); }
-.result-card h2 span { --hl: rgba(255,255,255,.6); }
+
 .rc-parts { margin: 8px 0 0; font-family: var(--mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
 .rc-bottom { display: flex; justify-content: space-between; align-items: flex-end; }
 .num.mono { font-size: 3.4rem; letter-spacing: -0.04em; line-height: .9; text-transform: none; }
