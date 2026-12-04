@@ -8,6 +8,7 @@ const { mix } = require('./mixer');
 const { execFile } = require('child_process');
 const ffmpegPath = require('./ffmpeg-path');
 const survey = require('./survey');
+const { plusCodeOk } = require('./plus-code');
 // the app's flat colour per sound (public/palette.js), for the share video
 const PALETTE = (() => {
   const sandbox = { window: {} };
@@ -75,6 +76,12 @@ const upload = multer({
 });
 
 // ---------- API ----------
+// tester unlock: the app checks a code here and keeps it on the device
+app.post('/api/unlock', express.json({ limit: '1kb' }), (req, res) => {
+  if (plusCodeOk(req.body && req.body.code)) return res.json({ ok: true });
+  setTimeout(() => res.status(400).json({ error: 'That code didn\'t work. Check it and try again.' }), 400); // slow down guessing
+});
+
 app.get('/api/config', (req, res) => {
   const examplesFile = path.join(PUBLIC, 'examples', 'examples.json');
   let examples = [];
@@ -88,9 +95,8 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
   const bgFile = req.files && req.files.bgvideo && req.files.bgvideo[0];
   const cleanup = () => [...files, ...(photoFile ? [photoFile] : []), ...(bgFile ? [bgFile] : [])].forEach((f) => fs.rm(f.path, { force: true }, () => {}));
   try {
-    // PROTOTYPE: "plus" is trusted from the browser. Replace with a real
-    // account/payment check before launch.
-    const tierName = req.body.plus === '1' ? 'plus' : 'free';
+    // Plus only with the tester code (no payments yet); checked here, not trusted from the browser
+    const tierName = plusCodeOk(req.body.plusCode) ? 'plus' : 'free';
     const tier = TIERS[tierName];
     // 'auto' = as long as the recordings, plus a few seconds either side
     const auto = req.body.minutes === 'auto';

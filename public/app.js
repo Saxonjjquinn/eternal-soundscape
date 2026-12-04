@@ -10,7 +10,9 @@
 
   let config;
   const state = { ambience: [], music: null, bgLevel: 0.5, musicLevel: 0.5, voiceLevel: 1, vol: {}, moments: [], photo: null, minutes: 'auto', clips: [], plus: false };
-  try { state.plus = localStorage.getItem('le-plus') === '1'; } catch {}
+  // Plus is locked until a tester code is entered (checked by the server)
+  let plusCode = '';
+  try { plusCode = localStorage.getItem('le-plus-code') || ''; } catch {}
   const tier = () => config.tiers[state.plus ? 'plus' : 'free'];
   const themeById = (id) => config.themes.find((t) => t.id === id);
   // the sound limit counts background sounds only; one piece of music is always allowed on top
@@ -513,16 +515,38 @@
 
   // ---------- plus (placeholder) ----------
   const dialog = $('#plusDialog');
-  function openPlus() { if (!state.plus) dialog.showModal(); }
-  // demo: clicking the pill while on Plus switches back to free
-  $('#plusPill').addEventListener('click', () => (state.plus ? setPlus(false) : openPlus()));
-  dialog.addEventListener('close', () => { if (dialog.returnValue === 'unlock') setPlus(true); });
+  function openPlus() {
+    if (state.plus) return;
+    $('#plusCodeError').textContent = '';
+    dialog.showModal();
+  }
+  // clicking the pill while on Plus switches back to free (and forgets the code)
+  $('#plusPill').addEventListener('click', () => (state.plus ? (savePlusCode(''), setPlus(false)) : openPlus()));
+  const checkCode = (code) => fetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) })
+    .then((r) => r.ok).catch(() => false);
+  function savePlusCode(code) {
+    plusCode = code;
+    try { code ? localStorage.setItem('le-plus-code', code) : localStorage.removeItem('le-plus-code'); } catch {}
+  }
+  async function tryUnlock() {
+    const code = $('#plusCodeInput').value.trim();
+    if (!code) { $('#plusCodeError').textContent = 'Enter your tester code.'; return; }
+    $('#unlockBtn').disabled = true;
+    const ok = await checkCode(code);
+    $('#unlockBtn').disabled = false;
+    if (!ok) { $('#plusCodeError').textContent = 'That code didn\'t work. Check it and try again.'; return; }
+    savePlusCode(code);
+    $('#plusCodeInput').value = '';
+    dialog.close();
+    setPlus(true);
+  }
+  $('#unlockBtn').addEventListener('click', tryUnlock);
+  $('#plusCodeInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); tryUnlock(); } });
   function setPlus(on) {
     state.plus = on;
-    try { localStorage.setItem('le-plus', on ? '1' : '0'); } catch {}
     const pill = $('#plusPill');
     pill.classList.toggle('on', on);
-    pill.innerHTML = on ? 'Plus<span class="pp-long"> (demo) · <u>switch to free</u></span>' : '<span class="pp-long">Free plan · </span><u>Unlock Plus</u>';
+    pill.innerHTML = on ? 'Plus<span class="pp-long"> (tester) · <u>switch to free</u></span>' : '<span class="pp-long">Free plan · </span><u>Unlock Plus</u>';
     // keep choices valid for the tier
     if (!on) {
       state.ambience = state.ambience.filter((id) => themeById(id).free);
@@ -757,7 +781,7 @@
     fd.append('minutes', String(state.minutes));
     fd.append('title', $('#title').value.trim());
     fd.append('consent', '1');
-    fd.append('plus', state.plus ? '1' : '0');
+    fd.append('plusCode', state.plus ? plusCode : '');
     if (isPreview) fd.append('preview', '1');
     if (state.photo && state.photo.video) fd.append('bgvideo', state.photo.blob, state.photo.blob.name || 'video.mp4');
     else if (state.photo) fd.append('photo', state.photo.blob, 'photo.jpg');
@@ -1230,7 +1254,9 @@
 
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;
-    setPlus(state.plus);
+    setPlus(false);
+    // a tester code saved on this device unlocks Plus again, if it still works
+    if (plusCode) checkCode(plusCode).then((ok) => (ok ? setPlus(true) : savePlusCode('')));
     openFlow(1);
   });
 })();

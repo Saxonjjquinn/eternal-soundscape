@@ -237,10 +237,12 @@
         <li>Layer as many sounds as you like, plus music</li>
         <li>Up to 8 voice clips per soundscape</li>
       </ul>
-      <p class="muted small">Payments aren't built yet. In this prototype, the button below simply unlocks Plus on this device so you can try it.</p>
+      <p class="muted small">Testing Little Echoes? Enter the tester code you were given to unlock Plus on this device.</p>
+      <input class="text" id="plusCodeInput" placeholder="e.g. ECHO-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Tester code">
+      <p class="error" id="plusCodeError" role="alert"></p>
       <div class="two">
         <button class="btn quiet" value="cancel">Not now</button>
-        <button class="btn primary" value="unlock" id="unlockBtn">Unlock (demo)</button>
+        <button class="btn primary" type="button" id="unlockBtn">Unlock</button>
       </div>
     </form>
   </dialog>
