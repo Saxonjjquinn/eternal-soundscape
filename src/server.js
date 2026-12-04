@@ -8,6 +8,12 @@ const { mix } = require('./mixer');
 const { execFile } = require('child_process');
 const ffmpegPath = require('./ffmpeg-path');
 const survey = require('./survey');
+// the app's flat colour per sound (public/palette.js), for the share video
+const PALETTE = (() => {
+  const sandbox = { window: {} };
+  try { require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'palette.js'), 'utf8'), sandbox); } catch {}
+  return sandbox.window.LE_PALETTE;
+})();
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -244,7 +250,9 @@ function makeVideo(meta) {
     const W = 720, H = 1280, one = ['-threads', '1'];
     const picture = meta.photo
       ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
-      : ['-f', 'lavfi', '-i', `gradients=s=${W}x${H}:c0=${hex(theme.colors[0])}:c1=${hex(theme.colors[1])}:x0=0:y0=0:x1=${W}:y1=${H}:r=1`];
+      : PALETTE
+        ? ['-f', 'lavfi', '-i', `color=c=${hex(PALETTE.flatColor(meta.theme))}:s=${W}x${H}:r=1`] // the sound's flat colour, as in the app
+        : ['-f', 'lavfi', '-i', `gradients=s=${W}x${H}:c0=${hex(theme.colors[0])}:c1=${hex(theme.colors[1])}:x0=0:y0=0:x1=${W}:y1=${H}:r=1`];
     const bg = path.join(dir, 'bg.mp4');
     if (meta.bgVideo && fs.existsSync(bg)) {
       fs.copyFileSync(bg, seg); // their own video loops under the soundscape
