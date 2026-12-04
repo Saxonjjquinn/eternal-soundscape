@@ -1,9 +1,10 @@
 // Little Echoes flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
+  const O = '#E27837', S = '#CBC4B8', Y = '#F9FF95', L = '#DBCCDC'; // the four primary colours
   const P = {
-    lavender: '#CFC2F6', stone: '#ECE3D7', terracotta: '#EF9F7B', butter: '#F8EEAE',
-    sage: '#B1D3A4', rose: '#F3B0BD', lilac: '#EEE1F2', ochre: '#E3BF7A', sky: '#BDD7EF', mint: '#BDE3D9',
+    lavender: L, stone: S, terracotta: O, butter: Y,
+    sage: Y, rose: O, lilac: L, ochre: O, sky: L, mint: S,
   };
   const BY_ID = {
     // music
