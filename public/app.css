@@ -333,3 +333,10 @@ dialog .icon-btn:focus-visible { outline: none; border-color: var(--ink); }
 .result-card.has-media, .result-card.has-media .rc-top .mono, .result-card.has-media .num { color: #fff; }
 .result-card.has-media h2 span { background: var(--peachy); color: var(--ink); }
 dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
+/* volume heading: same size and weight as the Next button text */
+.vol-label { font-size: 1.06rem; font-weight: 600; color: var(--ink); }
+/* bigger screens: volume and length choices become narrow rounded rectangles */
+@media (min-width: 700px) {
+  .levels, .lengths { grid-template-columns: repeat(4, 1fr); justify-content: stretch; }
+  .lvl, .len { aspect-ratio: auto; border-radius: 22px; min-height: 72px; }
+}
