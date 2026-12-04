@@ -250,3 +250,7 @@ dialog::backdrop { background: rgba(27, 23, 36, .55); }
 
 .brand, .plus-pill { white-space: nowrap; }
 @media (max-width: 440px) { .pp-long { display: none; } }
+
+.feedback-top { border: 1px solid var(--accent); background: none; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.feedback-top:hover { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 700px) { .feedback-top { display: none; } }

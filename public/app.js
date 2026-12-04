@@ -1019,6 +1019,7 @@
   $('#surveyClose').addEventListener('click', () => sDialog.close());
   $('#surveyDone').addEventListener('click', () => sDialog.close());
   $('#feedbackNudge').addEventListener('click', () => openSurvey(false));
+  $('#feedbackTop').addEventListener('click', () => openSurvey(false));
   // After someone downloads or shares their first soundscape, ask once.
   function askAfterShare() {
     if (store.get('le-survey-done') || store.get('le-survey-asked')) return;
