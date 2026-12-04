@@ -53,14 +53,14 @@
           <p class="lede">Add a few candid recordings of your kids. We weave them into soft music and gentle sound to play at home or send to family.</p>
         </div>
         <p class="label">Step 1 of 4</p>
-        <h2 class="title">Add your <span>recordings</span></h2>
-        <p class="muted" id="clipHint"></p>
         <label class="drop" id="drop">
           <input type="file" id="fileInput" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm,.mp4,.mov,.caf" multiple hidden>
           <span class="drop-icon" aria-hidden="true">＋</span>
-          <strong>Choose files</strong>
+          <h2 class="title">Add your <span id="clipWord">recordings</span></h2>
+          <span class="muted" id="clipHint"></span>
           <span class="muted small">Voice memos or phone videos. From a video we only use the sound.</span>
         </label>
+        <p class="small" id="clipUpsell"></p>
         <div class="or-record">
           <button type="button" class="btn" id="recordBtn">● Record a clip</button>
           <span class="muted small" id="recordStatus"></span>
@@ -74,7 +74,7 @@
 
       <section class="step" data-step="2" hidden>
         <p class="label">Step 2 of 4</p>
-        <h2 class="title">Choose the <span>sounds</span></h2>
+        <h2 class="title">Add up to <span id="soundCount">3 sounds</span></h2>
         <p class="muted" id="bgHint"></p>
         <div class="tiles" id="bgList" role="group" aria-label="Background sounds"></div>
         <div class="subq">
@@ -96,7 +96,7 @@
 
       <section class="step" data-step="4" hidden>
         <p class="label">Step 4 of 4</p>
-        <h2 class="title">Name it and <span>make it</span></h2>
+        <h2 class="title">Name your <span>Little Echoes</span></h2>
         <div class="subq first">
           <span class="label">Length</span>
           <div class="lengths" id="lengths" role="radiogroup" aria-label="Length"></div>

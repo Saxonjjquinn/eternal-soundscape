@@ -159,11 +159,12 @@
   }
   function renderBackground() {
     const max = tier().maxLayers;
+    $('#soundCount').textContent = `${max} sounds`;
     const hint = $('#bgHint');
     hint.innerHTML = 'Tap a sound to add it, and ▶ to hear it. "Comes and goes" sounds drift in softly every few seconds. ';
     if (!state.plus) {
       const up = document.createElement('button');
-      up.type = 'button'; up.className = 'upsell'; up.textContent = 'Use 3 sounds with Plus';
+      up.type = 'button'; up.className = 'upsell'; up.textContent = `Use up to ${config.tiers.plus.maxLayers} sounds with Plus`;
       up.addEventListener('click', openPlus);
       hint.appendChild(up);
     }
@@ -315,12 +316,18 @@
     const max = tier().maxClips;
     const full = state.clips.length >= max;
     const hint = $('#clipHint');
-    hint.innerHTML = `Add up to ${max} recordings: giggles, chatter, a song, "hi Nana!". We use up to ${config.maxClipSeconds} seconds from each one. `;
+    hint.textContent = max === 1
+      ? `Add 1 recording: giggles, chatter, a song, "hi Nana!". We use up to ${config.maxClipSeconds} seconds of it.`
+      : `Add up to ${max} recordings: giggles, chatter, a song, "hi Nana!". We use up to ${config.maxClipSeconds} seconds from each one.`;
+    $('#clipWord').textContent = max === 1 ? 'recording' : 'recordings';
+    // the upsell sits outside the upload box, so tapping it doesn't open the file picker
+    const ups = $('#clipUpsell');
+    ups.innerHTML = '';
     if (!state.plus) {
       const up = document.createElement('button');
-      up.type = 'button'; up.className = 'upsell'; up.textContent = 'Want more recordings? Unlock Plus';
+      up.type = 'button'; up.className = 'upsell'; up.textContent = `Want up to ${config.tiers.plus.maxClips} recordings? Unlock Plus`;
       up.addEventListener('click', openPlus);
-      hint.appendChild(up);
+      ups.appendChild(up);
     }
     $('#drop').classList.toggle('disabled', full);
     $('#fileInput').disabled = full;
@@ -450,7 +457,7 @@
       state.clips.push(c);
       prepareClip(c);
     }
-    if (skipped) showError(state.plus ? `You can add up to ${max} recordings.` : `The free plan includes ${max} recordings. Unlock Plus to add more.`);
+    if (skipped) showError(state.plus ? `You can add up to ${max} recordings.` : `The free plan includes ${max} recording${max === 1 ? "" : "s"}. Unlock Plus to add more.`);
     renderClips();
   }
 
