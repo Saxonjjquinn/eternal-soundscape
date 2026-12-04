@@ -1,11 +1,11 @@
 /* Little Echoes: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
 :root {
-  --bg: #FFF1E8;
-  --card: #FFFAF6;
+  --bg: #F7F3F2; /* soft neutral that suits Ocean Sunset */
+  --card: #FFFFFF;
   --ink: #355070; /* Dusk Blue: headings and text */
   --grey: #A39A9E;
   --muted: #6D597A; /* Dusty Lavender */
-  --line: #EBD9D2;
+  --line: #E6DEDF;
   --accent: #355070;
   --hot: #E56B6F;
   /* Ocean Sunset primaries (Saxon) */
@@ -14,7 +14,7 @@
   --t-dusk: #A4B0BF; --t-lavender: #BDB4C3; --t-rose: #DEBAC1; --t-coral: #F3BCBE; --t-peach: #F6DACB;
   --brand: var(--coral); /* Little Echoes brand colour */
   --hl: var(--peachy); /* heading highlight blocks */
-  --peach: #F8E4DA; /* selected states */
+  --peach: #FBE6DC; /* selected states */
   --head: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
   --error: #C4321C;
   --radius: 30px;
@@ -127,13 +127,13 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 
 .drop {
   display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
-  border: 1.5px dashed #CDBFB5; border-radius: var(--radius); padding: 26px 16px; cursor: pointer; background: var(--card);
+  border: 1.5px dashed #CBC2C8; border-radius: var(--radius); padding: 26px 16px; cursor: pointer; background: var(--card);
 }
 .drop strong { font-size: 1.1rem; }
 .drop-notes { text-align: left; margin: 10px 2px 0; }
 .drop-notes p { margin: 0 0 4px; }
-.drop-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--brand); display: grid; place-items: center; font-size: 1.5rem; margin-bottom: 6px; }
-.drop.over { border-color: var(--ink); background: #F6EBF8; }
+.drop-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--dusk); color: #fff; display: grid; place-items: center; font-size: 1.5rem; margin-bottom: 6px; }
+.drop.over { border-color: var(--ink); background: #EFEAF2; }
 .drop.disabled { opacity: .5; cursor: not-allowed; }
 .or-record { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 #recordBtn.recording { color: var(--error); border-color: var(--error); }
@@ -300,3 +300,7 @@ dialog .two { margin-top: 16px; }
 .tiles > .tile:nth-child(5n+3) { background: var(--t-rose); }
 .tiles > .tile:nth-child(5n+4) { background: var(--t-lavender); }
 .tiles > .tile:nth-child(5n+5) { background: var(--t-coral); }
+/* record button: coral outline with a coral dot */
+#recordBtn { border-color: var(--coral); color: var(--ink); background: var(--card); }
+#recordBtn::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); flex: none; }
+#recordBtn.recording::before { border-radius: 3px; }

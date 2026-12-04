@@ -488,13 +488,13 @@
         const n = state.clips.filter((c) => c.name.startsWith('Recording')).length + 1;
         addFiles([new File(chunks, `Recording ${n}.${ext}`, { type: type.replace('video/', 'audio/') })]);
         recorder = null;
-        btn.textContent = '● Record a clip';
+        btn.textContent = 'Record a clip';
         btn.classList.remove('recording');
         status.textContent = '';
       };
       recorder.start();
       const t0 = Date.now();
-      btn.textContent = '■ Stop recording';
+      btn.textContent = 'Stop recording';
       btn.classList.add('recording');
       recordTimer = setInterval(() => {
         const s = Math.floor((Date.now() - t0) / 1000);
