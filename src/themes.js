@@ -49,7 +49,7 @@ const COMBOS = [
 
 // Limits for each tier. Plus is a placeholder until payments exist.
 const TIERS = {
-  free: { maxClips: 2, minMinutes: 1, maxMinutes: 3, maxLayers: 2 },
+  free: { maxClips: 1, minMinutes: 1, maxMinutes: 3, maxLayers: 2 },
   plus: { maxClips: 8, minMinutes: 1, maxMinutes: 3, maxLayers: 3 },
 };
 
