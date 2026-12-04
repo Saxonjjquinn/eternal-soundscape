@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#FFF1E8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
@@ -25,7 +25,7 @@
     <!-- ================= home ================= -->
     <section class="home" id="home">
       <div class="hero">
-        <h1>Their voices,<br><span>softly filling the room.</span></h1>
+        <h1>Their little voices, <span>softly filling the room.</span></h1>
         <p class="lede">Share a few candid recordings of your kids: the giggles, the rambling stories, the small loving moments. We weave them into soft music and gentle ambient sound. Download it, or send a link that plays on any tablet or speaker.</p>
         <button class="btn primary big arrow" id="startBtn" type="button">Start with a recording <i aria-hidden="true">→</i></button>
         <ol class="how">
@@ -62,7 +62,7 @@
         <ul class="clips" id="clipList"></ul>
         <div class="subq">
           <div class="label-row"><span class="label">Voice volume</span><span class="muted small">how loud the voices are</span></div>
-          <div class="dial" id="voiceLevel" role="radiogroup" aria-label="Recording volume"></div>
+          <div class="levels" id="voiceLevel" role="radiogroup" aria-label="Recording volume"></div>
         </div>
       </section>
 
@@ -70,10 +70,10 @@
         <p class="label">Step 2 of 4</p>
         <h2 class="title">Choose<br><span>the sounds</span></h2>
         <p class="muted" id="bgHint"></p>
-        <div class="dots" id="bgList" role="group" aria-label="Background sounds"></div>
+        <div class="tiles" id="bgList" role="group" aria-label="Background sounds"></div>
         <div class="subq">
           <div class="label-row"><span class="label">Sound volume</span><span class="muted small">under the voices</span></div>
-          <div class="dial" id="bgLevel" role="radiogroup" aria-label="Background sound volume"></div>
+          <div class="levels" id="bgLevel" role="radiogroup" aria-label="Background sound volume"></div>
         </div>
       </section>
 
@@ -81,10 +81,10 @@
         <p class="label">Step 3 of 4</p>
         <h2 class="title">Add<br><span>some music</span></h2>
         <p class="muted" id="musicHint"></p>
-        <div class="dots" id="musicList" role="group" aria-label="Music"></div>
+        <div class="tiles" id="musicList" role="group" aria-label="Music"></div>
         <div class="subq">
           <div class="label-row"><span class="label">Music volume</span><span class="muted small">under the voices</span></div>
-          <div class="dial" id="musicLevel" role="radiogroup" aria-label="Music volume"></div>
+          <div class="levels" id="musicLevel" role="radiogroup" aria-label="Music volume"></div>
         </div>
       </section>
 
@@ -133,15 +133,15 @@
 
     <!-- ================= result ================= -->
     <section class="result" id="result" hidden>
-      <p class="label">✓ Your soundscape is ready</p>
+      <p class="label">✓ Ready to share</p>
       <div class="result-card" id="resultCard">
-        <div class="rc-top"><span class="badge" id="resultBadge">LE</span><a class="rc-open" id="openLink" href="#" target="_blank" rel="noopener" aria-label="Open the player page">↗</a></div>
+        <div class="rc-top"><span class="mono" id="resultBadge"></span><a class="rc-open" id="openLink" href="#" target="_blank" rel="noopener" aria-label="Open the player page">↗</a></div>
         <div>
           <h2 id="resultTitle"></h2>
           <p class="rc-parts" id="resultParts"></p>
         </div>
         <div class="rc-bottom">
-          <div class="num" id="resultLength">03<sup>MIN</sup></div>
+          <div class="num mono" id="resultLength">0:00</div>
           <button class="rc-play" id="resultPlay" type="button" aria-label="Play">▶</button>
         </div>
       </div>

@@ -15,7 +15,7 @@
   const themeById = (id) => config.themes.find((t) => t.id === id);
   const layerCount = () => state.ambience.length + (state.music ? 1 : 0);
   const noiseTrim = (id) => ((config.themes.find((t) => t.id === id) || {}).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
-  const { flatColor, soundLetter } = window.LE_PALETTE;
+  const { flatColor } = window.LE_PALETTE;
   const LEVEL_NAMES = { 0.25: 'Very soft', 0.5: 'Soft', 0.75: 'Medium', 1: 'Full' };
 
   // ---------- listening to sounds (the ▶ on each card, and volume changes) ----------
@@ -85,24 +85,21 @@
   function renderCombos() {
     const list = $('#comboList');
     list.innerHTML = '';
-    const arrows = ['↗', '↘', '→'];
     const C = window.LE_PALETTE.colors;
     const COMBO_COLORS = [C.sky, C.butter, C.sage, C.lavender, C.mint, C.terracotta, C.rose, C.stone];
     config.combos.forEach((c, i) => {
       const m = themeById(c.music);
-      const a = themeById(c.ambience[0]);
       const locked = comboLocked(c);
       const el = document.createElement('article');
       el.className = 'card combo';
       el.style.background = COMBO_COLORS[i % COMBO_COLORS.length];
-      el.innerHTML = `<div class="card-top"><span class="badge"></span><span class="arr" aria-hidden="true">${arrows[i % 3]}</span></div>
-        <div class="card-mid"><div><h3></h3><p class="parts"></p></div>
-        <div class="card-actions"><button class="round-play" type="button" aria-label="Hear ${c.name}">${PLAY}</button>
-        <button class="use" type="button">${locked ? '🔒 Plus' : 'Use this'}</button></div></div>`;
-      el.querySelector('.badge').textContent = soundLetter(a.name);
+      el.innerHTML = `<p class="mono">Mix ${String(i + 1).padStart(2, '0')}${locked ? ' · Plus' : ''}</p>
+        <h3></h3><p class="parts"></p>
+        <div class="card-actions"><button class="sq-btn" type="button" aria-label="Hear ${c.name}">${PLAY}</button>
+        <button class="use mono" type="button">${locked ? '🔒 Unlock' : 'Use this mix'} <span aria-hidden="true">＋</span></button></div>`;
       el.querySelector('h3').textContent = c.name;
       el.querySelector('.parts').textContent = [...c.ambience.map((id) => themeById(id).name), m.name].join(' + ');
-      const play = el.querySelector('.round-play');
+      const play = el.querySelector('.sq-btn');
       play.addEventListener('click', () => playCombo(play, c));
       el.querySelector('.use').addEventListener('click', () => {
         if (locked) return openPlus();
@@ -135,24 +132,23 @@
   function soundCard(t, on, onToggle) {
     const locked = !t.free && !state.plus;
     const el = document.createElement('div');
-    el.className = 'dot' + (locked ? ' locked' : '') + (on ? ' on' : '');
-    el.innerHTML = `<div class="dot-wrap"><button class="disc" type="button" aria-pressed="${on}"></button>
-      <button class="mini-play" type="button" aria-label="Hear ${t.name} on its own">${PLAY}</button>
-      ${on ? '<span class="tick" aria-hidden="true">✓</span>' : locked ? '<span class="tick lock" aria-hidden="true">🔒</span>' : ''}</div>
-      <span class="dot-name"></span>${t.tagText ? `<span class="dot-tag">${t.tagText}</span>` : ''}`;
-    const disc = el.querySelector('.disc');
-    disc.style.background = flatColor(t.id);
-    disc.textContent = soundLetter(t.name);
-    disc.setAttribute('aria-label', `${t.name}${locked ? ' (Plus)' : ''}`);
-    disc.title = t.blurb || '';
-    el.querySelector('.dot-name').textContent = t.name;
-    const btn = el.querySelector('.mini-play');
+    el.className = 'tile' + (locked ? ' locked' : '') + (on ? ' on' : '');
+    el.style.setProperty('--c', flatColor(t.id));
+    el.innerHTML = `<button class="tile-hit" type="button" aria-pressed="${on}"></button>
+      <span class="tile-name"></span><span class="mono tile-tag">${t.tagText || (locked ? 'Plus' : t.kind === 'music' ? 'Music' : 'Sound')}</span>
+      <span class="tile-box" aria-hidden="true">${on ? '✓' : locked ? '🔒' : '＋'}</span>
+      <button class="sq-btn sm" type="button" aria-label="Hear ${t.name} on its own">${PLAY}</button>`;
+    const hit = el.querySelector('.tile-hit');
+    hit.setAttribute('aria-label', `${t.name}${locked ? ' (Plus)' : ''}`);
+    hit.title = t.blurb || '';
+    el.querySelector('.tile-name').textContent = t.name;
+    const btn = el.querySelector('.sq-btn');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (t.variants) return playAudition(btn, `/moments/${t.id}-${1 + Math.floor(Math.random() * t.variants)}.mp3`, { loop: false, key: 'bgLevel', scale: 0.6 });
       playAudition(btn, `/beds/${t.id}.mp3`, { key: t.kind === 'music' ? 'musicLevel' : 'bgLevel', scale: noiseTrim(t.id) });
     });
-    disc.addEventListener('click', () => (locked ? openPlus() : onToggle()));
+    hit.addEventListener('click', () => (locked ? openPlus() : onToggle()));
     return el;
   }
   function limitMessage() {
@@ -164,7 +160,7 @@
   function renderBackground() {
     const max = tier().maxLayers;
     const hint = $('#bgHint');
-    hint.innerHTML = 'Tap a circle to add it, and ▶ to hear it. "Comes and goes" sounds drift in softly every few seconds. ';
+    hint.innerHTML = 'Tap a sound to add it, and ▶ to hear it. "Comes and goes" sounds drift in softly every few seconds. ';
     if (!state.plus) {
       const up = document.createElement('button');
       up.type = 'button'; up.className = 'upsell'; up.textContent = 'Use 3 sounds with Plus';
@@ -212,25 +208,19 @@
   }
 
   // ---------- volume choices ----------
-  // A soft dial with tick marks: four stops along an arc and a needle that points at the choice.
-  const DIAL_ANGLES = [-36, -12, 12, 36];
+  // Volume: four steps (25 / 50 / 75 / 100%), each with a little level meter.
   function renderLevel(el, key) {
     const wrap = $(el);
-    wrap.innerHTML = '<div class="dial-arc"></div><div class="dial-ticks"></div><div class="needle"></div><div class="dial-read"><b></b><span></span></div>';
-    const idx = Math.max(0, LEVELS.indexOf(state[key]));
-    wrap.querySelector('.needle').style.transform = `rotate(${DIAL_ANGLES[idx]}deg)`;
-    wrap.querySelector('.dial-read b').textContent = `${state[key] * 100}%`;
+    wrap.innerHTML = '';
     const def = key === 'voiceLevel' ? 1 : 0.5;
-    wrap.querySelector('.dial-read span').textContent = LEVEL_NAMES[state[key]] + (state[key] === def ? ' · default' : '');
     LEVELS.forEach((v, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'stop';
-      b.style.setProperty('--a', `${DIAL_ANGLES[i]}deg`);
+      b.className = 'lvl';
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(state[key] === v));
-      b.setAttribute('aria-label', `${v * 100}% ${LEVEL_NAMES[v]}`);
-      b.innerHTML = `<span>${v * 100}</span>`;
+      b.innerHTML = `<span class="meter" aria-hidden="true">${[0, 1, 2, 3].map((k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>
+        <b>${v * 100}%</b><span class="mono">${v === def ? 'default' : LEVEL_NAMES[v]}</span>`;
       b.addEventListener('click', () => {
         state[key] = v;
         // a group volume resets any fine-tuning of the sounds in that group
@@ -283,8 +273,8 @@
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(state.minutes === m));
       b.innerHTML = m === 'auto'
-        ? `<b>Auto</b><span class="lock">${autoSeconds() ? `about ${fmt(autoSeconds())}` : 'match my clips'}</span>`
-        : `<b>0${m}<sup>MIN</sup></b>${locked ? '<span class="lock">🔒 Plus</span>' : ''}`;
+        ? `<b>Auto</b><span class="lock mono">${autoSeconds() ? `≈ ${fmt(autoSeconds())}` : 'fits clips'}</span>`
+        : `<b>${m}:00</b><span class="lock mono">${locked ? '🔒 Plus' : m === 1 ? 'minute' : 'minutes'}</span>`;
       b.addEventListener('click', () => {
         if (locked) return openPlus();
         state.minutes = m;
@@ -916,9 +906,8 @@
     $('#closeFlow').hidden = false;
     const ids = [...(d.layers || []).map((l) => l.id)];
     const main = ids.find((id) => (themeById(id) || {}).kind !== 'music') || ids[0] || d.theme;
-    const mainTheme = themeById(main) || themeById(d.theme) || { name: 'Little Echoes' };
     $('#resultCard').style.background = flatColor(main);
-    $('#resultBadge').textContent = soundLetter(mainTheme.name);
+    $('#resultBadge').textContent = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     const words = (d.title || '').trim().split(/\s+/);
     const cut = Math.max(1, Math.ceil(words.length / 2));
     const h = $('#resultTitle');
@@ -929,7 +918,7 @@
     const momentNames = (Array.isArray(d.moments) ? d.moments : d.moments ? [d.moments] : []).map((m) => (config.moments.find((x) => x.id === (m.id || m)) || {}).name);
     $('#resultParts').textContent = [...ids.map((id) => (themeById(id) || {}).name), ...momentNames].filter(Boolean).join(' · ');
     const secs = Number(d.seconds) || 0;
-    $('#resultLength').innerHTML = secs >= 60 ? `${String(Math.round(secs / 60)).padStart(2, '0')}<sup>MIN</sup>` : `${String(Math.round(secs)).padStart(2, '0')}<sup>SEC</sup>`;
+    $('#resultLength').textContent = fmt(secs);
     const audio = $('#resultAudio');
     audio.src = d.audioUrl;
     $('#resultPlay').innerHTML = PLAY;
