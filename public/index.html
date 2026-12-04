@@ -8,12 +8,12 @@
   <meta name="theme-color" content="#FFF1E8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="/">Little <span>Echoes</span></a>
+    <a class="brand" href="/"><img src="/echo.svg" alt="">Little <span>Echoes</span></a>
     <div class="top-right">
       <button class="chip-btn" id="feedbackTop" type="button"><span class="ft-long">Tell me what you think</span><span class="ft-short">Survey</span></button>
       <button class="chip-btn quiet" id="plusPill" type="button"><span class="pp-long">Free plan · </span><u>Unlock Plus</u></button>
@@ -48,7 +48,8 @@
 
       <section class="step" data-step="1">
         <div class="intro">
-          <h1>Their little voices, <span>softly filling the room.</span></h1>
+          <img class="mascot" src="/echo.svg" alt="">
+          <h1>Their little <span>voices</span>, softly filling the room.</h1>
           <p class="lede">Add a few candid recordings of your kids. We weave them into soft music and gentle sound to play at home or send to family.</p>
         </div>
         <p class="label">Step 1 of 4</p>
@@ -73,7 +74,7 @@
 
       <section class="step" data-step="2" hidden>
         <p class="label">Step 2 of 4</p>
-        <h2 class="title">Choose<br><span>the sounds</span></h2>
+        <h2 class="title">Choose the <span>sounds</span></h2>
         <p class="muted" id="bgHint"></p>
         <div class="tiles" id="bgList" role="group" aria-label="Background sounds"></div>
         <div class="subq">
@@ -84,7 +85,7 @@
 
       <section class="step" data-step="3" hidden>
         <p class="label">Step 3 of 4</p>
-        <h2 class="title">Add<br><span>some music</span></h2>
+        <h2 class="title">Add some <span>music</span></h2>
         <p class="muted" id="musicHint"></p>
         <div class="tiles" id="musicList" role="group" aria-label="Music"></div>
         <div class="subq">
@@ -95,7 +96,7 @@
 
       <section class="step" data-step="4" hidden>
         <p class="label">Step 4 of 4</p>
-        <h2 class="title">Name it<br><span>and make it</span></h2>
+        <h2 class="title">Name it and <span>make it</span></h2>
         <div class="subq first">
           <span class="label">Length</span>
           <div class="lengths" id="lengths" role="radiogroup" aria-label="Length"></div>
@@ -189,7 +190,7 @@
 
   <div class="overlay" id="working" hidden>
     <div class="working-card">
-      <div class="breath"></div>
+      <img class="breath" src="/echo.svg" alt="">
       <p id="workingText">Weaving your soundscape…</p>
       <p class="muted small">This usually takes under 30 seconds.</p>
     </div>
