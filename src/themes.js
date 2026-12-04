@@ -28,9 +28,9 @@ const THEMES = [
 // Small sounds that come and go softly all the way through ("little moments").
 // Each has several variations in public/moments/<id>-<n>.mp3.
 const MOMENTS = [
-  { id: 'chimes', name: 'Wind Chimes', blurb: 'A few soft chimes on a light breeze.', variants: 4, colors: ['#5f8a8b', '#d7ece6'] },
-  { id: 'whistle', name: 'Whistling', blurb: 'Someone whistling a little tune.', variants: 4, colors: ['#8b6f5f', '#efdcc9'] },
-  { id: 'footsteps', name: 'Footsteps', blurb: 'Small feet pattering past.', variants: 4, colors: ['#a0745a', '#f1d7c0'] },
+  { id: 'chimes', name: 'Wind Chimes', blurb: 'A few soft chimes on a light breeze.', variants: 3, colors: ['#5f8a8b', '#d7ece6'] },
+  { id: 'whistle', name: 'Whistling', blurb: 'Someone whistling a little tune.', variants: 3, colors: ['#8b6f5f', '#efdcc9'] },
+  { id: 'footsteps', name: 'Footsteps', blurb: 'Footsteps passing by.', variants: 3, colors: ['#a0745a', '#f1d7c0'] },
   { id: 'bikebell', name: 'Bike Bell', blurb: 'A bicycle bell out on the street.', variants: 3, colors: ['#6a7fa0', '#d9e2f0'] },
   { id: 'musicbox', name: 'Piano Phrase', blurb: 'A few soft piano notes.', variants: 4, colors: ['#7a6a8f', '#e6dcf0'] },
   { id: 'bowl', name: 'Singing Bowl', blurb: 'A warm, ringing bowl.', variants: 3, colors: ['#9a7b3c', '#f0e0b8'] },

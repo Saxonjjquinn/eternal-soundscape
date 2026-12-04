@@ -287,8 +287,10 @@ if (require.main === module) {
   fs.mkdirSync(outDir, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moments-'));
   const only = process.argv.slice(2);
+  const { RECORDED } = require('./make-recorded-moments');
   for (const [id, k] of Object.entries(KINDS)) {
     if (only.length && !only.includes(id)) continue;
+    if (RECORDED[id]) continue; // real recordings now; see make-recorded-moments.js
     for (let v = 1; v <= k.variants; v++) {
       const R = rng(4242 + v * 977 + id.length * 31 + id.charCodeAt(0));
       const { out, room } = k.make(R, v);
