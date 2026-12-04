@@ -926,16 +926,6 @@
   });
 
   // ---------- boot ----------
-  // ---------- menu ----------
-  const menu = $('#menu'), menuBtn = $('#menuBtn');
-  const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
-  menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
-  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
-  menu.querySelectorAll('[data-menu]').forEach((el) => el.addEventListener('click', () => setMenu(false)));
-  $('#menuFeedback').addEventListener('click', () => openSurvey(false));
-  $('#menuPlus').addEventListener('click', openPlus);
-
   // ---------- feedback survey ----------
   const sDialog = $('#surveyDialog');
   const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
@@ -1017,6 +1007,7 @@
     } finally { $('#surveySend').disabled = false; }
   });
   $('#surveyClose').addEventListener('click', () => sDialog.close());
+  $('#surveyCancel').addEventListener('click', () => sDialog.close());
   $('#surveyDone').addEventListener('click', () => sDialog.close());
   $('#feedbackNudge').addEventListener('click', () => openSurvey(false));
   $('#feedbackTop').addEventListener('click', () => openSurvey(false));

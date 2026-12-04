@@ -14,15 +14,8 @@
   <header class="top">
     <a class="brand" href="/"><span class="brand-dot"></span>Little Echoes</a>
     <div class="top-right">
-      <button class="feedback-top" id="feedbackTop" type="button">Tell me what you think</button>
+      <button class="feedback-top" id="feedbackTop" type="button"><span class="ft-long">Tell me what you think</span><span class="ft-short">Survey</span></button>
       <button class="plus-pill" id="plusPill" type="button"><span class="pp-long">Free plan · </span><u>Unlock Plus</u></button>
-      <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
-      <nav class="menu" id="menu" hidden>
-        <a href="#create" data-menu>Make a soundscape</a>
-        <a href="#combos" data-menu>Favourite combinations</a>
-        <button type="button" id="menuFeedback" data-menu>Tell me what you think</button>
-        <button type="button" id="menuPlus" data-menu>Little Echoes Plus</button>
-      </nav>
     </div>
   </header>
 
@@ -174,7 +167,7 @@
       <p class="muted small" id="surveyIntro">Tap whatever fits. Skip anything you like.</p>
       <div id="surveyQs"></div>
       <p class="error" id="surveyError" role="alert"></p>
-      <div class="actions"><button class="btn primary" id="surveySend">Send feedback</button></div>
+      <div class="actions"><button class="btn primary" id="surveySend">Send feedback</button><button type="button" class="btn ghost" id="surveyCancel">Close</button></div>
     </form>
     <div id="surveyThanks" hidden>
       <h2>Thank you!</h2>

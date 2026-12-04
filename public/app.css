@@ -226,14 +226,8 @@ dialog::backdrop { background: rgba(27, 23, 36, .55); }
 .crop-zoom .btn { min-width: 52px; font-size: 1.2rem; }
 #photoThumb { cursor: pointer; }
 
-/* ---------- menu ---------- */
+/* ---------- top bar ---------- */
 .top-right { display: flex; align-items: center; gap: 10px; position: relative; }
-.menu-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; place-content: center; gap: 4px; cursor: pointer; padding: 0; }
-.menu-btn span { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); }
-.menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 6px; min-width: 220px; display: flex; flex-direction: column; }
-.menu[hidden] { display: none; }
-.menu a, .menu button { text-align: left; font: inherit; color: var(--ink); text-decoration: none; background: none; border: 0; padding: 11px 12px; border-radius: 10px; cursor: pointer; }
-.menu a:hover, .menu button:hover { background: var(--bg); }
 .feedback-nudge { display: block; width: 100%; margin: 14px 0 4px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; background: none; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
 
 /* ---------- survey ---------- */
@@ -253,4 +247,11 @@ dialog::backdrop { background: rgba(27, 23, 36, .55); }
 
 .feedback-top { border: 1px solid var(--accent); background: none; color: var(--accent); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .feedback-top:hover { background: var(--accent); color: var(--accent-ink); }
-@media (max-width: 700px) { .feedback-top { display: none; } }
+.ft-short { display: none; }
+@media (max-width: 700px) { .ft-long { display: none; } .ft-short { display: inline; } }
+@media (max-width: 370px) {
+  .top { gap: 8px; }
+  .top-right { gap: 6px; }
+  .brand { font-size: 1.05rem; gap: 7px; }
+  .feedback-top, .plus-pill { padding: 6px 10px; font-size: .8rem; }
+}
