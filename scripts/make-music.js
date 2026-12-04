@@ -301,6 +301,37 @@ function acoustic(m, dur = 2, vel = 1, R = Math.random, bright = 0.35) {
   return out;
 }
 
+// Softer, warmer guitar (nylon-like): darker pluck, notes rounded off sooner
+// at the top, played lightly. Same simple picking as Porch Guitar.
+function softGuitar(R, { bpm, prog, bars = 24, pattern, lp = 2600, strumEvery = 4, sparseFrom = 16, vel = 0.34, room = 0.3 }) {
+  const beat = 60 / bpm, bar = beat * 4;
+  const T = new Track(bar * bars);
+  const G = new Track(bar * bars);
+  for (let k = 0; k < bars; k++) {
+    const c = chordAt(prog, k);
+    const t0 = k * bar;
+    const sparse = k >= sparseFrom && k < sparseFrom + 4;
+    const at = (e) => e * beat / 2 + (e % 2 ? beat * 0.05 : 0);
+    const strum = strumEvery && k % strumEvery === 0 && !sparse;
+    if (strum) {
+      // a slow, light brush of the thumb across the strings
+      [c.bass[0], ...c.top].forEach((m, i) => G.put(acoustic(m, bar * 0.95, vel * 0.9, R, 0.12), t0 + i * 0.035 + human(R, 0.008), 0.13, 0.38 + i * 0.07));
+    }
+    for (const [e, which] of pattern) {
+      if (sparse && e !== 0 && e !== 3 && e !== 6) continue;
+      if (strum && e === 0) continue;
+      const isBass = typeof which === 'string';
+      const m = isBass ? c.bass[+which[1]] : c.top[which];
+      G.put(acoustic(m, beat * (isBass ? 2 : 2.4), (isBass ? vel * 1.25 : vel) * (0.9 + R() * 0.2), R, isBass ? 0.1 : 0.16),
+        t0 + at(e) + human(R, 0.016), isBass ? 0.09 : 0.15, isBass ? 0.45 : 0.55 + (which - 1) * 0.08);
+    }
+  }
+  lowpassTrack(G, lp);
+  lowpassTrack(G, lp * 1.6);
+  T.mix(reverb(G, room, 0.78, 0.45));
+  return finishMusic(T, 9, lp * 1.5);
+}
+
 // ---------- the pieces ----------
 const pieces = {
   // 120 BPM, 32 bars = 64 s. Fmaj9 | Em9 | Dm9 | Cmaj9, two bars each.
@@ -374,6 +405,26 @@ const pieces = {
     lowpassTrack(G, 5200);
     T.mix(reverb(G, 0.22, 0.7, 0.35));
     return finishMusic(T, 8.6, 6000);
+  },
+
+  // Three softer, warmer siblings of Porch Guitar (Saxon: "softer and less tinny").
+  // C major, 76 BPM: C | Am | F | G.
+  'nylon-evening'(R) {
+    return softGuitar(R, { bpm: 76, pattern: [[0, 'b0'], [2, 1], [3, 2], [4, 'b1'], [6, 1], [7, 0]], prog: [
+      { bass: [36, 43], top: [60, 64, 67] }, { bass: [45, 40], top: [60, 64, 69] },
+      { bass: [41, 48], top: [60, 65, 69] }, { bass: [43, 50], top: [59, 62, 67] }] });
+  },
+  // D major, 80 BPM: D | Bm | G | A, a touch more movement on the top strings.
+  'morning-fingerpick'(R) {
+    return softGuitar(R, { bpm: 80, lp: 2800, pattern: [[0, 'b0'], [1, 2], [2, 1], [4, 'b1'], [5, 2], [6, 0]], prog: [
+      { bass: [38, 45], top: [62, 66, 69] }, { bass: [47, 42], top: [62, 66, 71] },
+      { bass: [43, 50], top: [62, 67, 71] }, { bass: [45, 40], top: [61, 64, 69] }] });
+  },
+  // A minor, 68 BPM: Am | F | C | G, sparse and slow, nearly a lullaby.
+  'guitar-lullaby'(R) {
+    return softGuitar(R, { bpm: 68, lp: 2300, vel: 0.3, room: 0.36, strumEvery: 8, pattern: [[0, 'b0'], [2, 1], [4, 2], [6, 1]], prog: [
+      { bass: [45, 52], top: [60, 64, 69] }, { bass: [41, 48], top: [60, 65, 69] },
+      { bass: [36, 43], top: [60, 64, 67] }, { bass: [43, 50], top: [59, 62, 67] }] });
   },
 
   // 112 BPM in C: Dm9 | G13 | Cmaj9 | Am9, with a soft vibes answer.
@@ -593,7 +644,8 @@ for (const [id, fn] of Object.entries(pieces)) {
   // faint sounds sit lower so they stay in the distance
   const target = { 'distant-birds': -28 }[id] || -23;
   // a guitar body: low wooden resonances, a little less boxiness, soft top end
-  const extra = { 'acoustic-porch': 'highpass=f=85,highpass=f=85,equalizer=f=200:t=q:w=1.5:g=1.5,equalizer=f=450:t=q:w=1:g=-2,equalizer=f=2500:t=q:w=1:g=2,' }[id] || '';
+  const warm = 'highpass=f=80,highpass=f=80,equalizer=f=230:t=q:w=1.4:g=2,equalizer=f=2600:t=q:w=1.2:g=-3,equalizer=f=5000:t=q:w=1:g=-4,';
+  const extra = { 'nylon-evening': warm, 'morning-fingerpick': warm, 'guitar-lullaby': warm, 'acoustic-porch': 'highpass=f=85,highpass=f=85,equalizer=f=200:t=q:w=1.5:g=1.5,equalizer=f=450:t=q:w=1:g=-2,equalizer=f=2500:t=q:w=1:g=2,' }[id] || '';
   execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', wav, '-af', `${extra}loudnorm=I=${target}:TP=-2:LRA=20:linear=true`, '-ar', '44100', '-b:a', '160k', path.join(outDir, `${id}.mp3`)]);
   console.log('wrote', id, `${(t.N / SR).toFixed(0)}s`);
 }
