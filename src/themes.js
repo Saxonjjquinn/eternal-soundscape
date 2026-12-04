@@ -5,6 +5,7 @@ const THEMES = [
   // ---- music (only one piece at a time, so keys and tempos never clash) ----
   { id: 'classical-piano', kind: 'music', gen: 'music', name: 'Classical Piano', blurb: 'Slow, rolling piano with a simple melody.', free: true, colors: ['#5d5a7a', '#d9d2e9'] },
   { id: 'lofi-jazz-house', kind: 'music', gen: 'music', name: 'Lo-fi Jazz House', blurb: 'Warm keys over a soft, steady four-on-the-floor.', free: true, colors: ['#3e6e75', '#e3c9a1'] },
+  { id: 'acoustic-porch', kind: 'music', gen: 'music', name: 'Porch Guitar', blurb: 'Simple fingerpicked acoustic guitar, warm and unhurried.', free: true, colors: ['#8a6a48', '#ecd9bd'] },
   { id: 'sunset-house', kind: 'music', gen: 'music', name: 'Sunset House', blurb: 'Slow, warm keys with a soft vibraphone answer.', free: true, colors: ['#b5654f', '#f3c9a0'] },
   { id: 'lullaby-glow', kind: 'music', name: 'Lullaby Glow', blurb: 'A soft pad with music-box notes, like a nightlight.', free: true, colors: ['#8a6fa8', '#e8c9e0'] },
   { id: 'music-box', kind: 'music', name: 'Music Box', blurb: 'A few slow, twinkling notes and nothing else.', free: true, colors: ['#b0697f', '#f4cdd4'] },

@@ -286,6 +286,21 @@ function slowHouse(R, { bpm, prog, keys = 'epiano', answer = 'epiano', rim: useR
   return finishMusic(reverb(T, 0.18), swell);
 }
 
+// Steel-string acoustic guitar: Karplus-Strong string with a pick-position
+// comb (softer, rounder fingertip tone) and a touch of detune between the
+// two halves of the pluck so it isn't a pure synth line.
+function acoustic(m, dur = 2, vel = 1, R = Math.random, bright = 0.35) {
+  const a = string(m, dur, vel, R, bright);
+  const b = string(m + 0.04, dur, vel * 0.5, R, bright + 0.1);
+  const d = Math.round(SR / mtof(m) * 0.18); // plucked about a fifth of the way along
+  const out = new Float32Array(a.length);
+  for (let j = 0; j < a.length; j++) {
+    const s = a[j] + b[j];
+    out[j] = s - 0.6 * (j >= d ? a[j - d] + b[j - d] : 0);
+  }
+  return out;
+}
+
 // ---------- the pieces ----------
 const pieces = {
   // 120 BPM, 32 bars = 64 s. Fmaj9 | Em9 | Dm9 | Cmaj9, two bars each.
@@ -319,6 +334,48 @@ const pieces = {
   },
 
   // Siblings of Lo-fi Jazz House (Saxon loves its soft slowness).
+  // Reimagined from Saxon's own guitar recording: G major / E minor, the
+  // same unhurried ~1.4 s sway (84 BPM, two beats), simple fingerpicking.
+  // G | Bm | Em | D, thumb on the bass, fingers on the top strings, a soft
+  // strum now and then, and four bars where it thins to single notes.
+  'acoustic-porch'(R) {
+    const bpm = 84, beat = 60 / bpm, bar = beat * 4, bars = 24;
+    const T = new Track(bar * bars);
+    const G = new Track(bar * bars);
+    const prog = [
+      { bass: [43, 50], top: [59, 62, 67] }, // G: G D | B D G
+      { bass: [47, 54], top: [59, 62, 66] }, // Bm: B F# | B D F#
+      { bass: [40, 47], top: [59, 64, 67] }, // Em: E B | B E G
+      { bass: [50, 45], top: [57, 62, 66] }, // D: D A | A D F#
+    ];
+    // eighth-note pattern within a bar: [eighth, which top string (0-2) or 'b0'/'b1' for bass]
+    // about two notes a second, like the recording, each left to ring
+    const pattern = [[0, 'b0'], [2, 1], [3, 2], [4, 'b1'], [6, 1], [7, 0]];
+    for (let k = 0; k < bars; k++) {
+      const c = chordAt(prog, k);
+      const t0 = k * bar;
+      const sparse = k >= 16 && k < 20;
+      const swing = (e) => e * beat / 2 + (e % 2 ? beat * 0.04 : 0); // a gentle lilt on the off-beats
+      if (k % 4 === 0 && !sparse) {
+        // soft downstroke strum across the chord on the first beat
+        [...c.bass.slice(0, 1), ...c.top].forEach((m, i) => G.put(acoustic(m, bar * 0.9, 0.5, R), t0 + i * 0.018 + human(R, 0.006), 0.16, 0.38 + i * 0.07));
+      }
+      for (const [e, which] of pattern) {
+        if (sparse && e !== 0 && e !== 3 && e !== 6) continue;
+        if (k % 4 === 0 && !sparse && e === 0) continue; // the strum covers it
+        const isBass = typeof which === 'string';
+        const m = isBass ? c.bass[+which[1]] : c.top[which];
+        const vel = isBass ? 0.62 : 0.4 + R() * 0.12;
+        G.put(acoustic(m, isBass ? beat * 2 : beat * 2.2, vel, R, isBass ? 0.25 : 0.35),
+          t0 + swing(e) + human(R, 0.014), isBass ? 0.1 : 0.16, isBass ? 0.45 : 0.55 + (which - 1) * 0.08);
+      }
+    }
+    // a small wooden room: warm the body, take the edge off the strings
+    lowpassTrack(G, 5200);
+    T.mix(reverb(G, 0.22, 0.7, 0.35));
+    return finishMusic(T, 8.6, 6000);
+  },
+
   // 112 BPM in C: Dm9 | G13 | Cmaj9 | Am9, with a soft vibes answer.
   'sunset-house'(R) {
     return slowHouse(R, { bpm: 112, answer: 'bell', swell: 6.8, prog: [
@@ -535,7 +592,9 @@ for (const [id, fn] of Object.entries(pieces)) {
   // loudnorm in linear mode keeps the dynamics of the music intact
   // faint sounds sit lower so they stay in the distance
   const target = { 'distant-birds': -28 }[id] || -23;
-  execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', wav, '-af', `loudnorm=I=${target}:TP=-2:LRA=20:linear=true`, '-ar', '44100', '-b:a', '160k', path.join(outDir, `${id}.mp3`)]);
+  // a guitar body: low wooden resonances, a little less boxiness, soft top end
+  const extra = { 'acoustic-porch': 'highpass=f=85,highpass=f=85,equalizer=f=200:t=q:w=1.5:g=1.5,equalizer=f=450:t=q:w=1:g=-2,equalizer=f=2500:t=q:w=1:g=2,' }[id] || '';
+  execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', wav, '-af', `${extra}loudnorm=I=${target}:TP=-2:LRA=20:linear=true`, '-ar', '44100', '-b:a', '160k', path.join(outDir, `${id}.mp3`)]);
   console.log('wrote', id, `${(t.N / SR).toFixed(0)}s`);
 }
 fs.rmSync(tmp, { recursive: true, force: true });
