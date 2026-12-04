@@ -891,8 +891,56 @@
     $('#shareBtn').hidden = !navigator.share;
     $('#shareBtn').onclick = () => navigator.share({ title: d.title, text: 'A little soundscape for you', url: d.listenUrl }).catch(() => {});
     renderTimeline(d);
+    prepareVideo(d);
     $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  // ---------- share as a video (Instagram Reels / TikTok) ----------
+  // The video is fetched as soon as the result shows, so tapping a button can
+  // open the phone's share sheet straight away (phones only allow that right
+  // after a tap).
+  const video = { id: null, file: null, loading: null };
+  function prepareVideo(d) {
+    const url = `/video/${d.id}.mp4`;
+    $('#videoLink').href = `${url}?download=1`;
+    $('#videoStatus').textContent = '';
+    if (video.id === d.id) return;
+    video.id = d.id; video.file = null;
+    const name = `${(d.title || 'little-echoes').replace(/[^\w -]+/g, '').trim() || 'little-echoes'}.mp4`;
+    video.loading = fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.blob(); })
+      .then((b) => { if (video.id === d.id) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
+      .catch(() => null);
+  }
+  async function shareVideo(app) {
+    const status = $('#videoStatus');
+    if (!video.file) {
+      status.textContent = 'Getting your video ready…';
+      await video.loading;
+      if (!video.file) { status.textContent = 'The video couldn\'t be made just now. Try Save video instead.'; return; }
+      status.textContent = 'Your video is ready. Tap ' + app + ' again to share it.';
+      if (canShareFile()) return; // the tap has expired while waiting; phones need a fresh one
+    }
+    if (canShareFile()) {
+      try {
+        await navigator.share({ files: [video.file] });
+        status.textContent = '';
+      } catch (e) {
+        if (e && e.name === 'AbortError') return; // they closed the share menu
+        status.textContent = 'Sharing didn\'t open. Tap again, or use Save video.';
+      }
+      return;
+    }
+    // computers and browsers that can't share files: save it instead
+    $('#videoLink').click();
+    status.textContent = 'Video saved. Move it to your phone, then open ' + app + ' and add it from your gallery.';
+    $('#videoHowto').open = true;
+  }
+  function canShareFile() {
+    try { return !!(navigator.canShare && video.file && navigator.canShare({ files: [video.file] })); } catch { return false; }
+  }
+  $('#igBtn').addEventListener('click', () => shareVideo('Instagram'));
+  $('#ttBtn').addEventListener('click', () => shareVideo('TikTok'));
+  $('#videoLink').addEventListener('click', () => askAfterShare());
 
   $('#copyBtn').addEventListener('click', async () => {
     const input = $('#shareUrl');

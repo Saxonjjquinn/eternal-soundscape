@@ -255,3 +255,10 @@ dialog::backdrop { background: rgba(27, 23, 36, .55); }
   .brand { font-size: 1.05rem; gap: 7px; }
   .feedback-top, .plus-pill { padding: 6px 10px; font-size: .8rem; }
 }
+
+/* ---------- share as a video ---------- */
+.social { margin: 18px 0 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+.social h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.howto { margin-top: 6px; font-size: .9rem; }
+.howto summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.howto p { margin: 6px 0; color: var(--muted); }

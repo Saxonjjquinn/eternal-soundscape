@@ -124,6 +124,21 @@
           <button class="btn" type="button" id="shareBtn">Share link</button>
         </div>
         <div class="linkbox"><input id="shareUrl" readonly aria-label="Shareable link"><button type="button" class="btn ghost" id="copyBtn">Copy</button></div>
+        <div class="social" id="social">
+          <h3>Share as a video</h3>
+          <p class="muted small">Post it on Instagram Reels or TikTok and add your own clips in their editor. We turn your soundscape into a phone-shaped video with your photo (or your theme's colours).</p>
+          <div class="actions">
+            <button type="button" class="btn" id="igBtn">Instagram Reels</button>
+            <button type="button" class="btn" id="ttBtn">TikTok</button>
+            <a class="btn ghost" id="videoLink" href="#">Save video</a>
+          </div>
+          <p class="muted small" id="videoStatus" role="status"></p>
+          <details class="howto" id="videoHowto">
+            <summary>How to put your own videos over it</summary>
+            <p><strong>Instagram Reels:</strong> tap Instagram Reels above (or save the video), then in Instagram choose Reel. To play the soundscape under your own clips, start a new Reel, add your clips, tap Audio, then Import, and pick the Little Echoes video.</p>
+            <p><strong>TikTok:</strong> tap TikTok above (or save the video) and pick TikTok. TikTok can't take sound from a saved video, so the easiest way is to post the Little Echoes video set to "Only me", then tap its sound and choose "Use this sound" to film or add your clips over it.</p>
+          </details>
+        </div>
         <button type="button" class="feedback-nudge" id="feedbackNudge">Testing Little Echoes? <u>Tell us what you think</u> · 1 minute</button>
         <p class="muted small">Anyone with the link can listen. Open it on the grandparents' tablet or a smart display and press play; it loops by default.</p>
         <div class="actions">

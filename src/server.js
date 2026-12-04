@@ -203,6 +203,47 @@ app.get('/media/:file', (req, res) => {
   res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); // supports range requests for seeking
 });
 
+// ---------- vertical video for Instagram Reels / TikTok ----------
+// A 1080x1920 MP4: their photo (or the theme colours) with the soundscape as
+// the sound. We encode two seconds of picture once and loop it without
+// re-encoding, so even a 3 minute video takes a few seconds on a small server.
+const ff = (args) => new Promise((resolve, reject) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', ...args], (err, so, se) => (err ? reject(new Error(se || err.message)) : resolve())));
+const videoJobs = new Map();
+function makeVideo(meta) {
+  const dir = path.join(STORE, meta.id);
+  const out = path.join(dir, 'video.mp4');
+  if (fs.existsSync(out)) return Promise.resolve(out);
+  if (videoJobs.has(meta.id)) return videoJobs.get(meta.id);
+  const job = queue(async () => {
+    const seg = path.join(dir, 'video-seg.mp4'), tmp = path.join(dir, 'video-tmp.mp4');
+    const theme = THEMES.find((t) => t.id === meta.theme) || THEMES[0];
+    const hex = (c) => '0x' + String(c).replace('#', '');
+    const picture = meta.photo
+      ? ['-loop', '1', '-framerate', '30', '-i', path.join(dir, 'photo.jpg'), '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p']
+      : ['-f', 'lavfi', '-i', `gradients=s=1080x1920:c0=${hex(theme.colors[0])}:c1=${hex(theme.colors[1])}:x0=0:y0=0:x1=1080:y1=1920:r=30`, '-vf', 'format=yuv420p'];
+    await ff([...picture, '-t', '2', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '24', '-g', '60', '-an', seg]);
+    const secs = Number(meta.seconds) || 60;
+    await ff(['-stream_loop', '-1', '-i', seg, '-i', path.join(dir, 'soundscape.mp3'), '-map', '0:v', '-map', '1:a', '-t', String(secs), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
+    fs.rmSync(seg, { force: true });
+    fs.renameSync(tmp, out);
+    return out;
+  }).finally(() => videoJobs.delete(meta.id));
+  videoJobs.set(meta.id, job);
+  return job;
+}
+app.get('/video/:file', async (req, res) => {
+  const meta = readMeta(req.params.file.replace(/\.mp4$/, ''));
+  if (!meta) return res.status(404).send('Not found');
+  try {
+    const file = await makeVideo(meta);
+    if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp4`);
+    res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } });
+  } catch (e) {
+    console.error('video failed', meta.id, e.message);
+    res.status(500).send('Video could not be made.');
+  }
+});
+
 // ---------- feedback survey ----------
 const FEEDBACK = path.join(DATA, 'feedback.jsonl');
 app.get('/api/survey', (req, res) => res.json({ questions: survey.QUESTIONS }));
