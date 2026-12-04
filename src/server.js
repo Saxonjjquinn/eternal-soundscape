@@ -127,6 +127,7 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
       .filter((m) => m.def && m.def.variants && !seenMoments.has(m.def.id) && seenMoments.add(m.def.id))
       .map((m) => ({ ...m.def, volume: m.volume }));
 
+    if (momentSets.length && tierName !== 'plus') throw new Error('Little moments are part of Plus.');
     if (!files.length) throw new Error('Please add at least one voice clip.');
     if (files.length > tier.maxClips) throw new Error(`You can add up to ${tier.maxClips} clips${tierName === 'free' ? ' on the free plan' : ''}.`);
     if (!auto && !(minutes >= tier.minMinutes && minutes <= tier.maxMinutes)) throw new Error(`Length must be between ${tier.minMinutes} and ${tier.maxMinutes} minutes.`);
