@@ -508,7 +508,7 @@
     try { localStorage.setItem('le-plus', on ? '1' : '0'); } catch {}
     const pill = $('#plusPill');
     pill.classList.toggle('on', on);
-    pill.innerHTML = on ? 'Plus (demo) · <u>switch to free</u>' : 'Free plan · <u>Unlock Plus</u>';
+    pill.innerHTML = on ? 'Plus<span class="pp-long"> (demo) · <u>switch to free</u></span>' : '<span class="pp-long">Free plan · </span><u>Unlock Plus</u>';
     // keep choices valid for the tier
     if (!on) {
       state.ambience = state.ambience.filter((id) => themeById(id).free);
@@ -545,7 +545,14 @@
   const OUT_W = 900, OUT_H = 1950; // a phone screen's shape
   const crop = { img: null, url: null, s: 1, x: 0, y: 0, min: 1, pointers: new Map(), last: null };
   const frame = $('#cropFrame'), cropImg = $('#cropImg'), cropDialog = $('#cropDialog');
-  const fsize = () => frame.getBoundingClientRect();
+  // Remember the frame size: once the dialog closes the frame measures 0x0,
+  // and cropping with a 0 size drew nothing (saved as a black photo).
+  let lastFrame = { width: 0, height: 0 };
+  const fsize = () => {
+    const r = frame.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) lastFrame = { width: r.width, height: r.height };
+    return lastFrame;
+  };
   function clampCrop() {
     const { width: fw, height: fh } = fsize();
     crop.s = Math.max(crop.min, Math.min(crop.min * 6, crop.s));
@@ -565,7 +572,8 @@
   function openCrop(url) {
     return new Promise((resolve, reject) => {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
+        if (img.decode) await img.decode().catch(() => {});
         crop.img = img; crop.url = url;
         cropImg.src = url;
         cropDialog.showModal();
@@ -608,14 +616,50 @@
   $('#cropZoomIn').addEventListener('click', () => { const { width, height } = fsize(); zoomAt(1.2, width / 2, height / 2); });
   $('#cropZoomOut').addEventListener('click', () => { const { width, height } = fsize(); zoomAt(1 / 1.2, width / 2, height / 2); });
   async function cropToBlob() {
-    const { width: fw } = fsize();
+    const { width: fw, height: fh } = fsize();
+    if (!fw || !fh) throw new Error('no frame');
     const c = document.createElement('canvas');
     c.width = OUT_W; c.height = OUT_H;
-    const k = OUT_W / fw; // frame pixels -> output pixels
-    c.getContext('2d').drawImage(crop.img, crop.x * k, crop.y * k, crop.img.naturalWidth * crop.s * k, crop.img.naturalHeight * crop.s * k);
+    const g = c.getContext('2d');
+    // Copy just the part of the photo inside the frame (source rectangle ->
+    // whole canvas). Drawing the whole zoomed photo far outside the canvas
+    // made some phones (Safari) draw nothing, which saved as black.
+    const sx = Math.max(0, -crop.x / crop.s), sy = Math.max(0, -crop.y / crop.s);
+    const sw = Math.min(crop.img.naturalWidth - sx, fw / crop.s), sh = Math.min(crop.img.naturalHeight - sy, fh / crop.s);
+    g.drawImage(crop.img, sx, sy, sw, sh, 0, 0, OUT_W, OUT_H);
+    if (isBlank(g)) throw new Error('blank');
     const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.86));
     if (!blob) throw new Error('no blob');
     return blob;
+  }
+  // true if nothing was drawn (every sampled pixel fully transparent)
+  const isBlank = (g) => isBlankAny(g, OUT_W, OUT_H);
+  // Phone photos can be 12-48 megapixels; shrink to a working copy first so
+  // phones have the memory to crop it (and EXIF rotation is applied).
+  async function workingCopy(file) {
+    const MAX = 2400;
+    let src;
+    try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch {
+      const url = URL.createObjectURL(file);
+      src = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      if (src.decode) await src.decode().catch(() => {});
+    }
+    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+    const k = Math.min(1, MAX / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext('2d');
+    g.drawImage(src, 0, 0, c.width, c.height);
+    if (src.close) src.close();
+    if (isBlankAny(g, c.width, c.height)) throw new Error('blank');
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
+    if (!blob) throw new Error('no blob');
+    return URL.createObjectURL(blob);
+  }
+  function isBlankAny(g, w, h) {
+    const { data } = g.getImageData(0, 0, w, h);
+    for (let i = 3; i < data.length; i += 4 * 997) if (data[i] !== 0) return false;
+    return true;
   }
   async function choosePhoto(srcUrl) {
     try {
@@ -635,7 +679,8 @@
   $('#photoInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     e.target.value = '';
-    if (file) choosePhoto(URL.createObjectURL(file));
+    if (!file) return;
+    workingCopy(file).then(choosePhoto, () => showError('That photo couldn\'t be opened. Try a JPEG or PNG, or a smaller photo.'));
   });
   // tap the little preview to adjust the crop again
   $('#photoThumb').addEventListener('click', () => { if (state.photo) choosePhoto(state.photo.src); });
@@ -881,6 +926,107 @@
   });
 
   // ---------- boot ----------
+  // ---------- menu ----------
+  const menu = $('#menu'), menuBtn = $('#menuBtn');
+  const setMenu = (open) => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); };
+  menuBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenu(menu.hidden); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+  menu.querySelectorAll('[data-menu]').forEach((el) => el.addEventListener('click', () => setMenu(false)));
+  $('#menuFeedback').addEventListener('click', () => openSurvey(false));
+  $('#menuPlus').addEventListener('click', openPlus);
+
+  // ---------- feedback survey ----------
+  const sDialog = $('#surveyDialog');
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  let surveyQs = null;
+  const answers = {};
+  async function openSurvey(afterShare) {
+    $('#surveyTitle').textContent = afterShare ? 'Got a minute?' : 'Quick feedback';
+    $('#surveyIntro').textContent = afterShare
+      ? 'Thanks for trying Little Echoes! A few taps tell us what to build next. Skip anything you like.'
+      : 'Tap whatever fits. Skip anything you like.';
+    $('#surveyForm').hidden = false;
+    $('#surveyThanks').hidden = true;
+    $('#surveyError').textContent = '';
+    if (!surveyQs) {
+      try { surveyQs = (await (await fetch('/api/survey')).json()).questions; } catch { return; }
+      renderSurvey();
+    }
+    if (!sDialog.open) sDialog.showModal();
+  }
+  function renderSurvey() {
+    const box = $('#surveyQs');
+    box.innerHTML = '';
+    surveyQs.forEach((q) => {
+      const fs = document.createElement('fieldset');
+      fs.className = 'sq';
+      const lg = document.createElement('legend');
+      lg.textContent = q.text;
+      fs.appendChild(lg);
+      if (q.type === 'text') {
+        const ta = document.createElement('textarea');
+        ta.maxLength = 1000;
+        ta.placeholder = 'Anything you loved, or anything that got in the way';
+        ta.addEventListener('input', () => { answers[q.id] = ta.value; });
+        fs.appendChild(ta);
+      } else {
+        const chips = document.createElement('div');
+        chips.className = 'chips';
+        q.options.forEach((o) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip';
+          b.textContent = o;
+          b.setAttribute('aria-pressed', 'false');
+          b.addEventListener('click', () => {
+            if (q.type === 'one') {
+              const on = answers[q.id] !== o;
+              answers[q.id] = on ? o : undefined;
+              chips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(on && c === b)));
+            } else {
+              const set = new Set(answers[q.id] || []);
+              set.has(o) ? set.delete(o) : set.add(o);
+              answers[q.id] = [...set];
+              b.setAttribute('aria-pressed', String(set.has(o)));
+            }
+          });
+          chips.appendChild(b);
+        });
+        fs.appendChild(chips);
+      }
+      box.appendChild(fs);
+    });
+  }
+  $('#surveyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const any = Object.values(answers).some((v) => (Array.isArray(v) ? v.length : v && String(v).trim()));
+    if (!any) { $('#surveyError').textContent = 'Tap at least one answer first.'; return; }
+    $('#surveySend').disabled = true;
+    try {
+      const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(answers) });
+      if (!r.ok) throw new Error();
+      store.set('le-survey-done', '1');
+      Object.keys(answers).forEach((k) => delete answers[k]);
+      renderSurvey(); // fresh form if they open it again
+      $('#surveyForm').hidden = true;
+      $('#surveyThanks').hidden = false;
+      sDialog.scrollTop = 0;
+    } catch {
+      $('#surveyError').textContent = 'That didn\'t send. Check your connection and try again.';
+    } finally { $('#surveySend').disabled = false; }
+  });
+  $('#surveyClose').addEventListener('click', () => sDialog.close());
+  $('#surveyDone').addEventListener('click', () => sDialog.close());
+  $('#feedbackNudge').addEventListener('click', () => openSurvey(false));
+  // After someone downloads or shares their first soundscape, ask once.
+  function askAfterShare() {
+    if (store.get('le-survey-done') || store.get('le-survey-asked')) return;
+    store.set('le-survey-asked', '1');
+    setTimeout(() => openSurvey(true), 1500);
+  }
+  ['#downloadLink', '#shareBtn', '#copyBtn', '#openLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
+
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;
     setPlus(state.plus);

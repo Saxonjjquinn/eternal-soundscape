@@ -7,6 +7,7 @@ const { THEMES, MOMENTS, COMBOS, TIERS, MAX_CLIP_SECONDS } = require('./themes')
 const { mix } = require('./mixer');
 const { execFile } = require('child_process');
 const ffmpegPath = require('./ffmpeg-path');
+const survey = require('./survey');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -200,6 +201,58 @@ app.get('/media/:file', (req, res) => {
   const file = path.join(STORE, id, 'soundscape.mp3');
   if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp3`);
   res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); // supports range requests for seeking
+});
+
+// ---------- feedback survey ----------
+const FEEDBACK = path.join(DATA, 'feedback.jsonl');
+app.get('/api/survey', (req, res) => res.json({ questions: survey.QUESTIONS }));
+app.post('/api/feedback', express.json({ limit: '20kb' }), (req, res) => {
+  const answers = survey.clean(req.body);
+  if (!Object.keys(answers).length) return res.status(400).json({ error: 'Pick at least one answer.' });
+  fs.appendFileSync(FEEDBACK, JSON.stringify({ at: new Date().toISOString(), ...answers }) + '\n');
+  res.json({ ok: true });
+});
+function feedbackKeyOk(key) {
+  const sha = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
+  const want = process.env.FEEDBACK_KEY ? sha(process.env.FEEDBACK_KEY) : Buffer.from(survey.PASS_SHA256, 'hex');
+  return crypto.timingSafeEqual(sha(key), want);
+}
+function readFeedback() {
+  try { return fs.readFileSync(FEEDBACK, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
+}
+app.get('/feedback/results.csv', (req, res) => {
+  if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
+  const cols = ['at', ...survey.QUESTIONS.map((q) => q.id)];
+  const cell = (v) => `"${String(Array.isArray(v) ? v.join('; ') : v ?? '').replace(/"/g, '""')}"`;
+  const rows = [cols.join(','), ...readFeedback().map((r) => cols.map((c) => cell(r[c])).join(','))];
+  res.attachment('little-echoes-feedback.csv').type('text/csv').send(rows.join('\n'));
+});
+app.get('/feedback/results', (req, res) => {
+  if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
+  const all = readFeedback();
+  const n = all.length;
+  const blocks = survey.QUESTIONS.map((q) => {
+    if (q.type === 'text') {
+      const notes = all.filter((r) => r[q.id]).reverse();
+      return `<section><h2>Comments <span>${notes.length}</span></h2>${notes.map((r) => `<blockquote>${escapeHtml(r[q.id])}<small>${r.at.slice(0, 10)}</small></blockquote>`).join('') || '<p class="none">None yet.</p>'}</section>`;
+    }
+    const answered = all.filter((r) => r[q.id]).length;
+    const counts = q.options.map((o) => [o, all.filter((r) => (q.type === 'many' ? (r[q.id] || []).includes(o) : r[q.id] === o)).length]);
+    if (q.type === 'many') counts.sort((a, b) => b[1] - a[1]);
+    const rows = counts.map(([o, c]) => {
+      const pct = answered ? Math.round((c / answered) * 100) : 0;
+      return `<div class="row"><div class="lbl">${escapeHtml(o)}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="num">${c} <span>${pct}%</span></div></div>`;
+    }).join('');
+    return `<section><h2>${escapeHtml(q.text)} <span>${answered} answered</span></h2>${rows}</section>`;
+  }).join('');
+  const key = encodeURIComponent(req.query.key);
+  res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Feedback results</title>
+<style>:root{--bg:#faf6f1;--card:#fff;--ink:#2a2433;--muted:#7a7085;--line:#ece4da;--bar:#e9a77c}@media (prefers-color-scheme:dark){:root{--bg:#1b1724;--card:#262033;--ink:#f1ecf6;--muted:#a69db3;--line:#3a3348;--bar:#d98f62}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:24px 16px 60px}h1{margin:0 0 4px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}a{color:inherit}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}h2{font-size:1rem;margin:0 0 10px}h2 span,.num span,small,.none,.sub{color:var(--muted);font-weight:400;font-size:.85rem}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 70px;gap:10px;align-items:center;margin:6px 0}.bar{background:var(--line);border-radius:6px;height:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--bar)}.num{text-align:right;font-variant-numeric:tabular-nums}
+blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--bar);white-space:pre-wrap}blockquote small{display:block;margin-top:4px}@media(max-width:480px){.row{grid-template-columns:1fr 70px}.bar{grid-column:1/-1;order:3}}</style></head>
+<body><main><div class="top"><div><h1>Feedback results</h1><div class="sub">${n} response${n === 1 ? '' : 's'}${n ? ` · latest ${all[n - 1].at.slice(0, 10)}` : ''}</div></div><a href="/feedback/results.csv?key=${key}">Download CSV</a></div>${blocks}</main></body></html>`);
 });
 
 // ---------- player page (server-filled so link previews show the title) ----------

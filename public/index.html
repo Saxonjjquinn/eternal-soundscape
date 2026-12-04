@@ -13,7 +13,16 @@
 <body>
   <header class="top">
     <a class="brand" href="/"><span class="brand-dot"></span>Little Echoes</a>
-    <button class="plus-pill" id="plusPill" type="button">Free plan · <u>Unlock Plus</u></button>
+    <div class="top-right">
+      <button class="plus-pill" id="plusPill" type="button"><span class="pp-long">Free plan · </span><u>Unlock Plus</u></button>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+      <nav class="menu" id="menu" hidden>
+        <a href="#create" data-menu>Make a soundscape</a>
+        <a href="#combos" data-menu>Favourite combinations</a>
+        <button type="button" id="menuFeedback" data-menu>Give feedback</button>
+        <button type="button" id="menuPlus" data-menu>Little Echoes Plus</button>
+      </nav>
+    </div>
   </header>
 
   <main>
@@ -121,6 +130,7 @@
           <button class="btn" type="button" id="shareBtn">Share link</button>
         </div>
         <div class="linkbox"><input id="shareUrl" readonly aria-label="Shareable link"><button type="button" class="btn ghost" id="copyBtn">Copy</button></div>
+        <button type="button" class="feedback-nudge" id="feedbackNudge">Testing Little Echoes? <u>Tell us what you think</u> · 1 minute</button>
         <p class="muted small">Anyone with the link can listen. Open it on the grandparents' tablet or a smart display and press play; it loops by default.</p>
         <div class="actions">
           <button type="button" class="btn" id="tweakBtn">Change something</button>
@@ -152,6 +162,24 @@
         <button class="btn ghost" value="cancel">Cancel</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="surveyDialog" class="survey-dialog">
+    <form id="surveyForm">
+      <div class="survey-head">
+        <h2 id="surveyTitle">Quick feedback</h2>
+        <button type="button" class="survey-x" id="surveyClose" aria-label="Close">×</button>
+      </div>
+      <p class="muted small" id="surveyIntro">Tap whatever fits. Skip anything you like.</p>
+      <div id="surveyQs"></div>
+      <p class="error" id="surveyError" role="alert"></p>
+      <div class="actions"><button class="btn primary" id="surveySend">Send feedback</button></div>
+    </form>
+    <div id="surveyThanks" hidden>
+      <h2>Thank you!</h2>
+      <p class="muted">This really helps us shape Little Echoes.</p>
+      <div class="actions"><button type="button" class="btn primary" id="surveyDone">Close</button></div>
+    </div>
   </dialog>
 
   <dialog id="plusDialog">
