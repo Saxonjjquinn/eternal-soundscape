@@ -2,8 +2,8 @@
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
   const P = {
-    lavender: '#B9A7F2', stone: '#E3D6C5', terracotta: '#E8733F', butter: '#F4E68A',
-    sage: '#8DBF7A', rose: '#EE8C9E', lilac: '#E6D3EC', ochre: '#D6A23E', sky: '#9EC5E8', mint: '#9ED6C8',
+    lavender: '#C3B3F4', stone: '#E7DCCD', terracotta: '#EB875A', butter: '#F6EA9A',
+    sage: '#9DC88D', rose: '#F09CAC', lilac: '#EAD9EF', ochre: '#DCAF59', sky: '#ACCDEB', mint: '#ACDCD0',
   };
   const BY_ID = {
     // music
