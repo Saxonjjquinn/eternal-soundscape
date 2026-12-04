@@ -12,66 +12,71 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --c1: {{C1}}; --c2: {{C2}}; }
+    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #B9A7F2; --ink: #1E1A22; --bg: #FFF1E8; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
-      margin: 0; color: #fff; font: 17px/1.5 Nunito, system-ui, sans-serif;
-      background: #1b1724 linear-gradient(160deg, var(--c1), #1b1724 85%);
+      margin: 0; color: var(--ink); font: 500 17px/1.45 "Inter Tight", system-ui, sans-serif; letter-spacing: -0.01em;
+      background: var(--bg);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
       text-align: center; -webkit-font-smoothing: antialiased; overflow-x: hidden;
     }
-    .eyebrow { opacity: .75; letter-spacing: .1em; text-transform: uppercase; font-size: .8rem; font-weight: 700; margin: 0 0 8px; }
-    h1 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: clamp(1.8rem, 6vw, 3rem); margin: 0 0 36px; line-height: 1.15; max-width: 18em; }
-    .orb-wrap { position: relative; width: min(62vw, 300px); aspect-ratio: 1; margin-bottom: 28px; }
-    .orb {
-      position: absolute; inset: 0; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, var(--c2), var(--c1) 70%);
-      transition: transform 1s ease;
-    }
+    .eyebrow { opacity: .55; letter-spacing: .08em; text-transform: uppercase; font-size: .75rem; font-weight: 700; margin: 0 0 10px; }
+    h1 { font-weight: 700; letter-spacing: -0.045em; font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0 0 30px; line-height: 1; max-width: 14em; }
+    .orb-wrap { position: relative; width: min(66vw, 320px); aspect-ratio: 1; margin-bottom: 26px; }
+    .orb { position: absolute; inset: 9%; border-radius: 50%; background: color-mix(in srgb, var(--flat) 45%, #fff); transition: transform 1s ease; }
+    .has-photo .orb { background: var(--flat); }
     .orb-wrap::before {
-      content: ''; position: absolute; inset: -22%; border-radius: 50%;
-      background: radial-gradient(circle, color-mix(in srgb, var(--c2) 40%, transparent) 40%, transparent 70%);
+      content: ''; position: absolute; inset: 0; border-radius: 50%;
+      background: repeating-conic-gradient(currentColor 0 .6deg, transparent .6deg 6deg);
+      -webkit-mask: radial-gradient(circle, transparent 66%, #000 66.5%, #000 70%, transparent 70.5%);
+      mask: radial-gradient(circle, transparent 66%, #000 66.5%, #000 70%, transparent 70.5%); opacity: .35;
     }
     .playing .orb { animation: breathe 7s ease-in-out infinite; }
-    @keyframes breathe { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.04); } }
-    @media (prefers-reduced-motion: reduce) { .playing .orb { animation: none; } }
+    .playing .orb-wrap::before { animation: spin 60s linear infinite; }
+    @keyframes breathe { 0%, 100% { transform: scale(.95); } 50% { transform: scale(1.03); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .playing .orb, .playing .orb-wrap::before { animation: none; } }
     .big-play {
-      position: absolute; inset: 0; margin: auto; width: 42%; height: 42%; border-radius: 50%; border: none; cursor: pointer;
-      background: rgba(255,255,255,.95); color: #1b1724; display: grid; place-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.25);
+      position: absolute; inset: 0; margin: auto; width: 34%; height: 34%; border-radius: 50%; border: none; cursor: pointer;
+      background: var(--ink); color: var(--bg); display: grid; place-items: center;
     }
-    .big-play svg { width: 42%; height: 42%; }
-    .big-play:focus-visible, .ctl:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-    .time { font-variant-numeric: tabular-nums; opacity: .8; margin-bottom: 8px; }
-    .bar { width: min(90vw, 420px); height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; margin-bottom: 26px; }
-    .bar span { display: block; height: 100%; width: 0; background: #fff; }
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .big-play svg { width: 38%; height: 38%; }
+    .big-play:focus-visible, .ctl:focus-visible { outline: 3px solid #E8733F; outline-offset: 4px; }
+    .time { font-variant-numeric: tabular-nums; font-weight: 600; margin-bottom: 10px; }
+    .bar { width: min(90vw, 420px); height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; margin-bottom: 26px; }
+    .bar span { display: block; height: 100%; width: 0; background: currentColor; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 520px; }
     .ctl {
-      min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08);
-      color: #fff; font: inherit; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+      min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid currentColor; background: none;
+      color: inherit; font: inherit; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
     }
-    .ctl[aria-pressed="true"] { background: #fff; color: #1b1724; }
-    .vol { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); }
-    .vol input { width: 110px; accent-color: #fff; }
-    footer { margin-top: 36px; opacity: .65; font-size: .85rem; }
+    .ctl[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .vol { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 1.5px solid currentColor; font-weight: 600; }
+    .vol input { width: 110px; accent-color: var(--ink); }
+    footer { margin-top: 34px; opacity: .6; font-size: .85rem; font-weight: 600; }
     footer a { color: inherit; }
-    /* a family photo behind everything, softly darkened so the text stays readable */
-    .has-photo { background: #1b1724; }
+    /* a family photo or video behind everything, softly darkened so the text stays readable */
+    .has-photo { background: #1b1724; color: #fff; }
+    .has-photo .ctl[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
+    .has-photo .big-play { background: #fff; color: var(--ink); }
+    .has-photo .vol input { accent-color: #fff; }
     .has-photo::before {
       content: ''; position: fixed; inset: 0; z-index: -1;
       background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)), url('{{PHOTO_URL}}') center / cover no-repeat;
     }
-    /* their own silent video instead of a photo, under the same soft shade */
     .bgvid { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
     .bgvid { pointer-events: none; }
     .bgvid::-webkit-media-controls, .bgvid::-webkit-media-controls-start-playback-button, .bgvid::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
     .has-video::before { background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)); }
-    .close { position: fixed; top: 14px; left: 14px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: inherit; text-decoration: none; font-size: 1.6rem; line-height: 1; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); }
-    .has-photo .orb { opacity: .55; }
-    .has-photo .orb-wrap::before { opacity: .4; }
+    .close { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: inherit; text-decoration: none; font-size: 1.4rem; line-height: 1; border: 1.5px solid currentColor; }
+    .has-photo .orb, .has-video .orb { opacity: .5; }
+    .has-video { background: #1b1724; color: #fff; }
+    .has-video .ctl[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
+    .has-video .big-play { background: #fff; color: var(--ink); }
     .has-photo h1, .has-photo .eyebrow, .has-photo .time { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
   </style>
 </head>
@@ -101,6 +106,7 @@
   <footer>Made with <a href="/">Little Echoes</a></footer>
 
   <audio id="audio" preload="auto"></audio>
+  <script src="/palette.js"></script>
   <script id="data" type="application/json">{{DATA}}</script>
   <script>
     (() => {
@@ -108,6 +114,16 @@
       const txt = document.createElement('textarea');
       txt.innerHTML = raw; // undo the HTML escaping
       const d = JSON.parse(txt.value);
+      try {
+        const ids = (d.layers || []).map((l) => l.id);
+        const main = ids.find((id) => !/piano|house|glow|box|seat|hour|electronic|jazz|blues/.test(id)) || ids[0] || d.theme;
+        const flat = window.LE_PALETTE.flatColor(main);
+        document.documentElement.style.setProperty('--flat', flat);
+        if (!document.body.classList.contains('has-photo') && !document.body.classList.contains('has-video')) {
+          document.body.style.background = flat;
+          const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = flat;
+        }
+      } catch {}
       const audio = document.getElementById('audio');
       const play = document.getElementById('play');
       const icon = document.getElementById('icon');
