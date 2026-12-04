@@ -23,7 +23,8 @@
 
   <main>
     <!-- ================= home ================= -->
-    <section class="home" id="home">
+    <!-- Home with example mixes: kept for a later version, not shown in V1 -->
+    <section class="home" id="home" hidden>
       <div class="hero">
         <h1>Their little voices, <span>softly filling the room.</span></h1>
         <p class="lede">Share a few candid recordings of your kids: the giggles, the rambling stories, the small loving moments. We weave them into soft music and gentle ambient sound. Download it, or send a link that plays on any tablet or speaker.</p>
@@ -42,12 +43,16 @@
     </section>
 
     <!-- ================= create (4 steps) ================= -->
-    <form id="create" class="flow" novalidate hidden>
+    <form id="create" class="flow" novalidate>
       <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
       <section class="step" data-step="1">
+        <div class="intro">
+          <h1>Their little voices, <span>softly filling the room.</span></h1>
+          <p class="lede">Add a few candid recordings of your kids. We weave them into soft music and gentle sound to play at home or send to family.</p>
+        </div>
         <p class="label">Step 1 of 4</p>
-        <h2 class="title">Add your<br><span>recordings</span></h2>
+        <h2 class="title">Add your <span>recordings</span></h2>
         <p class="muted" id="clipHint"></p>
         <label class="drop" id="drop">
           <input type="file" id="fileInput" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm,.mp4,.mov,.caf" multiple hidden>

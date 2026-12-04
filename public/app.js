@@ -962,7 +962,9 @@
     $('#nextBtn').hidden = n === 4;
     $('#submitBtn').hidden = n !== 4;
     $('#nextLabel').textContent = NEXT_LABEL[n] || 'Next';
-    $('#backBtn').setAttribute('aria-label', n === 1 ? 'Close' : 'Back');
+    $('#backBtn').hidden = n === 1;
+    $('#progress').hidden = n === 1;
+    $('#closeFlow').hidden = n === 1;
     showError('');
     window.scrollTo({ top: 0 });
   }
@@ -970,7 +972,6 @@
     $('#home').hidden = true;
     $('#result').hidden = true;
     $('#create').hidden = false;
-    $('#closeFlow').hidden = false;
     document.body.classList.add('in-flow');
     showStep(n || 1);
   }
@@ -980,13 +981,12 @@
     $('#create').hidden = true;
     document.body.classList.remove('in-flow');
   }
+  // V1: the first page is step 1 (add your recordings), so closing goes back there
   function goHome() {
     closeFlowUi();
     $('#resultAudio').pause();
     $('#result').hidden = true;
-    $('#home').hidden = false;
-    $('#closeFlow').hidden = true;
-    window.scrollTo({ top: 0 });
+    openFlow(1);
   }
   $('#startBtn').addEventListener('click', () => openFlow(1));
   $('#consent').addEventListener('change', () => showError(''));
@@ -1190,5 +1190,6 @@
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;
     setPlus(state.plus);
+    openFlow(1);
   });
 })();
