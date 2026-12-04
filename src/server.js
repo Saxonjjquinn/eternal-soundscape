@@ -349,8 +349,8 @@ app.get('/s/:id', (req, res) => {
     .replaceAll('{{THEME_NAME}}', escapeHtml(layerNames))
     .replaceAll('{{C1}}', theme.colors[0])
     .replaceAll('{{C2}}', theme.colors[1])
-    .replaceAll('{{BODY_CLASS}}', meta.photo ? 'has-photo' : '')
-    .replaceAll('{{BG_VIDEO}}', meta.bgVideo ? `<video class="bgvid" src="/bgvideo/${meta.id}.mp4" poster="/photo/${meta.id}.jpg" autoplay muted loop playsinline aria-hidden="true"></video>` : '')
+    .replaceAll('{{BODY_CLASS}}', [meta.photo && 'has-photo', meta.bgVideo && 'has-video'].filter(Boolean).join(' '))
+    .replaceAll('{{BG_VIDEO}}', meta.bgVideo ? `<video class="bgvid" src="/bgvideo/${meta.id}.mp4" poster="/photo/${meta.id}.jpg" autoplay muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>` : '')
     .replaceAll('{{PHOTO_URL}}', meta.photo ? `/photo/${meta.id}.jpg` : '')
     .replaceAll('{{OG_IMAGE}}', meta.photo ? `<meta property="og:image" content="${escapeHtml(`${baseUrl(req)}/photo/${meta.id}.jpg`)}">` : '')
     .replaceAll('{{DATA}}', escapeHtml(JSON.stringify({ ...meta, themeName: layerNames, colors: theme.colors, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` })));
