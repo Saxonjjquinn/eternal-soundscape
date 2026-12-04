@@ -211,6 +211,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 }
 .flow-bar .btn { flex: 1; }
 .flow[hidden] .flow-bar { display: none; }
+.flow-bar .btn.primary { background: #C3B3F4; border-color: #C3B3F4; } /* lavender Next / Make */
 
 /* ---------- result ---------- */
 .result { padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
