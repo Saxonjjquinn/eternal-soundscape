@@ -7,9 +7,11 @@
   --muted: #7E7580;
   --line: #F1E2D7;
   --accent: #4A4052;
-  --hot: #E8733F;
-  --brand: #FF915F; /* Little Echoes brand colour */
-  --peach: #FFE0D0; /* pale brand tint for selected states */
+  --hot: #E27837;
+  /* the four primary colours */
+  --orange: #E27837; --stone: #CBC4B8; --yellow: #F9FF95; --lilac: #DBCCDC;
+  --brand: var(--orange); /* Little Echoes brand colour */
+  --peach: var(--yellow); /* selected states */
   --head: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
   --error: #C4321C;
   --radius: 30px;
@@ -211,7 +213,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 }
 .flow-bar .btn { flex: 1; }
 .flow[hidden] .flow-bar { display: none; }
-.flow-bar .btn.primary { background: #C3B3F4; border-color: #C3B3F4; } /* lavender Next / Make */
+.flow-bar .btn.primary { background: var(--lilac); border-color: var(--lilac); } /* lilac Next / Create */
 
 /* ---------- result ---------- */
 .result { padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -288,3 +290,10 @@ dialog .two { margin-top: 16px; }
   .brand { font-size: 1.1rem; }
   .chip-btn { padding: 5px 10px; font-size: .78rem; }
 }
+
+.result-card h2 span { background: var(--yellow); }
+/* sound tiles cycle through the four primary colours so neighbours never match */
+.tiles > .tile:nth-child(4n+1) { background: var(--stone); }
+.tiles > .tile:nth-child(4n+2) { background: var(--orange); }
+.tiles > .tile:nth-child(4n+3) { background: var(--yellow); }
+.tiles > .tile:nth-child(4n+4) { background: var(--lilac); }
