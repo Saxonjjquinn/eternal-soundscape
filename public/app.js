@@ -15,7 +15,8 @@
   const themeById = (id) => config.themes.find((t) => t.id === id);
   const layerCount = () => state.ambience.length + (state.music ? 1 : 0);
   const noiseTrim = (id) => ((config.themes.find((t) => t.id === id) || {}).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
-  const gradient = (c) => `linear-gradient(135deg, ${c[0]}, ${c[1]})`;
+  const { flatColor, soundLetter } = window.LE_PALETTE;
+  const LEVEL_NAMES = { 0.25: 'Very soft', 0.5: 'Soft', 0.75: 'Medium', 1: 'Full' };
 
   // ---------- listening to sounds (the ▶ on each card, and volume changes) ----------
   // Everything plays through Web Audio gain so volume changes are instant
@@ -84,22 +85,26 @@
   function renderCombos() {
     const list = $('#comboList');
     list.innerHTML = '';
-    config.combos.forEach((c) => {
+    const arrows = ['↗', '↘', '→'];
+    const C = window.LE_PALETTE.colors;
+    const COMBO_COLORS = [C.sky, C.butter, C.sage, C.lavender, C.mint, C.terracotta, C.rose, C.stone];
+    config.combos.forEach((c, i) => {
       const m = themeById(c.music);
       const a = themeById(c.ambience[0]);
       const locked = comboLocked(c);
-      const el = document.createElement('div');
-      el.className = 'example combo';
-      el.innerHTML = `<div class="art" style="background:linear-gradient(135deg, ${a.colors[0]}, ${m.colors[1]})"></div>
-        <div class="combo-text"><h3></h3><p class="muted small"></p><p class="small combo-parts"></p></div>
-        <div class="combo-actions"><button class="play" type="button" aria-label="Hear ${c.name}">${PLAY}</button>
-        <button class="btn small-btn" type="button">${locked ? '🔒 Plus' : 'Use this'}</button></div>`;
+      const el = document.createElement('article');
+      el.className = 'card combo';
+      el.style.background = COMBO_COLORS[i % COMBO_COLORS.length];
+      el.innerHTML = `<div class="card-top"><span class="badge"></span><span class="arr" aria-hidden="true">${arrows[i % 3]}</span></div>
+        <div class="card-mid"><div><h3></h3><p class="parts"></p></div>
+        <div class="card-actions"><button class="round-play" type="button" aria-label="Hear ${c.name}">${PLAY}</button>
+        <button class="use" type="button">${locked ? '🔒 Plus' : 'Use this'}</button></div></div>`;
+      el.querySelector('.badge').textContent = soundLetter(a.name);
       el.querySelector('h3').textContent = c.name;
-      el.querySelectorAll('p')[0].textContent = c.blurb;
-      el.querySelector('.combo-parts').textContent = [...c.ambience.map((id) => themeById(id).name), m.name].join(' + ');
-      const play = el.querySelector('.play');
+      el.querySelector('.parts').textContent = [...c.ambience.map((id) => themeById(id).name), m.name].join(' + ');
+      const play = el.querySelector('.round-play');
       play.addEventListener('click', () => playCombo(play, c));
-      el.querySelector('.small-btn').addEventListener('click', () => {
+      el.querySelector('.use').addEventListener('click', () => {
         if (locked) return openPlus();
         state.ambience = [...c.ambience];
         state.music = c.music;
@@ -109,7 +114,7 @@
         stopAudition();
         renderAll();
         showError('');
-        $('#create').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        openFlow(1);
       });
       list.appendChild(el);
     });
@@ -130,26 +135,24 @@
   function soundCard(t, on, onToggle) {
     const locked = !t.free && !state.plus;
     const el = document.createElement('div');
-    el.className = 'theme' + (locked ? ' locked' : '');
-    el.setAttribute('role', 'button');
-    el.setAttribute('tabindex', '0');
-    el.setAttribute('aria-pressed', String(on));
-    el.style.background = gradient(t.colors);
-    el.innerHTML = `${locked ? '<span class="art-dim"></span>' : ''}${on ? '<span class="layer-no" aria-hidden="true">✓</span>' : ''}
-      <div><h3></h3><p></p></div>
-      <div class="row"><span class="tag">${t.tagText || (t.free ? 'Free' : locked ? '🔒 Plus' : 'Plus')}</span>
-      <button class="play" type="button" aria-label="Hear ${t.name} on its own">${PLAY}</button></div>`;
-    el.querySelector('h3').textContent = t.name;
-    el.querySelector('p').textContent = t.blurb;
-    const btn = el.querySelector('.play');
+    el.className = 'dot' + (locked ? ' locked' : '') + (on ? ' on' : '');
+    el.innerHTML = `<div class="dot-wrap"><button class="disc" type="button" aria-pressed="${on}"></button>
+      <button class="mini-play" type="button" aria-label="Hear ${t.name} on its own">${PLAY}</button>
+      ${on ? '<span class="tick" aria-hidden="true">✓</span>' : locked ? '<span class="tick lock" aria-hidden="true">🔒</span>' : ''}</div>
+      <span class="dot-name"></span>${t.tagText ? `<span class="dot-tag">${t.tagText}</span>` : ''}`;
+    const disc = el.querySelector('.disc');
+    disc.style.background = flatColor(t.id);
+    disc.textContent = soundLetter(t.name);
+    disc.setAttribute('aria-label', `${t.name}${locked ? ' (Plus)' : ''}`);
+    disc.title = t.blurb || '';
+    el.querySelector('.dot-name').textContent = t.name;
+    const btn = el.querySelector('.mini-play');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (t.variants) return playAudition(btn, `/moments/${t.id}-${1 + Math.floor(Math.random() * t.variants)}.mp3`, { loop: false, key: 'bgLevel', scale: 0.6 });
       playAudition(btn, `/beds/${t.id}.mp3`, { key: t.kind === 'music' ? 'musicLevel' : 'bgLevel', scale: noiseTrim(t.id) });
     });
-    const go = () => (locked ? openPlus() : onToggle());
-    el.addEventListener('click', go);
-    el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } });
+    disc.addEventListener('click', () => (locked ? openPlus() : onToggle()));
     return el;
   }
   function limitMessage() {
@@ -161,7 +164,7 @@
   function renderBackground() {
     const max = tier().maxLayers;
     const hint = $('#bgHint');
-    hint.innerHTML = 'Tap to add a sound, and press ▶ to hear it. The ones marked "Comes and goes" drift in softly every few seconds. ';
+    hint.innerHTML = 'Tap a circle to add it, and ▶ to hear it. "Comes and goes" sounds drift in softly every few seconds. ';
     if (!state.plus) {
       const up = document.createElement('button');
       up.type = 'button'; up.className = 'upsell'; up.textContent = 'Use 3 sounds with Plus';
@@ -184,7 +187,7 @@
     // little moments sit in the same list; they come and go, and don't count towards the sound limit
     config.moments.forEach((m) => {
       const on = state.moments.includes(m.id);
-      wrap.appendChild(soundCard({ ...m, free: true, tagText: 'Comes and goes' }, on, () => {
+      wrap.appendChild(soundCard({ ...m, free: true, tagText: 'comes and goes' }, on, () => {
         state.moments = on ? state.moments.filter((x) => x !== m.id) : [...state.moments, m.id];
         renderBackground();
         renderMixer();
@@ -209,17 +212,25 @@
   }
 
   // ---------- volume choices ----------
+  // A soft dial with tick marks: four stops along an arc and a needle that points at the choice.
+  const DIAL_ANGLES = [-36, -12, 12, 36];
   function renderLevel(el, key) {
     const wrap = $(el);
-    wrap.innerHTML = '';
-    LEVELS.forEach((v) => {
+    wrap.innerHTML = '<div class="dial-arc"></div><div class="dial-ticks"></div><div class="needle"></div><div class="dial-read"><b></b><span></span></div>';
+    const idx = Math.max(0, LEVELS.indexOf(state[key]));
+    wrap.querySelector('.needle').style.transform = `rotate(${DIAL_ANGLES[idx]}deg)`;
+    wrap.querySelector('.dial-read b').textContent = `${state[key] * 100}%`;
+    const def = key === 'voiceLevel' ? 1 : 0.5;
+    wrap.querySelector('.dial-read span').textContent = LEVEL_NAMES[state[key]] + (state[key] === def ? ' · default' : '');
+    LEVELS.forEach((v, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'len';
+      b.className = 'stop';
+      b.style.setProperty('--a', `${DIAL_ANGLES[i]}deg`);
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(state[key] === v));
-      const def = key === 'voiceLevel' ? 1 : 0.5;
-      b.innerHTML = `${v * 100}%${v === def ? '<span class="lock">default</span>' : v === 0.25 ? '<span class="lock">very soft</span>' : ''}`;
+      b.setAttribute('aria-label', `${v * 100}% ${LEVEL_NAMES[v]}`);
+      b.innerHTML = `<span>${v * 100}</span>`;
       b.addEventListener('click', () => {
         state[key] = v;
         // a group volume resets any fine-tuning of the sounds in that group
@@ -244,7 +255,8 @@
       id, name: soundName(id), get: () => levelOf(id), set: (v) => { state.vol[id] = v; },
     }));
     wrap.hidden = !rows.length;
-    wrap.innerHTML = rows.length ? '<p class="subq-label">Volume of each sound</p>' : '';
+    wrap.closest('.finetune').hidden = !rows.length;
+    wrap.innerHTML = '';
     rows.forEach((row) => {
       const r = document.createElement('label');
       r.className = 'mix-row';
@@ -271,8 +283,8 @@
       b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(state.minutes === m));
       b.innerHTML = m === 'auto'
-        ? `Match my recordings<span class="lock">${autoSeconds() ? `about ${fmt(autoSeconds())}` : 'recommended'}</span>`
-        : `${m} min${locked ? '<span class="lock">🔒 Plus</span>' : ''}`;
+        ? `<b>Auto</b><span class="lock">${autoSeconds() ? `about ${fmt(autoSeconds())}` : 'match my clips'}</span>`
+        : `<b>0${m}<sup>MIN</sup></b>${locked ? '<span class="lock">🔒 Plus</span>' : ''}`;
       b.addEventListener('click', () => {
         if (locked) return openPlus();
         state.minutes = m;
@@ -714,12 +726,19 @@
   }
   let preview = null; // { id, fp, data }
 
-  function checkReady() {
-    if (!state.clips.length) return 'Add at least one recording (step 1).';
-    if (!layerCount()) return 'Add at least one background sound or piece of music.';
-    if (state.clips.some((c) => c.status !== 'ready')) return 'Hang on, still reading a recording…';
-    if (!$('#consent').checked) return 'Please tick the permission box (step 7).';
+  // returns [message, step to show] or ''
+  function checkReady(forPreview) {
+    if (!state.clips.length) return ['Add at least one recording first.', 1];
+    if (state.clips.some((c) => c.status !== 'ready')) return ['Hang on, still reading a recording…', 0];
+    if (!layerCount()) return ['Add at least one background sound or piece of music.', 2];
+    if (!forPreview && !$('#consent').checked) return ['Please tick the permission box.', 4];
     return '';
+  }
+  function problemShown(problem) {
+    if (!problem) return false;
+    if (problem[1] && problem[1] !== flowStep) showStep(problem[1]);
+    showError(problem[0]);
+    return true;
   }
 
   function buildForm(isPreview) {
@@ -774,8 +793,7 @@
 
   $('#previewBtn').addEventListener('click', async () => {
     showError('');
-    const problem = checkReady();
-    if (problem) return showError(problem);
+    if (problemShown(checkReady(true))) return;
     const fp = fingerprint();
     if (preview && preview.fp === fp) { $('#previewAudio').play().catch(() => {}); return; }
     try {
@@ -784,7 +802,7 @@
       $('#previewBox').hidden = false;
       $('#previewAudio').src = data.audioUrl;
       $('#previewAudio').play().catch(() => {});
-      $('#previewNote').textContent = 'This is exactly how it will sound. Happy? Tap Create. Otherwise change anything above and preview again.';
+      $('#previewNote').textContent = 'This is exactly how it will sound. Change anything and tap ▶ again to hear the new version.';
     } catch (err) {
       showError(err.message);
     }
@@ -796,16 +814,15 @@
     if (preview && !$('#previewBox').hidden) {
       const stale = preview.fp !== fingerprint();
       $('#previewNote').textContent = stale
-        ? 'You\'ve changed something since this preview. Tap Preview to hear the new version.'
-        : 'This is exactly how it will sound. Happy? Tap Create. Otherwise change anything above and preview again.';
+        ? 'You\'ve changed something since this preview. Tap ▶ to hear the new version.'
+        : 'This is exactly how it will sound. Change anything and tap ▶ again to hear the new version.';
     }
   }
 
   $('#create').addEventListener('submit', async (e) => {
     e.preventDefault();
     showError('');
-    const problem = checkReady();
-    if (problem) return showError(problem);
+    if (problemShown(checkReady(false))) return;
     try {
       let data;
       if (preview && preview.fp === fingerprint()) {
@@ -862,7 +879,7 @@
         b.className = 'tl-block';
         b.style.left = pct(info.fadeStart);
         b.style.right = '0';
-        b.style.background = `linear-gradient(90deg, transparent, ${t.colors[0]} ${(info.fadeLen / (tl.total - info.fadeStart)) * 100}%, ${t.colors[0]} 96%, transparent)`;
+        b.style.background = `linear-gradient(90deg, transparent, ${flatColor(l.id)} ${(info.fadeLen / (tl.total - info.fadeStart)) * 100}%, ${flatColor(l.id)} 96%, transparent)`;
         b.style.opacity = String(0.35 + 0.65 * Math.min(1, l.volume));
         track.appendChild(b);
       });
@@ -893,23 +910,108 @@
   }
 
   function showResult(d) {
-    $('#create').hidden = true;
-    $('#combos').hidden = true;
+    closeFlowUi();
+    $('#home').hidden = true;
     $('#result').hidden = false;
-    const theme = themeById(d.theme);
-    $('#resultCard').style.borderTop = `8px solid ${theme.colors[0]}`;
-    $('#resultTitle').textContent = d.title;
-    $('#resultAudio').src = d.audioUrl;
+    $('#closeFlow').hidden = false;
+    const ids = [...(d.layers || []).map((l) => l.id)];
+    const main = ids.find((id) => (themeById(id) || {}).kind !== 'music') || ids[0] || d.theme;
+    const mainTheme = themeById(main) || themeById(d.theme) || { name: 'Little Echoes' };
+    $('#resultCard').style.background = flatColor(main);
+    $('#resultBadge').textContent = soundLetter(mainTheme.name);
+    const words = (d.title || '').trim().split(/\s+/);
+    const cut = Math.max(1, Math.ceil(words.length / 2));
+    const h = $('#resultTitle');
+    h.textContent = words.slice(0, cut).join(' ') + ' ';
+    const rest = document.createElement('span');
+    rest.textContent = words.slice(cut).join(' ');
+    h.appendChild(rest);
+    const momentNames = (Array.isArray(d.moments) ? d.moments : d.moments ? [d.moments] : []).map((m) => (config.moments.find((x) => x.id === (m.id || m)) || {}).name);
+    $('#resultParts').textContent = [...ids.map((id) => (themeById(id) || {}).name), ...momentNames].filter(Boolean).join(' · ');
+    const secs = Number(d.seconds) || 0;
+    $('#resultLength').innerHTML = secs >= 60 ? `${String(Math.round(secs / 60)).padStart(2, '0')}<sup>MIN</sup>` : `${String(Math.round(secs)).padStart(2, '0')}<sup>SEC</sup>`;
+    const audio = $('#resultAudio');
+    audio.src = d.audioUrl;
+    $('#resultPlay').innerHTML = PLAY;
     $('#downloadLink').href = d.downloadUrl;
     $('#openLink').href = d.listenUrl;
     $('#shareUrl').value = d.listenUrl;
-    $('#shareBtn').hidden = !navigator.share;
-    $('#shareBtn').onclick = () => navigator.share({ title: d.title, text: 'A little soundscape for you', url: d.listenUrl }).catch(() => {});
+    $('#shareBtn').onclick = async () => {
+      askAfterShare();
+      if (navigator.share) { try { await navigator.share({ title: d.title, text: 'A little soundscape for you', url: d.listenUrl }); } catch {} return; }
+      try { await navigator.clipboard.writeText(d.listenUrl); } catch { const i = $('#shareUrl'); i.select(); document.execCommand('copy'); }
+      $('#shareBtn').firstChild.textContent = 'Link copied ';
+      setTimeout(() => ($('#shareBtn').firstChild.textContent = 'Send to family '), 1800);
+    };
+    $('#social').hidden = true;
+    $('#videoToggle').setAttribute('aria-expanded', 'false');
     renderTimeline(d);
     prepareVideo(d);
     prepareAudio(d);
-    $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  $('#resultPlay').addEventListener('click', () => {
+    const a = $('#resultAudio');
+    if (a.paused) { stopAudition(); a.play().catch(() => {}); } else a.pause();
+  });
+  $('#resultAudio').addEventListener('play', () => { $('#resultPlay').innerHTML = PAUSE; $('#resultPlay').setAttribute('aria-label', 'Pause'); });
+  $('#resultAudio').addEventListener('pause', () => { $('#resultPlay').innerHTML = PLAY; $('#resultPlay').setAttribute('aria-label', 'Play'); });
+  $('#videoToggle').addEventListener('click', () => {
+    const open = $('#social').hidden;
+    $('#social').hidden = !open;
+    $('#videoToggle').setAttribute('aria-expanded', String(open));
+    if (open) $('#social').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  // ---------- the 4-step flow ----------
+  let flowStep = 1;
+  const NEXT_LABEL = { 1: 'Next: Sounds', 2: 'Next: Music', 3: 'Next: Finish' };
+  function showStep(n) {
+    flowStep = n;
+    document.querySelectorAll('#create .step').forEach((sec) => { sec.hidden = Number(sec.dataset.step) !== n; });
+    document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('on', i < n));
+    $('#nextBtn').hidden = n === 4;
+    $('#submitBtn').hidden = n !== 4;
+    $('#nextLabel').textContent = NEXT_LABEL[n] || 'Next';
+    $('#backBtn').setAttribute('aria-label', n === 1 ? 'Close' : 'Back');
+    showError('');
+    window.scrollTo({ top: 0 });
+  }
+  function openFlow(n) {
+    $('#home').hidden = true;
+    $('#result').hidden = true;
+    $('#create').hidden = false;
+    $('#closeFlow').hidden = false;
+    document.body.classList.add('in-flow');
+    showStep(n || 1);
+  }
+  function closeFlowUi() {
+    stopAudition(); stopClipPreview();
+    $('#previewAudio').pause();
+    $('#create').hidden = true;
+    document.body.classList.remove('in-flow');
+  }
+  function goHome() {
+    closeFlowUi();
+    $('#resultAudio').pause();
+    $('#result').hidden = true;
+    $('#home').hidden = false;
+    $('#closeFlow').hidden = true;
+    window.scrollTo({ top: 0 });
+  }
+  $('#startBtn').addEventListener('click', () => openFlow(1));
+  $('#consent').addEventListener('change', () => showError(''));
+  $('#closeFlow').addEventListener('click', goHome);
+  $('#backBtn').addEventListener('click', () => (flowStep > 1 ? showStep(flowStep - 1) : goHome()));
+  $('#nextBtn').addEventListener('click', () => {
+    if (flowStep === 1) {
+      if (!state.clips.length) return showError('Add at least one recording to carry on.');
+      if (state.clips.some((c) => c.status !== 'ready')) return showError('Hang on, still reading a recording…');
+    }
+    if (flowStep === 3 && !layerCount()) return showError('Pick at least one sound or piece of music.');
+    stopAudition(); stopClipPreview();
+    showStep(flowStep + 1);
+  });
 
   // ---------- share as a video (Instagram Reels / TikTok) ----------
   // The video is fetched as soon as the result shows, so tapping a button can
@@ -981,23 +1083,17 @@
     const input = $('#shareUrl');
     try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand('copy'); }
     $('#copyBtn').textContent = 'Copied';
-    setTimeout(() => ($('#copyBtn').textContent = 'Copy'), 1500);
+    setTimeout(() => ($('#copyBtn').textContent = 'Copy link'), 1500);
   });
 
   // back to the form with everything kept, to adjust and make it again
   $('#tweakBtn').addEventListener('click', () => {
     $('#resultAudio').pause();
-    $('#result').hidden = true;
-    $('#create').hidden = false;
-    $('#combos').hidden = false;
-    $('#create').scrollIntoView({ behavior: 'smooth' });
+    openFlow(1);
   });
 
   $('#againBtn').addEventListener('click', () => {
     $('#resultAudio').pause();
-    $('#result').hidden = true;
-    $('#create').hidden = false;
-    $('#combos').hidden = false;
     state.clips.forEach((c) => c.url && URL.revokeObjectURL(c.url));
     state.clips = [];
     $('#title').value = '';
@@ -1005,7 +1101,7 @@
     state.photo = null;
     renderPhoto();
     renderClips();
-    $('#create').scrollIntoView({ behavior: 'smooth' });
+    openFlow(1);
   });
 
   // ---------- boot ----------
@@ -1100,7 +1196,7 @@
     store.set('le-survey-asked', '1');
     setTimeout(() => openSurvey(true), 1500);
   }
-  ['#downloadLink', '#shareBtn', '#copyBtn', '#openLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
+  ['#downloadLink', '#copyBtn', '#openLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
 
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;

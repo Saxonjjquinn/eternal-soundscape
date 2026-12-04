@@ -2,156 +2,185 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Little Echoes · Magic moments, woven into a gentle soundscape</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Little Echoes · Their voices, softly filling the room</title>
   <meta name="description" content="Weave candid recordings of your kids into soft lo-fi music, ambient sounds and gentle white noise. Download it, or share a link that plays on any tablet or speaker.">
+  <meta name="theme-color" content="#FFF1E8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="/"><span class="brand-dot"></span>Little Echoes</a>
+    <a class="brand" href="/">Little <span>Echoes</span></a>
     <div class="top-right">
-      <button class="feedback-top" id="feedbackTop" type="button"><span class="ft-long">Tell me what you think</span><span class="ft-short">Survey</span></button>
-      <button class="plus-pill" id="plusPill" type="button"><span class="pp-long">Free plan · </span><u>Unlock Plus</u></button>
+      <button class="chip-btn" id="feedbackTop" type="button"><span class="ft-long">Tell me what you think</span><span class="ft-short">Survey</span></button>
+      <button class="chip-btn quiet" id="plusPill" type="button"><span class="pp-long">Free plan · </span><u>Unlock Plus</u></button>
+      <button class="icon-btn" id="closeFlow" type="button" aria-label="Close" hidden>×</button>
     </div>
   </header>
 
   <main>
-    <section class="hero">
-      <h1>Magic moments,<br>woven into a gentle soundscape.</h1>
-      <p class="lede">Share a few candid recordings of your kids: the giggles, the rambling stories, the small loving moments. We'll weave them into soft lo-fi music, quiet ambient sounds and gentle white noise, a calm soundscape to fill the room for you, your family and friends. Download it, or share a link that plays on any tablet or speaker.</p>
-      <a class="btn primary" href="#create">Make one now</a>
+    <!-- ================= home ================= -->
+    <section class="home" id="home">
+      <div class="hero">
+        <h1>Their voices,<br><span>softly filling the room.</span></h1>
+        <p class="lede">Share a few candid recordings of your kids: the giggles, the rambling stories, the small loving moments. We weave them into soft music and gentle ambient sound. Download it, or send a link that plays on any tablet or speaker.</p>
+        <button class="btn primary big arrow" id="startBtn" type="button">Start with a recording <i aria-hidden="true">→</i></button>
+        <ol class="how">
+          <li><b>01</b>Add a clip</li>
+          <li><b>02</b>Pick sounds</li>
+          <li><b>03</b>Send to family</li>
+        </ol>
+      </div>
+
+      <section class="block" id="combos">
+        <div class="label-row"><h2 class="label">Have a listen</h2><span class="muted small">Pick one you love and just add your recording</span></div>
+        <div class="stack" id="comboList"></div>
+      </section>
     </section>
 
-    <section class="block" id="combos">
-      <h2>Not sure where to start?</h2>
-      <p class="muted">Don't worry. Here are a few of our favourite combinations. Pick one you love and all you need to add is your recording.</p>
-      <div class="examples" id="comboList"></div>
-    </section>
+    <!-- ================= create (4 steps) ================= -->
+    <form id="create" class="flow" novalidate hidden>
+      <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-    <form id="create" class="block create" novalidate>
-      <div class="step">
-        <div class="step-head"><span class="num">1</span><h2>Upload your recordings</h2></div>
+      <section class="step" data-step="1">
+        <p class="label">Step 1 of 4</p>
+        <h2 class="title">Add your<br><span>recordings</span></h2>
         <p class="muted" id="clipHint"></p>
         <label class="drop" id="drop">
           <input type="file" id="fileInput" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm,.mp4,.mov,.caf" multiple hidden>
-          <strong>Choose files</strong> or drop them here
+          <span class="drop-icon" aria-hidden="true">＋</span>
+          <strong>Choose files</strong>
           <span class="muted small">Voice memos or phone videos. From a video we only use the sound.</span>
         </label>
         <div class="or-record">
-          <button type="button" class="btn ghost" id="recordBtn">● Record a clip</button>
+          <button type="button" class="btn" id="recordBtn">● Record a clip</button>
           <span class="muted small" id="recordStatus"></span>
         </div>
         <ul class="clips" id="clipList"></ul>
         <div class="subq">
-          <span class="subq-label">Recording volume</span>
-          <span class="muted small">How loud should the voices be in the mix?</span>
-          <div class="lengths" id="voiceLevel" role="radiogroup" aria-label="Recording volume"></div>
+          <div class="label-row"><span class="label">Voice volume</span><span class="muted small">how loud the voices are</span></div>
+          <div class="dial" id="voiceLevel" role="radiogroup" aria-label="Recording volume"></div>
         </div>
-      </div>
+      </section>
 
-      <div class="step">
-        <div class="step-head"><span class="num">2</span><h2>Add background sounds</h2></div>
+      <section class="step" data-step="2" hidden>
+        <p class="label">Step 2 of 4</p>
+        <h2 class="title">Choose<br><span>the sounds</span></h2>
         <p class="muted" id="bgHint"></p>
-        <div class="themes" id="bgList" role="group" aria-label="Background sounds"></div>
-      </div>
+        <div class="dots" id="bgList" role="group" aria-label="Background sounds"></div>
+        <div class="subq">
+          <div class="label-row"><span class="label">Sound volume</span><span class="muted small">under the voices</span></div>
+          <div class="dial" id="bgLevel" role="radiogroup" aria-label="Background sound volume"></div>
+        </div>
+      </section>
 
-      <div class="step">
-        <div class="step-head"><span class="num">3</span><h2>Choose the volume</h2></div>
-        <p class="muted">How loud should the background sounds be under the voices?</p>
-        <div class="lengths" id="bgLevel" role="radiogroup" aria-label="Background sound volume"></div>
-      </div>
-
-      <div class="step">
-        <div class="step-head"><span class="num">4</span><h2>Add music</h2></div>
+      <section class="step" data-step="3" hidden>
+        <p class="label">Step 3 of 4</p>
+        <h2 class="title">Add<br><span>some music</span></h2>
         <p class="muted" id="musicHint"></p>
-        <div class="themes" id="musicList" role="group" aria-label="Music"></div>
-      </div>
-
-      <div class="step">
-        <div class="step-head"><span class="num">5</span><h2>Choose the volume</h2></div>
-        <p class="muted">How loud should the music be under the voices?</p>
-        <div class="lengths" id="musicLevel" role="radiogroup" aria-label="Music volume"></div>
-      </div>
-
-      <div class="step">
-        <div class="step-head"><span class="num">6</span><h2>Choose the duration</h2></div>
-        <div class="lengths" id="lengths" role="radiogroup" aria-label="Length"></div>
-        <p class="muted small" id="lengthHint">Players can loop it, so even a short soundscape can play all afternoon.</p>
-      </div>
-
-      <div class="step">
-        <div class="step-head"><span class="num">7</span><h2>Name it</h2></div>
-        <input class="text" id="title" maxlength="80" placeholder="e.g. Mia's rainy afternoon">
-        <div class="photo-row">
-          <label class="btn ghost" id="photoPick"><input type="file" id="photoInput" accept="image/*,video/*" hidden><span id="photoLabel">＋ Add a photo or video</span> <span class="optional">optional</span></label>
-          <img id="photoThumb" alt="Your photo" hidden>
-          <video id="videoThumb" muted playsinline loop autoplay hidden></video>
-          <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
+        <div class="dots" id="musicList" role="group" aria-label="Music"></div>
+        <div class="subq">
+          <div class="label-row"><span class="label">Music volume</span><span class="muted small">under the voices</span></div>
+          <div class="dial" id="musicLevel" role="radiogroup" aria-label="Music volume"></div>
         </div>
-        <p class="muted small">It shows behind the play button when family open your link, and in the Reel or TikTok video. A video plays silently, and we use up to the first 20 seconds.</p>
+      </section>
+
+      <section class="step" data-step="4" hidden>
+        <p class="label">Step 4 of 4</p>
+        <h2 class="title">Name it<br><span>and make it</span></h2>
+        <div class="subq first">
+          <span class="label">Length</span>
+          <div class="lengths" id="lengths" role="radiogroup" aria-label="Length"></div>
+          <p class="muted small" id="lengthHint">Players can loop it, so even a short soundscape can play all afternoon.</p>
+        </div>
+        <div class="subq">
+          <span class="label">Name</span>
+          <input class="text" id="title" maxlength="80" placeholder="e.g. Mia's rainy afternoon">
+        </div>
+        <div class="subq">
+          <span class="label">Photo or video <em class="optional">optional</em></span>
+          <div class="photo-row">
+            <label class="btn" id="photoPick"><input type="file" id="photoInput" accept="image/*,video/*" hidden><span id="photoLabel">＋ Add a photo or video</span></label>
+            <img id="photoThumb" alt="Your photo" hidden>
+            <video id="videoThumb" muted playsinline loop autoplay hidden></video>
+            <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
+          </div>
+          <p class="muted small">It shows behind the play button when family open your link, and in the Reel or TikTok video. A video plays silently, and we use up to the first 20 seconds.</p>
+        </div>
         <label class="check"><input type="checkbox" id="consent"> I'm a parent or guardian of the children in these recordings and I'm happy to share them with family.</label>
+        <details class="finetune">
+          <summary>Fine-tune each sound</summary>
+          <div class="mixer" id="mixer" hidden></div>
+        </details>
+      </section>
+
+      <p class="error" id="formError" role="alert"></p>
+      <div class="preview-box" id="previewBox" hidden>
+        <audio id="previewAudio" controls loop preload="auto"></audio>
+        <p class="muted small" id="previewNote"></p>
       </div>
 
-      <div class="submit-row">
-        <div class="step-head"><span class="num">8</span><h2>Create your soundscape</h2></div>
-        <p class="muted">Tap Preview to hear exactly how it will sound. Change anything above and preview again until you love it.</p>
-        <div class="mixer" id="mixer" hidden></div>
-        <div class="actions">
-          <button class="btn big" id="previewBtn" type="button">▶ Preview</button>
-          <button class="btn primary big" id="submitBtn" type="submit">Create my soundscape</button>
-        </div>
-        <div class="preview-box" id="previewBox" hidden>
-          <audio id="previewAudio" controls loop preload="auto"></audio>
-          <p class="muted small" id="previewNote"></p>
-        </div>
-        <p class="error" id="formError" role="alert"></p>
+      <div class="flow-bar">
+        <button class="icon-btn lg" id="backBtn" type="button" aria-label="Back">‹</button>
+        <button class="icon-btn lg" id="previewBtn" type="button" aria-label="Preview the soundscape" title="Preview">▶</button>
+        <button class="btn primary big arrow" id="nextBtn" type="button"><span id="nextLabel">Next</span> <i aria-hidden="true">→</i></button>
+        <button class="btn primary big arrow" id="submitBtn" type="submit" hidden>Create <i aria-hidden="true">→</i></button>
       </div>
     </form>
 
-    <section class="block result" id="result" hidden>
+    <!-- ================= result ================= -->
+    <section class="result" id="result" hidden>
+      <p class="label">✓ Your soundscape is ready</p>
       <div class="result-card" id="resultCard">
-        <p class="eyebrow">Your soundscape is ready</p>
-        <h2 id="resultTitle"></h2>
-        <p class="muted">Have a listen before you download or send it. If something isn't quite right, change it and make it again.</p>
-        <audio id="resultAudio" controls loop preload="metadata"></audio>
-        <div class="timeline" id="timeline" aria-label="Timeline of your soundscape"></div>
-        <div class="actions">
-          <a class="btn primary" id="downloadLink" href="#">Download MP3</a>
-          <a class="btn" id="openLink" href="#" target="_blank" rel="noopener">Open player page</a>
-          <button class="btn" type="button" id="shareBtn">Share link</button>
+        <div class="rc-top"><span class="badge" id="resultBadge">LE</span><a class="rc-open" id="openLink" href="#" target="_blank" rel="noopener" aria-label="Open the player page">↗</a></div>
+        <div>
+          <h2 id="resultTitle"></h2>
+          <p class="rc-parts" id="resultParts"></p>
         </div>
-        <div class="linkbox"><input id="shareUrl" readonly aria-label="Shareable link"><button type="button" class="btn ghost" id="copyBtn">Copy</button></div>
-        <div class="social" id="social">
-          <h3>Share as a video</h3>
-          <p class="muted small">Post it on Instagram Reels or TikTok and add your own clips in their editor. We turn your soundscape into a phone-shaped video with your video or photo (or your theme's colours).</p>
-          <div class="actions">
-            <button type="button" class="btn" id="igBtn">Instagram Reels</button>
-            <button type="button" class="btn" id="ttBtn">TikTok</button>
-            <a class="btn ghost" id="videoLink" href="#">Save video</a>
-          </div>
-          <p class="muted small" id="videoStatus" role="status"></p>
-          <details class="howto" id="videoHowto">
-            <summary>How to put your own videos over it</summary>
-            <p><strong>Instagram Reels:</strong> tap Instagram Reels above (or save the video), then in Instagram choose Reel. To play the soundscape under your own clips, start a new Reel, add your clips, tap Audio, then Import, and pick the Little Echoes video.</p>
-            <p><strong>TikTok:</strong> tap TikTok above (or save the video) and pick TikTok. TikTok can't take sound from a saved video, so the easiest way is to post the Little Echoes video set to "Only me", then tap its sound and choose "Use this sound" to film or add your clips over it.</p>
-          </details>
-        </div>
-        <button type="button" class="feedback-nudge" id="feedbackNudge">Testing Little Echoes? <u>Tell us what you think</u> · 1 minute</button>
-        <p class="muted small">Anyone with the link can listen. Open it on the grandparents' tablet or a smart display and press play; it loops by default.</p>
-        <div class="actions">
-          <button type="button" class="btn" id="tweakBtn">Change something</button>
-          <button type="button" class="btn ghost" id="againBtn">Start a new one</button>
+        <div class="rc-bottom">
+          <div class="num" id="resultLength">03<sup>MIN</sup></div>
+          <button class="rc-play" id="resultPlay" type="button" aria-label="Play">▶</button>
         </div>
       </div>
+      <audio id="resultAudio" loop preload="metadata" hidden></audio>
+      <div class="timeline" id="timeline" aria-label="Timeline of your soundscape" hidden></div>
+
+      <button class="btn primary big arrow wide" type="button" id="shareBtn">Send to family <i aria-hidden="true">↗</i></button>
+      <div class="two">
+        <a class="btn" id="downloadLink" href="#">Download</a>
+        <button class="btn" type="button" id="videoToggle" aria-expanded="false" aria-controls="social">Make a video</button>
+      </div>
+
+      <div class="social" id="social" hidden>
+        <p class="muted small">Post it on Instagram Reels or TikTok and add your own clips in their editor. We turn your soundscape into a phone-shaped video with your video or photo (or your sound's colour).</p>
+        <div class="two">
+          <button type="button" class="btn" id="igBtn">Instagram Reels</button>
+          <button type="button" class="btn" id="ttBtn">TikTok</button>
+        </div>
+        <a class="btn quiet wide" id="videoLink" href="#">Save video</a>
+        <p class="muted small" id="videoStatus" role="status"></p>
+        <details class="howto" id="videoHowto">
+          <summary>How to put your own videos over it</summary>
+          <p><strong>Instagram Reels:</strong> tap Instagram Reels above (or save the video), then in Instagram choose Reel. To play the soundscape under your own clips, start a new Reel, add your clips, tap Audio, then Import, and pick the Little Echoes video.</p>
+          <p><strong>TikTok:</strong> tap TikTok above (or save the video) and pick TikTok. TikTok can't take sound from a saved video, so the easiest way is to post the Little Echoes video set to "Only me", then tap its sound and choose "Use this sound" to film or add your clips over it.</p>
+        </details>
+      </div>
+
+      <div class="linkbox"><input id="shareUrl" readonly aria-label="Shareable link"><button type="button" class="btn" id="copyBtn">Copy link</button></div>
+
+      <ul class="list">
+        <li><button type="button" id="tweakBtn">Change something <span>→</span></button></li>
+        <li><button type="button" id="againBtn">Start a new one <span>→</span></button></li>
+        <li><button type="button" id="feedbackNudge">Tell us what you think <span>1 min →</span></button></li>
+      </ul>
+      <p class="muted small center">Anyone with the link can listen. Open it on the grandparents' tablet or a smart display and press play. It loops by default.</p>
     </section>
   </main>
 
   <footer class="foot muted small">Prototype. Ambient sounds are generated by Little Echoes. Uploaded recordings are deleted once your mix is made.</footer>
-
 
   <div class="overlay" id="working" hidden>
     <div class="working-card">
@@ -163,51 +192,52 @@
 
   <dialog id="cropDialog" class="crop-dialog">
     <form method="dialog">
-      <h2>Fit your photo</h2>
+      <div class="dlg-head"><h2>Fit your photo</h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
       <p class="muted small">Pinch to zoom and drag to move. What's inside the frame is what family will see behind the play button.</p>
       <div class="crop-frame" id="cropFrame"><img id="cropImg" alt="" draggable="false"></div>
-      <div class="crop-zoom"><button type="button" class="btn ghost" id="cropZoomOut" aria-label="Zoom out">－</button><button type="button" class="btn ghost" id="cropZoomIn" aria-label="Zoom in">＋</button></div>
-      <div class="actions">
+      <div class="crop-zoom"><button type="button" class="icon-btn lg" id="cropZoomOut" aria-label="Zoom out">－</button><button type="button" class="icon-btn lg" id="cropZoomIn" aria-label="Zoom in">＋</button></div>
+      <div class="two">
+        <button class="btn quiet" value="cancel">Cancel</button>
         <button class="btn primary" value="use">Use this</button>
-        <button class="btn ghost" value="cancel">Cancel</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="surveyDialog" class="survey-dialog">
     <form id="surveyForm">
-      <div class="survey-head">
+      <div class="dlg-head">
         <h2 id="surveyTitle">Quick feedback</h2>
-        <button type="button" class="survey-x" id="surveyClose" aria-label="Close">×</button>
+        <button type="button" class="icon-btn" id="surveyClose" aria-label="Close">×</button>
       </div>
       <p class="muted small" id="surveyIntro">Tap whatever fits. Skip anything you like.</p>
       <div id="surveyQs"></div>
       <p class="error" id="surveyError" role="alert"></p>
-      <div class="actions"><button class="btn primary" id="surveySend">Send feedback</button><button type="button" class="btn ghost" id="surveyCancel">Close</button></div>
+      <div class="two"><button type="button" class="btn quiet" id="surveyCancel">Close</button><button class="btn primary" id="surveySend">Send feedback</button></div>
     </form>
     <div id="surveyThanks" hidden>
       <h2>Thank you!</h2>
       <p class="muted">This really helps us shape Little Echoes.</p>
-      <div class="actions"><button type="button" class="btn primary" id="surveyDone">Close</button></div>
+      <button type="button" class="btn primary wide" id="surveyDone">Close</button>
     </div>
   </dialog>
 
   <dialog id="plusDialog">
     <form method="dialog">
-      <h2>Little Echoes Plus</h2>
+      <div class="dlg-head"><h2>Little Echoes <span class="grey">Plus</span></h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
       <ul class="perks">
         <li>All sounds, including Forest Morning, Cosy Fireplace and Starry Night</li>
         <li>Use up to 3 sounds at once</li>
         <li>Up to 8 voice clips per soundscape</li>
       </ul>
       <p class="muted small">Payments aren't built yet. In this prototype, the button below simply unlocks Plus on this device so you can try it.</p>
-      <div class="actions">
-        <button class="btn primary" value="unlock" id="unlockBtn">Unlock Plus (demo)</button>
-        <button class="btn ghost" value="cancel">Not now</button>
+      <div class="two">
+        <button class="btn quiet" value="cancel">Not now</button>
+        <button class="btn primary" value="unlock" id="unlockBtn">Unlock (demo)</button>
       </div>
     </form>
   </dialog>
 
+  <script src="/palette.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
