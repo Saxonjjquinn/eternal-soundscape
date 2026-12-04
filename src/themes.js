@@ -1,5 +1,5 @@
 // Sound catalogue. Each sound is a loop in public/beds/<id>.mp3.
-// People layer up to `maxLayers` of them, at most one of kind 'music'.
+// People layer up to `maxLayers` background sounds, plus at most one of kind 'music'.
 // `free: false` sounds need Plus. `gen: 'music'` ones come from scripts/make-music.js.
 const THEMES = [
   // ---- music (only one piece at a time, so keys and tempos never clash) ----

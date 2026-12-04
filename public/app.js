@@ -13,7 +13,8 @@
   try { state.plus = localStorage.getItem('le-plus') === '1'; } catch {}
   const tier = () => config.tiers[state.plus ? 'plus' : 'free'];
   const themeById = (id) => config.themes.find((t) => t.id === id);
-  const layerCount = () => state.ambience.length + (state.music ? 1 : 0);
+  // the sound limit counts background sounds only; one piece of music is always allowed on top
+  const layerCount = () => state.ambience.length;
   const noiseTrim = (id) => ((config.themes.find((t) => t.id === id) || {}).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
   const { flatColor } = window.LE_PALETTE;
   const LEVEL_NAMES = { 0.25: 'Very soft', 0.5: 'Soft', 0.75: 'Medium', 1: 'Full' };
@@ -80,7 +81,7 @@
   // ---------- favourite combinations ----------
   function comboLocked(c) {
     if (state.plus) return false;
-    return [...c.ambience, c.music].some((id) => !themeById(id).free) || c.ambience.length + 1 > config.tiers.free.maxLayers;
+    return [...c.ambience, c.music].some((id) => !themeById(id).free) || c.ambience.length > config.tiers.free.maxLayers;
   }
   function renderCombos() {
     const list = $('#comboList');
@@ -154,8 +155,8 @@
   function limitMessage() {
     const max = tier().maxLayers;
     return state.plus
-      ? `You can use up to ${max} sounds in total. Tap one to remove it first.`
-      : `The free plan uses ${max} sounds in total (for example one background sound and one piece of music). Unlock Plus for 3.`;
+      ? `You can use up to ${max} background sounds, plus one piece of music. Tap one to remove it first.`
+      : `The free plan uses up to ${max} background sounds, plus one piece of music. Unlock Plus for ${config.tiers.plus.maxLayers}.`;
   }
   function renderBackground() {
     const max = tier().maxLayers;
@@ -199,7 +200,6 @@
       const on = state.music === t.id;
       wrap.appendChild(soundCard(t, on, () => {
         if (on) state.music = null;
-        else if (!state.music && layerCount() >= tier().maxLayers) return showError(limitMessage());
         else state.music = t.id;
         showError('');
         renderMusic();
