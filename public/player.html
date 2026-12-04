@@ -12,36 +12,36 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
   <style>
     :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #B9A7F2; --ink: #1E1A22; --bg: #FFF1E8; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
-      margin: 0; color: var(--ink); font: 500 17px/1.45 "Inter Tight", system-ui, sans-serif; letter-spacing: -0.01em;
+      margin: 0; color: var(--ink); font: 500 17px/1.45 "Bricolage Grotesque", system-ui, sans-serif;
       background: var(--bg);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
       text-align: center; -webkit-font-smoothing: antialiased; overflow-x: hidden;
     }
-    .eyebrow { opacity: .55; letter-spacing: .08em; text-transform: uppercase; font-size: .75rem; font-weight: 700; margin: 0 0 10px; }
-    h1 { font-weight: 700; letter-spacing: -0.045em; font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0 0 30px; line-height: 1; max-width: 14em; }
+    .eyebrow { opacity: .7; letter-spacing: .07em; text-transform: uppercase; font-family: 'DM Mono', monospace; font-size: .72rem; font-weight: 500; margin: 0 0 10px; }
+    h1 { font-weight: 800; letter-spacing: -0.035em; font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0 0 30px; line-height: 1; max-width: 14em; }
     .orb-wrap { position: relative; width: min(66vw, 320px); aspect-ratio: 1; margin-bottom: 26px; }
     .orb { position: absolute; inset: 9%; border-radius: 50%; background: color-mix(in srgb, var(--flat) 45%, #fff); transition: transform 1s ease; }
     .has-photo .orb { background: var(--flat); }
     .orb-wrap::before {
       content: ''; position: absolute; inset: 0; border-radius: 50%;
-      background: repeating-conic-gradient(currentColor 0 .6deg, transparent .6deg 6deg);
-      -webkit-mask: radial-gradient(circle, transparent 66%, #000 66.5%, #000 70%, transparent 70.5%);
-      mask: radial-gradient(circle, transparent 66%, #000 66.5%, #000 70%, transparent 70.5%); opacity: .35;
+      background: repeating-radial-gradient(circle, transparent 0 12px, currentColor 12px 13.5px);
+      -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%, #000 70%, transparent 71%);
+      mask: radial-gradient(circle, transparent 60%, #000 61%, #000 70%, transparent 71%); opacity: .3;
     }
     .playing .orb { animation: breathe 7s ease-in-out infinite; }
-    .playing .orb-wrap::before { animation: spin 60s linear infinite; }
+    .playing .orb-wrap::before { animation: ripple 4s ease-in-out infinite; }
     @keyframes breathe { 0%, 100% { transform: scale(.95); } 50% { transform: scale(1.03); } }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes ripple { 0%, 100% { transform: scale(.97); opacity: .2; } 50% { transform: scale(1.04); opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .playing .orb, .playing .orb-wrap::before { animation: none; } }
     .big-play {
-      position: absolute; inset: 0; margin: auto; width: 34%; height: 34%; border-radius: 50%; border: none; cursor: pointer;
+      position: absolute; inset: 0; margin: auto; width: 34%; height: 34%; border-radius: 28%; border: none; cursor: pointer;
       background: var(--ink); color: var(--bg); display: grid; place-items: center;
     }
     .big-play svg { width: 38%; height: 38%; }
@@ -51,11 +51,11 @@
     .bar span { display: block; height: 100%; width: 0; background: currentColor; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 520px; }
     .ctl {
-      min-height: 48px; padding: 0 18px; border-radius: 999px; border: 1.5px solid currentColor; background: none;
+      min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; background: none;
       color: inherit; font: inherit; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
     }
     .ctl[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-    .vol { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 1.5px solid currentColor; font-weight: 600; }
+    .vol { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; font-weight: 600; }
     .vol input { width: 110px; accent-color: var(--ink); }
     footer { margin-top: 34px; opacity: .6; font-size: .85rem; font-weight: 600; }
     footer a { color: inherit; }
