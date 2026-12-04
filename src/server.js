@@ -204,7 +204,7 @@ app.get('/media/:file', (req, res) => {
 });
 
 // ---------- vertical video for Instagram Reels / TikTok ----------
-// A 1080x1920 MP4: their photo (or the theme colours) with the soundscape as
+// A 720x1280 (9:16) MP4: their photo (or the theme colours) with the soundscape as
 // the sound. We encode two seconds of picture once and loop it without
 // re-encoding, so even a 3 minute video takes a few seconds on a small server.
 const ff = (args) => new Promise((resolve, reject) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', ...args], (err, so, se) => (err ? reject(new Error(se || err.message)) : resolve())));
@@ -215,15 +215,20 @@ function makeVideo(meta) {
   if (fs.existsSync(out)) return Promise.resolve(out);
   if (videoJobs.has(meta.id)) return videoJobs.get(meta.id);
   const job = queue(async () => {
-    const seg = path.join(dir, 'video-seg.mp4'), tmp = path.join(dir, 'video-tmp.mp4');
+    const seg = path.join(dir, 'video-seg.mp4'), tmp = path.join(dir, 'video-tmp.mp4'), still = path.join(dir, 'video-still.png');
     const theme = THEMES.find((t) => t.id === meta.theme) || THEMES[0];
     const hex = (c) => '0x' + String(c).replace('#', '');
+    // 720x1280 and one thread keeps memory under ~100 MB on a small server
+    // (1080p with default threads used ~370 MB and knocked the site over).
+    const W = 720, H = 1280, one = ['-threads', '1'];
     const picture = meta.photo
-      ? ['-loop', '1', '-framerate', '30', '-i', path.join(dir, 'photo.jpg'), '-vf', 'scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p']
-      : ['-f', 'lavfi', '-i', `gradients=s=1080x1920:c0=${hex(theme.colors[0])}:c1=${hex(theme.colors[1])}:x0=0:y0=0:x1=1080:y1=1920:r=30`, '-vf', 'format=yuv420p'];
-    await ff([...picture, '-t', '2', '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '24', '-g', '60', '-an', seg]);
+      ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
+      : ['-f', 'lavfi', '-i', `gradients=s=${W}x${H}:c0=${hex(theme.colors[0])}:c1=${hex(theme.colors[1])}:x0=0:y0=0:x1=${W}:y1=${H}:r=1`];
+    await ff([...one, ...picture, '-frames:v', '1', still]);
+    await ff([...one, '-loop', '1', '-framerate', '30', '-i', still, '-filter_threads', '1', '-vf', 'format=yuv420p', '-t', '2', ...one, '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '23', '-g', '60', '-rc-lookahead', '5', '-an', seg]);
+    fs.rmSync(still, { force: true });
     const secs = Number(meta.seconds) || 60;
-    await ff(['-stream_loop', '-1', '-i', seg, '-i', path.join(dir, 'soundscape.mp3'), '-map', '0:v', '-map', '1:a', '-t', String(secs), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
+    await ff(['-threads', '1', '-stream_loop', '-1', '-i', seg, '-i', path.join(dir, 'soundscape.mp3'), '-map', '0:v', '-map', '1:a', '-t', String(secs), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
     fs.rmSync(seg, { force: true });
     fs.renameSync(tmp, out);
     return out;
