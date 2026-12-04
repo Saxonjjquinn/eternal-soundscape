@@ -301,37 +301,6 @@ function acoustic(m, dur = 2, vel = 1, R = Math.random, bright = 0.35) {
   return out;
 }
 
-// Softer, warmer guitar (nylon-like): darker pluck, notes rounded off sooner
-// at the top, played lightly. Same simple picking as Porch Guitar.
-function softGuitar(R, { bpm, prog, bars = 24, pattern, lp = 2600, strumEvery = 4, sparseFrom = 16, vel = 0.34, room = 0.3 }) {
-  const beat = 60 / bpm, bar = beat * 4;
-  const T = new Track(bar * bars);
-  const G = new Track(bar * bars);
-  for (let k = 0; k < bars; k++) {
-    const c = chordAt(prog, k);
-    const t0 = k * bar;
-    const sparse = k >= sparseFrom && k < sparseFrom + 4;
-    const at = (e) => e * beat / 2 + (e % 2 ? beat * 0.05 : 0);
-    const strum = strumEvery && k % strumEvery === 0 && !sparse;
-    if (strum) {
-      // a slow, light brush of the thumb across the strings
-      [c.bass[0], ...c.top].forEach((m, i) => G.put(acoustic(m, bar * 0.95, vel * 0.9, R, 0.12), t0 + i * 0.035 + human(R, 0.008), 0.13, 0.38 + i * 0.07));
-    }
-    for (const [e, which] of pattern) {
-      if (sparse && e !== 0 && e !== 3 && e !== 6) continue;
-      if (strum && e === 0) continue;
-      const isBass = typeof which === 'string';
-      const m = isBass ? c.bass[+which[1]] : c.top[which];
-      G.put(acoustic(m, beat * (isBass ? 2 : 2.4), (isBass ? vel * 1.25 : vel) * (0.9 + R() * 0.2), R, isBass ? 0.1 : 0.16),
-        t0 + at(e) + human(R, 0.016), isBass ? 0.09 : 0.15, isBass ? 0.45 : 0.55 + (which - 1) * 0.08);
-    }
-  }
-  lowpassTrack(G, lp);
-  lowpassTrack(G, lp * 1.6);
-  T.mix(reverb(G, room, 0.78, 0.45));
-  return finishMusic(T, 9, lp * 1.5);
-}
-
 // ---------- the pieces ----------
 const pieces = {
   // 120 BPM, 32 bars = 64 s. Fmaj9 | Em9 | Dm9 | Cmaj9, two bars each.
@@ -410,21 +379,71 @@ const pieces = {
   // Three softer, warmer siblings of Porch Guitar (Saxon: "softer and less tinny").
   // C major, 76 BPM: C | Am | F | G.
   'nylon-evening'(R) {
-    return softGuitar(R, { bpm: 76, pattern: [[0, 'b0'], [2, 1], [3, 2], [4, 'b1'], [6, 1], [7, 0]], prog: [
-      { bass: [36, 43], top: [60, 64, 67] }, { bass: [45, 40], top: [60, 64, 69] },
-      { bass: [41, 48], top: [60, 65, 69] }, { bass: [43, 50], top: [59, 62, 67] }] });
+    // Strummed, not picked: a slow waltz (3/4, 88 BPM) of soft thumb strums,
+    // a fuller down-strum on 1 and two light up-brushes on 2 and 3. Cosy, warm.
+    // C | Am | F | G, mid register.
+    const beat = 60 / 88, bar = beat * 3, bars = 32;
+    const T = new Track(bar * bars), G = new Track(bar * bars);
+    const prog = [[48, 52, 55, 60, 64], [45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [43, 50, 55, 59, 62]];
+    for (let k = 0; k < bars; k++) {
+      const c = chordAt(prog, k), t0 = k * bar, hush = k >= 20 && k < 24;
+      c.forEach((m, i) => G.put(acoustic(m, bar * 1.1, 0.42, R, 0.1), t0 + i * 0.03 + human(R, 0.01), 0.12, 0.3 + i * 0.1));
+      if (hush) continue; // just the down-strums for a few bars
+      for (const b of [1, 2]) {
+        const up = c.slice(2).reverse(); // an up-brush only catches the top strings
+        up.forEach((m, i) => G.put(acoustic(m, beat * 1.3, 0.24, R, 0.1), t0 + b * beat + i * 0.022 + human(R, 0.012), 0.1, 0.7 - i * 0.1));
+      }
+    }
+    lowpassTrack(G, 2400); lowpassTrack(G, 3800);
+    T.mix(reverb(G, 0.28, 0.74, 0.45));
+    return finishMusic(T, 7.5, 3600);
   },
-  // D major, 80 BPM: D | Bm | G | A, a touch more movement on the top strings.
   'morning-fingerpick'(R) {
-    return softGuitar(R, { bpm: 80, lp: 2800, pattern: [[0, 'b0'], [1, 2], [2, 1], [4, 'b1'], [5, 2], [6, 0]], prog: [
-      { bass: [38, 45], top: [62, 66, 69] }, { bass: [47, 42], top: [62, 66, 71] },
-      { bass: [43, 50], top: [62, 67, 71] }, { bass: [45, 40], top: [61, 64, 69] }] });
+    // A rolling arpeggio: six notes up and back down each bar in a lilting 6/8,
+    // higher on the neck, brighter mood (but rounded off). 104 BPM dotted beat.
+    // D | G | Bm | A | D | G | Em | A.
+    const beat = 60 / 104, bar = beat * 2, bars = 64, step = bar / 6;
+    const T = new Track(bar * bars), G = new Track(bar * bars);
+    const prog = [[50, 62, 66, 69, 74], [43, 59, 62, 67, 71], [47, 62, 66, 71, 74], [45, 61, 64, 69, 73],
+      [50, 62, 66, 69, 74], [43, 59, 62, 67, 71], [40, 59, 64, 67, 71], [45, 61, 64, 67, 69]];
+    const order = [0, 1, 2, 3, 4, 2]; // bass, up the chord, and fall back
+    for (let k = 0; k < bars; k++) {
+      const c = chordAt(prog, k), t0 = k * bar, thin = k % 32 >= 24 && k % 32 < 28;
+      order.forEach((n, e) => {
+        if (thin && e % 3) return;
+        const isBass = n === 0;
+        G.put(acoustic(c[n], step * (isBass ? 5 : 3), isBass ? 0.42 : 0.3 + (e === 3 ? 0.06 : 0), R, 0.14),
+          t0 + e * step + human(R, 0.01), isBass ? 0.1 : 0.12, isBass ? 0.42 : 0.3 + n * 0.1);
+      });
+    }
+    lowpassTrack(G, 3000); lowpassTrack(G, 4500);
+    T.mix(reverb(G, 0.32, 0.8, 0.4));
+    return finishMusic(T, 10, 4200);
   },
-  // A minor, 68 BPM: Am | F | C | G, sparse and slow, nearly a lullaby.
   'guitar-lullaby'(R) {
-    return softGuitar(R, { bpm: 68, lp: 2300, vel: 0.3, room: 0.36, strumEvery: 8, pattern: [[0, 'b0'], [2, 1], [4, 2], [6, 1]], prog: [
-      { bass: [45, 52], top: [60, 64, 69] }, { bass: [41, 48], top: [60, 65, 69] },
-      { bass: [36, 43], top: [60, 64, 67] }, { bass: [43, 50], top: [59, 62, 67] }] });
+    // A slow, simple melody on the low strings (60 BPM) over the odd bass note,
+    // with soft bell-like harmonics at the end of each phrase. Dreamy, minor.
+    // Am | Dm | E | Am | F | Dm | E | Am.
+    const beat = 1, bar = 4, bars = 16;
+    const T = new Track(bar * bars), G = new Track(bar * bars);
+    const bassN = [45, 50, 40, 45, 41, 50, 40, 45];
+    // melody per bar as [beat, midi, length in beats]
+    const tune = [
+      [[0, 57, 1.5], [1.5, 60, 0.5], [2, 64, 2]], [[0, 62, 1.5], [1.5, 60, 0.5], [2, 57, 2]],
+      [[0, 56, 2], [2, 59, 2]], [[0, 57, 4]],
+      [[0, 60, 1.5], [1.5, 64, 0.5], [2, 65, 2]], [[0, 64, 1], [1, 62, 1], [2, 60, 2]],
+      [[0, 59, 2], [2, 56, 1], [3, 59, 1]], [[0, 57, 4]],
+    ];
+    for (let k = 0; k < bars; k++) {
+      const t0 = k * bar, i = k % 8;
+      G.put(acoustic(bassN[i], bar * 1.2, 0.45, R, 0.08), t0 + human(R, 0.01), 0.1, 0.45);
+      if (k % 2 === 1) G.put(acoustic(bassN[i] + 7, bar * 0.6, 0.3, R, 0.08), t0 + 2 + human(R, 0.01), 0.07, 0.5);
+      tune[i].forEach(([b, m, len]) => G.put(acoustic(m, len * beat, 0.4, R, 0.1), t0 + b * beat + human(R, 0.02), 0.15, 0.58));
+      if (i === 3 || i === 7) [69, 76].forEach((m, j) => T.put(bell(m, 0.35), t0 + 2.5 + j * 0.6, 0.03, 0.35 + j * 0.3)); // harmonics
+    }
+    lowpassTrack(G, 2200); lowpassTrack(G, 3400);
+    T.mix(reverb(G, 0.38, 0.84, 0.5));
+    return finishMusic(reverb(T, 0.12), 12, 3400);
   },
 
   // 112 BPM in C: Dm9 | G13 | Cmaj9 | Am9, with a soft vibes answer.
