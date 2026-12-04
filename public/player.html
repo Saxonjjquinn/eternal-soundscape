@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Roboto+Condensed:wght@700;800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
   <style>
-    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #C3B3F4; --ink: #3A3140; --bg: #FFF1E8; }
+    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #C3B3F4; --ink: #4A4052; --bg: #FFF1E8; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
@@ -35,7 +35,7 @@
     @media (prefers-reduced-motion: reduce) { .playing .orb { animation: none; } }
     .big-play {
       position: absolute; inset: 0; margin: auto; width: 34%; height: 34%; border-radius: 28%; border: none; cursor: pointer;
-      background: var(--ink); color: var(--bg); display: grid; place-items: center;
+      background: #fff; color: var(--ink); display: grid; place-items: center;
     }
     .big-play svg { width: 38%; height: 38%; }
     .big-play:focus-visible, .ctl:focus-visible { outline: 3px solid #E8733F; outline-offset: 4px; }
@@ -47,7 +47,7 @@
       min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; background: none;
       color: inherit; font: inherit; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
     }
-    .ctl[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .ctl[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
     .vol { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; font-weight: 600; }
     .vol input { width: 110px; accent-color: var(--ink); }
     footer { margin-top: 34px; opacity: .6; font-size: .85rem; font-weight: 600; }
