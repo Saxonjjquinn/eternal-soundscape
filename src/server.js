@@ -53,8 +53,12 @@ function queue(task) {
 // ---------- uploads ----------
 const upload = multer({
   dest: UPLOADS,
-  limits: { fileSize: 250 * 1024 * 1024, files: TIERS.plus.maxClips + 1 }, // videos can be big if the browser couldn't extract the sound
+  limits: { fileSize: 250 * 1024 * 1024, files: TIERS.plus.maxClips + 2 }, // videos can be big if the browser couldn't extract the sound
   fileFilter: (req, file, cb) => {
+    if (file.fieldname === 'bgvideo') {
+      const vid = /^video\//.test(file.mimetype) || /\.(mov|mp4|m4v|webm)$/i.test(file.originalname);
+      return cb(vid ? null : new Error('The background needs to be a photo or video.'), vid);
+    }
     if (file.fieldname === 'photo') {
       const img = /^image\//.test(file.mimetype);
       return cb(img ? null : new Error('The photo needs to be an image file.'), img);
@@ -72,10 +76,11 @@ app.get('/api/config', (req, res) => {
   res.json({ themes: THEMES, moments: MOMENTS, combos: COMBOS, tiers: TIERS, maxClipSeconds: MAX_CLIP_SECONDS, examples });
 });
 
-app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plus.maxClips }, { name: 'photo', maxCount: 1 }]), async (req, res) => {
+app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plus.maxClips }, { name: 'photo', maxCount: 1 }, { name: 'bgvideo', maxCount: 1 }]), async (req, res) => {
   const files = (req.files && req.files.clips) || [];
   const photoFile = req.files && req.files.photo && req.files.photo[0];
-  const cleanup = () => [...files, ...(photoFile ? [photoFile] : [])].forEach((f) => fs.rm(f.path, { force: true }, () => {}));
+  const bgFile = req.files && req.files.bgvideo && req.files.bgvideo[0];
+  const cleanup = () => [...files, ...(photoFile ? [photoFile] : []), ...(bgFile ? [bgFile] : [])].forEach((f) => fs.rm(f.path, { force: true }, () => {}));
   try {
     // PROTOTYPE: "plus" is trusted from the browser. Replace with a real
     // account/payment check before launch.
@@ -151,8 +156,23 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
     if (photoFile) {
       photo = await new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-i', photoFile.path, '-frames:v', '1', '-vf', "scale='min(1600,iw)':-2", '-q:v', '4', '-map_metadata', '-1', path.join(dir, 'photo.jpg')], (err) => resolve(!err)));
     }
+    // optional silent background video: first 20 s, phone-shaped 720x1280,
+    // no sound, one thread (small server). Its first frame doubles as the photo.
+    let bgVideo = false;
+    if (bgFile && !photo) {
+      const out = path.join(dir, 'bg.mp4');
+      bgVideo = await queue(() => new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-threads', '1', '-i', bgFile.path, '-t', '20', '-an', '-sn', '-map_metadata', '-1',
+        '-filter_threads', '1', '-vf', 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,format=yuv420p',
+        '-threads', '1', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-g', '60', '-rc-lookahead', '10', '-movflags', '+faststart', out], (err) => resolve(!err))));
+      if (bgVideo) {
+        photo = await new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-i', out, '-frames:v', '1', '-q:v', '4', path.join(dir, 'photo.jpg')], (err) => resolve(!err)));
+      } else {
+        fs.rmSync(out, { force: true });
+        throw new Error('Invalid data: background video');
+      }
+    }
     const meta = {
-      photo,
+      photo, bgVideo,
       id, title, theme: layers[0].theme.id, layers: layers.map((l) => ({ id: l.theme.id, volume: l.volume })), bedLevel, moments: momentSets.map((m) => m.id),
       minutes: auto ? 'auto' : minutes, seconds: timeline.total, clips: files.length, tier: tierName, preview: req.body.preview === '1', createdAt: new Date().toISOString(), mixMs: Date.now() - started, timeline,
     };
@@ -224,9 +244,14 @@ function makeVideo(meta) {
     const picture = meta.photo
       ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
       : ['-f', 'lavfi', '-i', `gradients=s=${W}x${H}:c0=${hex(theme.colors[0])}:c1=${hex(theme.colors[1])}:x0=0:y0=0:x1=${W}:y1=${H}:r=1`];
-    await ff([...one, ...picture, '-frames:v', '1', still]);
-    await ff([...one, '-loop', '1', '-framerate', '30', '-i', still, '-filter_threads', '1', '-vf', 'format=yuv420p', '-t', '2', ...one, '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '23', '-g', '60', '-rc-lookahead', '5', '-an', seg]);
-    fs.rmSync(still, { force: true });
+    const bg = path.join(dir, 'bg.mp4');
+    if (meta.bgVideo && fs.existsSync(bg)) {
+      fs.copyFileSync(bg, seg); // their own video loops under the soundscape
+    } else {
+      await ff([...one, ...picture, '-frames:v', '1', still]);
+      await ff([...one, '-loop', '1', '-framerate', '30', '-i', still, '-filter_threads', '1', '-vf', 'format=yuv420p', '-t', '2', ...one, '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '23', '-g', '60', '-rc-lookahead', '5', '-an', seg]);
+      fs.rmSync(still, { force: true });
+    }
     const secs = Number(meta.seconds) || 60;
     await ff(['-threads', '1', '-stream_loop', '-1', '-i', seg, '-i', path.join(dir, 'soundscape.mp3'), '-map', '0:v', '-map', '1:a', '-t', String(secs), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);
     fs.rmSync(seg, { force: true });
@@ -303,6 +328,11 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--bar);white-
 
 // ---------- player page (server-filled so link previews show the title) ----------
 const playerTemplate = fs.readFileSync(path.join(PUBLIC, 'player.html'), 'utf8');
+app.get('/bgvideo/:file', (req, res) => {
+  const meta = readMeta(req.params.file.replace(/\.mp4$/, ''));
+  if (!meta || !meta.bgVideo) return res.status(404).send('Not found');
+  res.sendFile(path.join(STORE, meta.id, 'bg.mp4'), { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } });
+});
 app.get('/photo/:file', (req, res) => {
   const meta = readMeta(req.params.file.replace(/\.jpg$/, ''));
   if (!meta || !meta.photo) return res.status(404).send('Not found');
@@ -320,6 +350,7 @@ app.get('/s/:id', (req, res) => {
     .replaceAll('{{C1}}', theme.colors[0])
     .replaceAll('{{C2}}', theme.colors[1])
     .replaceAll('{{BODY_CLASS}}', meta.photo ? 'has-photo' : '')
+    .replaceAll('{{BG_VIDEO}}', meta.bgVideo ? `<video class="bgvid" src="/bgvideo/${meta.id}.mp4" poster="/photo/${meta.id}.jpg" autoplay muted loop playsinline aria-hidden="true"></video>` : '')
     .replaceAll('{{PHOTO_URL}}', meta.photo ? `/photo/${meta.id}.jpg` : '')
     .replaceAll('{{OG_IMAGE}}', meta.photo ? `<meta property="og:image" content="${escapeHtml(`${baseUrl(req)}/photo/${meta.id}.jpg`)}">` : '')
     .replaceAll('{{DATA}}', escapeHtml(JSON.stringify({ ...meta, themeName: layerNames, colors: theme.colors, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` })));

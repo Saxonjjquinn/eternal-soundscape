@@ -87,11 +87,12 @@
         <div class="step-head"><span class="num">7</span><h2>Name it</h2></div>
         <input class="text" id="title" maxlength="80" placeholder="e.g. Mia's rainy afternoon">
         <div class="photo-row">
-          <label class="btn ghost" id="photoPick"><input type="file" id="photoInput" accept="image/*" hidden><span id="photoLabel">＋ Add a photo</span> <span class="optional">optional</span></label>
+          <label class="btn ghost" id="photoPick"><input type="file" id="photoInput" accept="image/*,video/*" hidden><span id="photoLabel">＋ Add a photo or video</span> <span class="optional">optional</span></label>
           <img id="photoThumb" alt="Your photo" hidden>
+          <video id="videoThumb" muted playsinline loop autoplay hidden></video>
           <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
         </div>
-        <p class="muted small">It shows behind the play button when family open your link.</p>
+        <p class="muted small">It shows behind the play button when family open your link, and in the Reel or TikTok video. A video plays silently, and we use up to the first 20 seconds.</p>
         <label class="check"><input type="checkbox" id="consent"> I'm a parent or guardian of the children in these recordings and I'm happy to share them with family.</label>
       </div>
 
@@ -126,7 +127,7 @@
         <div class="linkbox"><input id="shareUrl" readonly aria-label="Shareable link"><button type="button" class="btn ghost" id="copyBtn">Copy</button></div>
         <div class="social" id="social">
           <h3>Share as a video</h3>
-          <p class="muted small">Post it on Instagram Reels or TikTok and add your own clips in their editor. We turn your soundscape into a phone-shaped video with your photo (or your theme's colours).</p>
+          <p class="muted small">Post it on Instagram Reels or TikTok and add your own clips in their editor. We turn your soundscape into a phone-shaped video with your video or photo (or your theme's colours).</p>
           <div class="actions">
             <button type="button" class="btn" id="igBtn">Instagram Reels</button>
             <button type="button" class="btn" id="ttBtn">TikTok</button>

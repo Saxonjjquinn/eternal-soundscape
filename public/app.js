@@ -535,10 +535,14 @@
   // ---------- photo for the share page ----------
   function renderPhoto() {
     const p = state.photo;
-    $('#photoThumb').hidden = !p;
+    const vid = !!(p && p.video);
+    $('#photoThumb').hidden = !p || vid;
+    $('#videoThumb').hidden = !vid;
     $('#photoRemove').hidden = !p;
-    $('#photoLabel').textContent = p ? 'Change photo' : '＋ Add a photo';
-    if (p) $('#photoThumb').src = p.url;
+    $('#photoLabel').textContent = p ? (vid ? 'Change video' : 'Change photo') : '＋ Add a photo or video';
+    if (p && !vid) $('#photoThumb').src = p.url;
+    const vt = $('#videoThumb');
+    if (vid) { if (vt.src !== p.url) vt.src = p.url; vt.play().catch(() => {}); } else if (vt.src) { vt.removeAttribute('src'); vt.load(); }
   }
   // Crop: the photo sits in a phone-shaped frame; pinch (or scroll) to zoom and
   // drag to move it, and exactly what's inside the frame is saved.
@@ -680,12 +684,22 @@
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
+    if (/^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name)) return chooseVideo(file);
     workingCopy(file).then(choosePhoto, () => showError('That photo couldn\'t be opened. Try a JPEG or PNG, or a smaller photo.'));
   });
+  const MAX_BG_VIDEO = 200 * 1024 * 1024;
+  function chooseVideo(file) {
+    if (file.size > MAX_BG_VIDEO) { showError('That video is too big. Try a shorter clip (a few seconds is plenty).'); return; }
+    if (state.photo) { URL.revokeObjectURL(state.photo.url); if (state.photo.src) URL.revokeObjectURL(state.photo.src); }
+    state.photo = { video: true, blob: file, url: URL.createObjectURL(file), size: file.size };
+    showError('');
+    renderPhoto();
+    updatePreviewNote();
+  }
   // tap the little preview to adjust the crop again
-  $('#photoThumb').addEventListener('click', () => { if (state.photo) choosePhoto(state.photo.src); });
+  $('#photoThumb').addEventListener('click', () => { if (state.photo && !state.photo.video) choosePhoto(state.photo.src); });
   $('#photoRemove').addEventListener('click', () => {
-    if (state.photo) { URL.revokeObjectURL(state.photo.url); URL.revokeObjectURL(state.photo.src); }
+    if (state.photo) { URL.revokeObjectURL(state.photo.url); if (state.photo.src) URL.revokeObjectURL(state.photo.src); }
     state.photo = null;
     renderPhoto();
   });
@@ -723,7 +737,8 @@
     fd.append('consent', '1');
     fd.append('plus', state.plus ? '1' : '0');
     if (isPreview) fd.append('preview', '1');
-    if (state.photo) fd.append('photo', state.photo.blob, 'photo.jpg');
+    if (state.photo && state.photo.video) fd.append('bgvideo', state.photo.blob, state.photo.blob.name || 'video.mp4');
+    else if (state.photo) fd.append('photo', state.photo.blob, 'photo.jpg');
     if (preview) fd.append('replaces', preview.id);
     const info = [];
     state.clips.forEach((c) => {
@@ -892,6 +907,7 @@
     $('#shareBtn').onclick = () => navigator.share({ title: d.title, text: 'A little soundscape for you', url: d.listenUrl }).catch(() => {});
     renderTimeline(d);
     prepareVideo(d);
+    prepareAudio(d);
     $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -940,7 +956,26 @@
   }
   $('#igBtn').addEventListener('click', () => shareVideo('Instagram'));
   $('#ttBtn').addEventListener('click', () => shareVideo('TikTok'));
-  $('#videoLink').addEventListener('click', () => askAfterShare());
+  $('#videoLink').addEventListener('click', (e) => { shareInstead(e, video.file); askAfterShare(); });
+
+  // Download: on phones open the share sheet with the file (Save to Files,
+  // Save Video, AirDrop... and it has its own close), instead of sending the
+  // phone to a full-screen file preview with no way back.
+  const audioFile = { id: null, file: null };
+  function prepareAudio(d) {
+    if (audioFile.id === d.id) return;
+    audioFile.id = d.id; audioFile.file = null;
+    const name = `${(d.title || 'little-echoes').replace(/[^\w -]+/g, '').trim() || 'little-echoes'}.mp3`;
+    fetch(d.audioUrl).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === d.id) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
+  }
+  const isPhone = () => matchMedia('(pointer: coarse)').matches;
+  function shareInstead(e, file) {
+    if (!file || !isPhone()) return; // computers: a normal download
+    try { if (!navigator.canShare || !navigator.canShare({ files: [file] })) return; } catch { return; }
+    e.preventDefault();
+    navigator.share({ files: [file] }).catch(() => {});
+  }
+  $('#downloadLink').addEventListener('click', (e) => shareInstead(e, audioFile.file));
 
   $('#copyBtn').addEventListener('click', async () => {
     const input = $('#shareUrl');

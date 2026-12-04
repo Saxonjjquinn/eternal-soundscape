@@ -64,12 +64,18 @@
       content: ''; position: fixed; inset: 0; z-index: -1;
       background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)), url('{{PHOTO_URL}}') center / cover no-repeat;
     }
+    /* their own silent video instead of a photo, under the same soft shade */
+    .bgvid { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+    .has-photo:has(.bgvid)::before { background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)); }
+    .close { position: fixed; top: 14px; left: 14px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: inherit; text-decoration: none; font-size: 1.6rem; line-height: 1; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); }
     .has-photo .orb { opacity: .55; }
     .has-photo .orb-wrap::before { opacity: .4; }
     .has-photo h1, .has-photo .eyebrow, .has-photo .time { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
   </style>
 </head>
 <body class="{{BODY_CLASS}}">
+  {{BG_VIDEO}}
+  <a class="close" id="close" href="/" aria-label="Close" hidden>×</a>
   <p class="eyebrow">{{THEME_NAME}}</p>
   <h1>{{TITLE}}</h1>
 
@@ -112,6 +118,26 @@
       let loopOn = true;
 
       document.getElementById('download').href = d.downloadUrl;
+      // Close (×): shown when they came here from Little Echoes, goes back there
+      const closeBtn = document.getElementById('close');
+      if (document.referrer && new URL(document.referrer).origin === location.origin) {
+        closeBtn.hidden = false;
+        closeBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (history.length > 1) return history.back();
+          window.close(); // works for a tab that was opened from the app
+          setTimeout(() => { location.href = '/'; }, 300); // if the browser said no
+        });
+      }
+      // On phones, Download opens the share sheet (Save to Files and so on, with
+      // its own close) rather than a full-screen file preview with no way back.
+      let fileForShare = null;
+      document.getElementById('download').addEventListener('click', (e) => {
+        if (!fileForShare || !matchMedia('(pointer: coarse)').matches) return;
+        try { if (!navigator.canShare || !navigator.canShare({ files: [fileForShare] })) return; } catch { return; }
+        e.preventDefault();
+        navigator.share({ files: [fileForShare] }).catch(() => {});
+      });
       // Share: the phone's share sheet where there is one, otherwise copy the link
       const shareBtn = document.getElementById('share');
       shareBtn.addEventListener('click', async () => {
@@ -159,6 +185,7 @@
         wa.ctx = new AC();
         wa.ready = (async () => {
           const data = await fetch(d.audioUrl).then((r) => r.arrayBuffer());
+          fileForShare = new File([data.slice(0)], `${(d.title || 'little-echoes').replace(/[^\w -]+/g, '').trim() || 'little-echoes'}.mp3`, { type: 'audio/mpeg' });
           const decoded = await new Promise((res, rej) => { const p = wa.ctx.decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); });
           wa.buf = trimPadding(decoded);
           wa.gain = wa.ctx.createGain();
