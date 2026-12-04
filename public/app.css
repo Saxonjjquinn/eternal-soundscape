@@ -125,6 +125,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
   border: 1.5px dashed #CDBFB5; border-radius: var(--radius); padding: 26px 16px; cursor: pointer; background: var(--card);
 }
 .drop strong { font-size: 1.1rem; }
+.drop-notes { text-align: left; margin: 10px 2px 0; }
+.drop-notes p { margin: 0 0 4px; }
 .drop-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--brand); display: grid; place-items: center; font-size: 1.5rem; margin-bottom: 6px; }
 .drop.over { border-color: var(--ink); background: #F6EBF8; }
 .drop.disabled { opacity: .5; cursor: not-allowed; }
