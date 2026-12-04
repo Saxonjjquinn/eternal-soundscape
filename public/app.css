@@ -2,16 +2,19 @@
 :root {
   --bg: #FFF1E8;
   --card: #FFFAF6;
-  --ink: #4A4052;
+  --ink: #355070; /* Dusk Blue: headings and text */
   --grey: #A39A9E;
-  --muted: #7E7580;
-  --line: #F1E2D7;
-  --accent: #4A4052;
-  --hot: #E27837;
-  /* the four primary colours */
-  --orange: #E27837; --stone: #CBC4B8; --yellow: #F9FF95; --lilac: #DBCCDC;
-  --brand: var(--orange); /* Little Echoes brand colour */
-  --peach: var(--yellow); /* selected states */
+  --muted: #6D597A; /* Dusty Lavender */
+  --line: #EBD9D2;
+  --accent: #355070;
+  --hot: #E56B6F;
+  /* Ocean Sunset primaries (Saxon) */
+  --dusk: #355070; --lavender: #6D597A; --rose: #B56576; --coral: #E56B6F; --peachy: #EAAC8B;
+  /* soft tints of them for big surfaces */
+  --t-dusk: #A4B0BF; --t-lavender: #BDB4C3; --t-rose: #DEBAC1; --t-coral: #F3BCBE; --t-peach: #F6DACB;
+  --brand: var(--coral); /* Little Echoes brand colour */
+  --hl: var(--peachy); /* heading highlight blocks */
+  --peach: #F8E4DA; /* selected states */
   --head: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
   --error: #C4321C;
   --radius: 30px;
@@ -27,7 +30,7 @@ body {
 }
 h1, h2, h3 { margin: 0; font-family: var(--head); font-weight: 800; letter-spacing: -0.015em; line-height: 1.02; }
 /* a highlighted word: a flat colour marker behind bold text */
-h1 span, h2 span, .grey { background: var(--brand); border-radius: .45em; padding: 0 .2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+h1 span, h2 span, .grey { background: var(--hl); border-radius: .45em; padding: 0 .2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .mono { font-family: var(--mono); font-weight: 500; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
 .muted { color: var(--muted); }
 .small { font-size: .875rem; }
@@ -107,7 +110,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .intro .mascot { float: right; width: 104px; height: 91px; margin: 0 -4px 4px 10px; }
 @media (min-width: 700px) { .intro .mascot { width: 160px; height: 140px; } }
 .intro h1 { font-size: clamp(2rem, 8.6vw, 3.8rem); line-height: .95; max-width: 11em; }
-.intro h1 span { --hl: var(--brand); display: inline; font-size: 1.08em; line-height: .95; }
+.intro h1 span { display: inline; font-size: 1.08em; line-height: .95; }
 .intro .lede { margin: 10px 0 0; font-size: .98rem; }
 .flow { padding-bottom: 110px; }
 .progress { display: flex; gap: 5px; margin: 4px 0 18px; }
@@ -115,7 +118,6 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .progress i.on { background: var(--brand); }
 .step .title { font-size: clamp(2.2rem, 9vw, 3rem); margin: 6px 0 10px; }
 .drop .title { font-size: 1.6rem; margin: 4px 0 2px; }
-.drop .title span { --hl: var(--brand); }
 #clipUpsell { margin: 10px 0 0; }
 #clipUpsell:empty { display: none; }
 .step > .muted { margin: 0 0 18px; }
@@ -213,7 +215,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 }
 .flow-bar .btn { flex: 1; }
 .flow[hidden] .flow-bar { display: none; }
-.flow-bar .btn.primary { background: var(--lilac); border-color: var(--lilac); } /* lilac Next / Create */
+.flow-bar .btn.primary { background: var(--lavender); border-color: var(--lavender); color: #fff; } /* Dusty Lavender Next / Create */
 
 /* ---------- result ---------- */
 .result { padding-top: 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -291,9 +293,10 @@ dialog .two { margin-top: 16px; }
   .chip-btn { padding: 5px 10px; font-size: .78rem; }
 }
 
-.result-card h2 span { background: var(--yellow); }
-/* sound tiles cycle through the four primary colours so neighbours never match */
-.tiles > .tile:nth-child(4n+1) { background: var(--stone); }
-.tiles > .tile:nth-child(4n+2) { background: var(--orange); }
-.tiles > .tile:nth-child(4n+3) { background: var(--yellow); }
-.tiles > .tile:nth-child(4n+4) { background: var(--lilac); }
+.result-card h2 span { background: #fff; }
+/* sound tiles cycle through soft tints of the five primary colours so neighbours never match */
+.tiles > .tile:nth-child(5n+1) { background: var(--t-peach); }
+.tiles > .tile:nth-child(5n+2) { background: var(--t-dusk); }
+.tiles > .tile:nth-child(5n+3) { background: var(--t-rose); }
+.tiles > .tile:nth-child(5n+4) { background: var(--t-lavender); }
+.tiles > .tile:nth-child(5n+5) { background: var(--t-coral); }
