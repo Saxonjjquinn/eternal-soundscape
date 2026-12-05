@@ -160,7 +160,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .tile .sq-btn { position: absolute; right: 10px; bottom: 10px; }
 .tile.on { border-color: #fff; }
 .tile.on .tile-box { background: #fff; color: var(--ink); border-color: #fff; }
-.tile.locked { opacity: .82; } /* locked tiles keep their palette colour; the lock icon shows they need Plus */
+.tile.locked { opacity: .72; } /* locked tiles keep their palette colour; the lock icon shows they need Plus */
 .tile.locked .tile-box { border-color: transparent; background: rgba(255,255,255,.6); }
 .tile:has(.tile-hit:focus-visible) { outline: 3px solid var(--hot); outline-offset: 3px; }
 @media (max-width: 380px) { .tiles { grid-template-columns: 1fr 1fr; } }
@@ -297,10 +297,15 @@ dialog .two { margin-top: 16px; }
 
 .result-card h2 span { background: #fff; }
 /* sound tiles cycle through soft tints of the four palette colours so neighbours never match */
-.tiles > .tile:nth-child(4n+1) { background: var(--t-mustard); }
-.tiles > .tile:nth-child(4n+2) { background: var(--t-blue); }
-.tiles > .tile:nth-child(4n+3) { background: var(--t-red); }
-.tiles > .tile:nth-child(4n+4) { background: var(--t-charcoal); }
+/* deep, full palette colours; app.js scatters them so no two neighbours match */
+.tile.c-mustard { background: var(--mustard); color: var(--charcoal); }
+.tile.c-red { background: var(--red); color: #fff; }
+.tile.c-blue { background: var(--blue); color: #fff; }
+.tile.c-charcoal { background: var(--charcoal); color: #F3EDDD; }
+.tile.c-red .tile-box, .tile.c-blue .tile-box, .tile.c-charcoal .tile-box { border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.18); color: #fff; }
+.tile.c-red .tile-tag, .tile.c-blue .tile-tag, .tile.c-charcoal .tile-tag { opacity: .8; }
+.tile.on { border-color: var(--charcoal); box-shadow: inset 0 0 0 2px #fff; }
+.tile.c-charcoal.on { border-color: var(--mustard); }
 /* record button: coral outline with a coral dot */
 #recordBtn { border-color: var(--coral); color: var(--ink); background: var(--card); }
 #recordBtn::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); flex: none; }
