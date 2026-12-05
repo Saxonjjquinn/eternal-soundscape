@@ -362,10 +362,7 @@ dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .levels .lvl[aria-checked="true"] .meter i:not(.on) { background: rgba(255,255,255,.35); }
 /* length: same steps in dusty blue, longest at full strength */
 .lengths .len { border-color: transparent; color: #fff; }
-.lengths .len:nth-child(1) { background: color-mix(in srgb, var(--blue) 50%, var(--bg)); }
-.lengths .len:nth-child(2) { background: color-mix(in srgb, var(--blue) 67%, var(--bg)); }
-.lengths .len:nth-child(3) { background: color-mix(in srgb, var(--blue) 83%, var(--bg)); }
-.lengths .len:nth-child(4) { background: var(--blue); }
+.lengths .len { background: var(--red); } /* durations: burnt orange, white text */
 .lengths .len b, .lengths .len[aria-checked="true"] b, .lengths .len .lock, .lengths .len[aria-checked="true"] .lock { color: #fff; }
 /* the chosen one: charcoal ring */
 .levels .lvl[aria-checked="true"], .lengths .len[aria-checked="true"] { border-color: transparent; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--charcoal); }
@@ -378,15 +375,14 @@ input.pill { -webkit-appearance: none; appearance: none; width: 100%; height: 64
   --track: var(--blue); --knob: var(--charcoal); background: var(--track); border: 9px solid var(--track); box-sizing: border-box; }
 input.pill::-webkit-slider-runnable-track { height: 100%; background: transparent; border: none; }
 input.pill::-moz-range-track { height: 100%; background: transparent; border: none; }
-input.pill::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 46px; border-radius: 50%; background: var(--knob); border: none; }
-input.pill::-moz-range-thumb { width: 46px; height: 46px; border-radius: 50%; background: var(--knob); border: none; }
+input.pill::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 46px; border-radius: 50%; background: var(--knob); border: none; box-shadow: none; }
+input.pill::-moz-range-thumb { width: 46px; height: 46px; border-radius: 50%; background: var(--knob); border: none; box-shadow: none; }
 input.pill:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-#voiceLevel input.pill { --track: var(--blue); --knob: var(--charcoal); }
-#bgLevel input.pill { --track: var(--mustard); --knob: var(--red); }
-#musicLevel input.pill { --track: var(--charcoal); --knob: var(--blue); }
-input.pill.sm { height: 34px; border-width: 5px; --track: var(--red); --knob: var(--mustard); }
-input.pill.sm::-webkit-slider-thumb { width: 24px; height: 24px; }
-input.pill.sm::-moz-range-thumb { width: 24px; height: 24px; }
+/* every scale: mustard pill, burnt-red knob, flat (no shadows) */
+input.pill, input.pill.sm { --track: var(--mustard); --knob: var(--red); box-shadow: none; }
+input.pill.sm { height: 34px; border-width: 5px; }
+input.pill.sm::-webkit-slider-thumb { width: 24px; height: 24px; box-shadow: none; }
+input.pill.sm::-moz-range-thumb { width: 24px; height: 24px; box-shadow: none; }
 .mix-row input { accent-color: auto; }
 
 /* ---- round tiles, full colour, no labels ---- */
@@ -398,3 +394,6 @@ input.pill.sm::-moz-range-thumb { width: 24px; height: 24px; }
 .tile .sq-btn { right: auto; left: 50%; bottom: 9%; transform: translateX(-50%); width: 40px; height: 40px; }
 .tile.locked { opacity: 1; }
 .tile:has(.tile-hit:focus-visible) { outline-offset: 4px; }
+
+/* Create button: deep blue-grey */
+#submitBtn, .flow-bar #submitBtn.btn.primary { background: #3E5263; border-color: #3E5263; color: #fff; }
