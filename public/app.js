@@ -183,16 +183,8 @@
       el.classList.add(c);
     });
   }
-  function cycleColours(wrap) {
-    const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);
-    [...wrap.children].forEach((el, i) => {
-      const row = Math.floor(i / cols), col = i % cols;
-      TILE_COLOURS.forEach((k) => el.classList.remove(k));
-      el.classList.add(TILE_COLOURS[(col + row * 2) % 4]);
-    });
-  }
   let colourTimer;
-  addEventListener('resize', () => { clearTimeout(colourTimer); colourTimer = setTimeout(() => { cycleColours($('#bgList')); scatterColours($('#musicList'), 7); }, 150); });
+  addEventListener('resize', () => { clearTimeout(colourTimer); colourTimer = setTimeout(() => { scatterColours($('#bgList'), 3); scatterColours($('#musicList'), 7); }, 150); });
   function renderBackground() {
     const max = tier().maxLayers;
     $('#soundTitle').innerHTML = state.plus ? 'Add your <span>sounds</span>' : 'Add <span>one sound</span>';
@@ -229,7 +221,7 @@
         renderMixer();
       }));
     });
-    cycleColours(wrap);
+    scatterColours(wrap, 3);
   }
   function renderMusic() {
     $('#musicHint').textContent = 'Choose one piece, or none. Tap a different one to swap.';
@@ -1039,7 +1031,7 @@
   function showStep(n) {
     flowStep = n;
     document.querySelectorAll('#create .step').forEach((sec) => { sec.hidden = Number(sec.dataset.step) !== n; });
-    if (n === 2) cycleColours($('#bgList'));
+    if (n === 2) scatterColours($('#bgList'), 3);
     if (n === 3) scatterColours($('#musicList'), 7);
     document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('on', i < n));
     $('#nextBtn').hidden = n === 4;
