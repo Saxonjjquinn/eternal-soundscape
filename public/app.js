@@ -4,7 +4,7 @@
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const LENGTHS = ['auto', 1, 2, 3]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
-  const CLIP_COLORS = ['#E56B6F', '#355070', '#B56576', '#6D597A', '#EAAC8B', '#E56B6F', '#355070', '#B56576']; // Ocean Sunset primaries
+  const CLIP_COLORS = ['#CF5736', '#678FAC', '#E3A033', '#3A3528', '#CF5736', '#678FAC', '#E3A033', '#3A3528']; // Bauhaus palette
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
