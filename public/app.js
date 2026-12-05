@@ -162,6 +162,35 @@
   }
   // on the free plan, the unlocked sounds come first
   const freeFirst = (x, y) => (state.plus ? 0 : (y.free ? 1 : 0) - (x.free ? 1 : 0));
+  // Scatter the four palette colours over a tile grid, poster-style: random, but never
+  // the same as the tile to the left or the one above.
+  const TILE_COLOURS = ['c-mustard', 'c-red', 'c-blue', 'c-charcoal'];
+  function scatterColours(wrap, seed) {
+    const tiles = [...wrap.children];
+    const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);
+    let r = seed;
+    const rand = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const picked = [];
+    tiles.forEach((el, i) => {
+      const left = i % cols ? picked[i - 1] : null;
+      const up = i >= cols ? picked[i - cols] : null;
+      const options = TILE_COLOURS.filter((c) => c !== left && c !== up);
+      const c = options[Math.floor(rand() * options.length)];
+      picked.push(c);
+      TILE_COLOURS.forEach((k) => el.classList.remove(k));
+      el.classList.add(c);
+    });
+  }
+  function cycleColours(wrap) {
+    const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);
+    [...wrap.children].forEach((el, i) => {
+      const row = Math.floor(i / cols), col = i % cols;
+      TILE_COLOURS.forEach((k) => el.classList.remove(k));
+      el.classList.add(TILE_COLOURS[(col + row * 2) % 4]);
+    });
+  }
+  let colourTimer;
+  addEventListener('resize', () => { clearTimeout(colourTimer); colourTimer = setTimeout(() => { cycleColours($('#bgList')); scatterColours($('#musicList'), 7); }, 150); });
   function renderBackground() {
     const max = tier().maxLayers;
     $('#soundTitle').innerHTML = state.plus ? 'Add your <span>sounds</span>' : 'Add <span>one sound</span>';
@@ -198,6 +227,7 @@
         renderMixer();
       }));
     });
+    cycleColours(wrap);
   }
   function renderMusic() {
     $('#musicHint').textContent = 'Choose one piece, or none. Tap a different one to swap.';
@@ -213,6 +243,7 @@
         renderMixer();
       }));
     });
+    scatterColours(wrap, 7);
   }
 
   // ---------- volume choices ----------
@@ -1000,6 +1031,8 @@
   function showStep(n) {
     flowStep = n;
     document.querySelectorAll('#create .step').forEach((sec) => { sec.hidden = Number(sec.dataset.step) !== n; });
+    if (n === 2) cycleColours($('#bgList'));
+    if (n === 3) scatterColours($('#musicList'), 7);
     document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('on', i < n));
     $('#nextBtn').hidden = n === 4;
     $('#submitBtn').hidden = n !== 4;
