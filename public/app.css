@@ -1,20 +1,22 @@
 /* Little Echoes: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
 :root {
-  --bg: #F7F3F2; /* soft neutral that suits Ocean Sunset */
-  --card: #FFFFFF;
-  --ink: #355070; /* Dusk Blue: headings and text */
-  --grey: #A39A9E;
-  --muted: #6D597A; /* Dusty Lavender */
-  --line: #E6DEDF;
-  --accent: #355070;
-  --hot: #E56B6F;
-  /* Ocean Sunset primaries (Saxon) */
-  --dusk: #355070; --lavender: #6D597A; --rose: #B56576; --coral: #E56B6F; --peachy: #EAAC8B;
+  /* Bauhaus palette (Saxon's reference): cream, mustard, burnt red, dusty blue, charcoal */
+  --bg: #EFE9D8; /* soft warm cream */
+  --card: #F8F4EA;
+  --ink: #3A3528; /* charcoal: headings and text */
+  --grey: #A39D8E;
+  --muted: #6B6452;
+  --line: #DED6C2;
+  --accent: #3A3528;
+  --hot: #CF5736;
+  --mustard: #E3A033; --red: #CF5736; --blue: #678FAC; --charcoal: #3A3528; --cream: #E9E2CB;
   /* soft tints of them for big surfaces */
-  --t-dusk: #A4B0BF; --t-lavender: #BDB4C3; --t-rose: #DEBAC1; --t-coral: #F3BCBE; --t-peach: #F6DACB;
-  --brand: var(--coral); /* Little Echoes brand colour */
-  --hl: var(--peachy); /* heading highlight blocks */
-  --peach: #FBE6DC; /* selected states */
+  --t-mustard: #EDCE99; --t-red: #E5B19A; --t-blue: #BBC7C9; --t-charcoal: #C5BFB0;
+  /* roles (older names kept so the rest of the stylesheet follows) */
+  --dusk: var(--charcoal); --lavender: var(--blue); --coral: var(--red); --peachy: var(--mustard);
+  --brand: var(--red); /* Little Echoes brand colour */
+  --hl: var(--mustard); /* heading highlight blocks */
+  --peach: #F3E2BF; /* selected states */
   --head: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
   --error: #C4321C;
   --radius: 30px;
@@ -294,12 +296,11 @@ dialog .two { margin-top: 16px; }
 }
 
 .result-card h2 span { background: #fff; }
-/* sound tiles cycle through soft tints of the five primary colours so neighbours never match */
-.tiles > .tile:nth-child(5n+1) { background: var(--t-peach); }
-.tiles > .tile:nth-child(5n+2) { background: var(--t-dusk); }
-.tiles > .tile:nth-child(5n+3) { background: var(--t-rose); }
-.tiles > .tile:nth-child(5n+4) { background: var(--t-lavender); }
-.tiles > .tile:nth-child(5n+5) { background: var(--t-coral); }
+/* sound tiles cycle through soft tints of the four palette colours so neighbours never match */
+.tiles > .tile:nth-child(4n+1) { background: var(--t-mustard); }
+.tiles > .tile:nth-child(4n+2) { background: var(--t-blue); }
+.tiles > .tile:nth-child(4n+3) { background: var(--t-red); }
+.tiles > .tile:nth-child(4n+4) { background: var(--t-charcoal); }
 /* record button: coral outline with a coral dot */
 #recordBtn { border-color: var(--coral); color: var(--ink); background: var(--card); }
 #recordBtn::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--coral); flex: none; }
