@@ -2,16 +2,16 @@
   <!-- Echo: a soft blob that listens. Flat colours only. -->
   <path d="M66 22c-2-8 2-15 9-17" fill="none" stroke="#3A3528" stroke-width="4.5" stroke-linecap="round"/>
   <path d="M80 21c1-8 7-13 14-13" fill="none" stroke="#3A3528" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M74 18c30-2 54 16 56 46 2 32-20 58-54 60-34 2-60-18-62-48C12 44 40 20 74 18z" fill="#CF5736"/>
+  <path d="M74 18c30-2 54 16 56 46 2 32-20 58-54 60-34 2-60-18-62-48C12 44 40 20 74 18z" fill="#3E5263"/>
   <ellipse cx="58" cy="62" rx="11" ry="13" fill="#FFFFFF"/>
   <ellipse cx="94" cy="60" rx="11" ry="13" fill="#FFFFFF"/>
   <circle cx="61" cy="65" r="6" fill="#3A3528"/>
   <circle cx="97" cy="63" r="6" fill="#3A3528"/>
-  <path d="M65 84c4 10 25 10 29-1z" fill="#3A3528" stroke="#3A3528" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M65 84c4 10 25 10 29-1z" fill="#1F2B35" stroke="#1F2B35" stroke-width="4" stroke-linejoin="round"/>
   <rect x="72.5" y="84" width="6" height="5" rx="1.5" fill="#FFFFFF"/>
   <rect x="80" y="83.6" width="6" height="5" rx="1.5" fill="#FFFFFF"/>
-  <circle cx="44" cy="84" r="6" fill="#E3A033"/>
-  <circle cx="114" cy="82" r="6" fill="#E3A033"/>
+  <circle cx="44" cy="84" r="6" fill="#D99932"/>
+  <circle cx="114" cy="82" r="6" fill="#D99932"/>
   <path d="M138 50c6 8 6 22 0 30" fill="none" stroke="#3A3528" stroke-width="5" stroke-linecap="round"/>
   <path d="M150 42c10 13 10 33 0 46" fill="none" stroke="#3A3528" stroke-width="5" stroke-linecap="round"/>
 </svg>
