@@ -158,7 +158,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .tile .sq-btn { position: absolute; right: 10px; bottom: 10px; }
 .tile.on { border-color: #fff; }
 .tile.on .tile-box { background: #fff; color: var(--ink); border-color: #fff; }
-.tile.locked { filter: saturate(.35); opacity: .7; }
+.tile.locked { opacity: .82; } /* locked tiles keep their palette colour; the lock icon shows they need Plus */
 .tile.locked .tile-box { border-color: transparent; background: rgba(255,255,255,.6); }
 .tile:has(.tile-hit:focus-visible) { outline: 3px solid var(--hot); outline-offset: 3px; }
 @media (max-width: 380px) { .tiles { grid-template-columns: 1fr 1fr; } }
