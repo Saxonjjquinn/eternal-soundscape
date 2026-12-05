@@ -18,6 +18,8 @@
   // the sound limit counts background sounds only; one piece of music is always allowed on top
   const layerCount = () => state.ambience.length;
   const noiseTrim = (id) => ((config.themes.find((t) => t.id === id) || {}).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
+  // simple line lock icon; takes the text colour (white on dark tiles, charcoal on mustard)
+  const LOCK = '<svg class="lock-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   const { flatColor } = window.LE_PALETTE;
   const LEVEL_NAMES = { 0.25: 'Very soft', 0.5: 'Soft', 0.75: 'Medium', 1: 'Full' };
 
@@ -99,7 +101,7 @@
       el.innerHTML = `<p class="mono">Mix ${String(i + 1).padStart(2, '0')}${locked ? ' · Plus' : ''}</p>
         <h3></h3><p class="parts"></p>
         <div class="card-actions"><button class="sq-btn" type="button" aria-label="Hear ${c.name}">${PLAY}</button>
-        <button class="use mono" type="button">${locked ? '🔒 Unlock' : 'Use this mix'} <span aria-hidden="true">＋</span></button></div>`;
+        <button class="use mono" type="button">${locked ? LOCK + ' Unlock' : 'Use this mix'} <span aria-hidden="true">＋</span></button></div>`;
       el.querySelector('h3').textContent = c.name;
       el.querySelector('.parts').textContent = [...c.ambience.map((id) => themeById(id).name), m.name].join(' + ');
       const play = el.querySelector('.sq-btn');
@@ -139,7 +141,7 @@
     el.style.setProperty('--c', flatColor(t.id));
     el.innerHTML = `<button class="tile-hit" type="button" aria-pressed="${on}"></button>
       <span class="tile-name"></span><span class="mono tile-tag">${t.tagText || (locked ? 'Plus' : t.kind === 'music' ? 'Music' : 'Sound')}</span>
-      <span class="tile-box" aria-hidden="true">${on ? '✓' : locked ? '🔒' : '＋'}</span>
+      <span class="tile-box" aria-hidden="true">${on ? '✓' : locked ? LOCK : '＋'}</span>
       <button class="sq-btn sm" type="button" aria-label="Hear ${t.name} on its own">${PLAY}</button>`;
     const hit = el.querySelector('.tile-hit');
     hit.setAttribute('aria-label', `${t.name}${locked ? ' (Plus)' : ''}`);
@@ -313,7 +315,7 @@
       b.setAttribute('aria-checked', String(state.minutes === m));
       b.innerHTML = m === 'auto'
         ? `<b>Auto</b><span class="lock mono">${autoSeconds() ? `≈ ${fmt(autoSeconds())}` : 'fits clips'}</span>`
-        : `<b>${m}:00</b><span class="lock mono">${locked ? '🔒 Plus' : m === 1 ? 'minute' : 'minutes'}</span>`;
+        : `<b>${m}:00</b><span class="lock mono">${locked ? LOCK + ' Plus' : m === 1 ? 'minute' : 'minutes'}</span>`;
       b.addEventListener('click', () => {
         if (locked) return openPlus();
         state.minutes = m;

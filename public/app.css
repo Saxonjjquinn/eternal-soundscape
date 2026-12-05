@@ -346,3 +346,7 @@ dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .levels, .lengths { grid-template-columns: repeat(4, 1fr); justify-content: stretch; }
   .lvl, .len { aspect-ratio: auto; border-radius: 22px; min-height: 72px; }
 }
+/* lock: plain line icon in the text colour */
+.tile.locked .tile-box { background: transparent; border: 1.5px solid currentColor; color: inherit; }
+.lock-ico { display: block; }
+.len .lock .lock-ico, .use .lock-ico { display: inline-block; vertical-align: -2px; }
