@@ -1,15 +1,15 @@
 /* Little Echoes: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
 :root {
   /* Bauhaus palette (Saxon's reference): cream, mustard, burnt red, dusty blue, charcoal */
-  --bg: #EFE9D8; /* soft warm cream */
-  --card: #F8F4EA;
-  --ink: #3A3528; /* charcoal: headings and text */
+  --bg: #DBD7C0; /* greyer cream, from Saxon's slider guide */
+  --card: #ECE9DA;
+  --ink: #383425; /* charcoal: headings and text */
   --grey: #A39D8E;
   --muted: #6B6452;
-  --line: #DED6C2;
+  --line: #C9C4AE;
   --accent: #3A3528;
   --hot: #CF5736;
-  --mustard: #E3A033; --red: #CF5736; --blue: #678FAC; --charcoal: #3A3528; --cream: #E9E2CB;
+  --mustard: #D99932; --red: #C65233; --blue: #6189A4; --charcoal: #383425; --cream: #E9E2CB;
   /* soft tints of them for big surfaces */
   --t-mustard: #EDCE99; --t-red: #E5B19A; --t-blue: #BBC7C9; --t-charcoal: #C5BFB0;
   /* roles (older names kept so the rest of the stylesheet follows) */
@@ -370,3 +370,31 @@ dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 /* the chosen one: charcoal ring */
 .levels .lvl[aria-checked="true"], .lengths .len[aria-checked="true"] { border-color: transparent; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--charcoal); }
 .lengths .len.locked { border: 1.5px dashed rgba(255,255,255,.8); }
+
+/* ---- pill sliders (volume and fine-tune) ---- */
+.vol-pct { font-family: var(--head); font-weight: 800; font-size: 1.15rem; color: var(--ink); }
+.levels { display: block; }
+input.pill { -webkit-appearance: none; appearance: none; width: 100%; height: 64px; margin: 0; border-radius: 999px; cursor: pointer;
+  --track: var(--blue); --knob: var(--charcoal); background: var(--track); border: 9px solid var(--track); box-sizing: border-box; }
+input.pill::-webkit-slider-runnable-track { height: 100%; background: transparent; border: none; }
+input.pill::-moz-range-track { height: 100%; background: transparent; border: none; }
+input.pill::-webkit-slider-thumb { -webkit-appearance: none; width: 46px; height: 46px; border-radius: 50%; background: var(--knob); border: none; }
+input.pill::-moz-range-thumb { width: 46px; height: 46px; border-radius: 50%; background: var(--knob); border: none; }
+input.pill:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+#voiceLevel input.pill { --track: var(--blue); --knob: var(--charcoal); }
+#bgLevel input.pill { --track: var(--mustard); --knob: var(--red); }
+#musicLevel input.pill { --track: var(--charcoal); --knob: var(--blue); }
+input.pill.sm { height: 34px; border-width: 5px; --track: var(--red); --knob: var(--mustard); }
+input.pill.sm::-webkit-slider-thumb { width: 24px; height: 24px; }
+input.pill.sm::-moz-range-thumb { width: 24px; height: 24px; }
+.mix-row input { accent-color: auto; }
+
+/* ---- round tiles, full colour, no labels ---- */
+.tile { aspect-ratio: 1; min-height: 0; border-radius: 50%; padding: 18% 14%; align-items: center; justify-content: center; text-align: center; }
+.tile-hit { border-radius: 50%; }
+.tile-name { padding-right: 0; font-size: 1.1rem; }
+.tile-tag { display: none; }
+.tile-box { left: 50%; top: 11%; transform: translateX(-50%); }
+.tile .sq-btn { right: auto; left: 50%; bottom: 9%; transform: translateX(-50%); width: 40px; height: 40px; }
+.tile.locked { opacity: 1; }
+.tile:has(.tile-hit:focus-visible) { outline-offset: 4px; }

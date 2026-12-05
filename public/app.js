@@ -250,28 +250,34 @@
 
   // ---------- volume choices ----------
   // Volume: four steps (25 / 50 / 75 / 100%), each with a little level meter.
+  // Volume: a flat pill slider with a round knob, snapping to 25 / 50 / 75 / 100%.
   function renderLevel(el, key) {
     const wrap = $(el);
-    wrap.innerHTML = '';
-    const def = key === 'voiceLevel' ? 1 : 0.5;
-    LEVELS.forEach((v, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'lvl';
-      b.setAttribute('role', 'radio');
-      b.setAttribute('aria-checked', String(state[key] === v));
-      b.innerHTML = `<span class="meter" aria-hidden="true">${[0, 1, 2, 3].map((k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>
-        <b>${v * 100}%</b>`;
-      b.addEventListener('click', () => {
-        state[key] = v;
+    wrap.removeAttribute('role');
+    let input = wrap.querySelector('input');
+    const pctEl = () => wrap.previousElementSibling && wrap.previousElementSibling.querySelector('.vol-pct');
+    if (!input) {
+      input = document.createElement('input');
+      input.type = 'range'; input.min = '0'; input.max = '3'; input.step = '1';
+      input.className = 'pill';
+      input.setAttribute('aria-label', wrap.getAttribute('aria-label') || 'Volume');
+      wrap.appendChild(input);
+      const row = wrap.previousElementSibling;
+      if (row && !row.querySelector('.vol-pct')) row.insertAdjacentHTML('beforeend', '<span class="vol-pct"></span>');
+      input.addEventListener('input', () => {
+        state[key] = LEVELS[Number(input.value)];
         // a group volume resets any fine-tuning of the sounds in that group
         Object.keys(state.vol).forEach((id) => { if (groupOf(id) === key) delete state.vol[id]; });
-        renderLevel(el, key);
+        if (pctEl()) pctEl().textContent = `${Math.round(state[key] * 100)}%`;
+        input.setAttribute('aria-valuetext', `${Math.round(state[key] * 100)}%`);
         levelChanged(key);
         renderMixer();
       });
-      wrap.appendChild(b);
-    });
+    }
+    const i = Math.max(0, LEVELS.indexOf(state[key]));
+    input.value = String(i);
+    input.setAttribute('aria-valuetext', `${LEVELS[i] * 100}%`);
+    if (pctEl()) pctEl().textContent = `${LEVELS[i] * 100}%`;
   }
 
   // ---------- fine-tune each sound (step 8, next to Preview) ----------
@@ -292,7 +298,7 @@
       const r = document.createElement('label');
       r.className = 'mix-row';
       const pct = Math.round(row.get() * 100);
-      r.innerHTML = `<span class="mix-name"></span><input type="range" min="5" max="100" step="5" value="${pct}"><output>${pct}%</output>`;
+      r.innerHTML = `<span class="mix-name"></span><input type="range" class="pill sm" min="5" max="100" step="5" value="${pct}"><output>${pct}%</output>`;
       r.querySelector('.mix-name').textContent = row.name;
       const input = r.querySelector('input'), out = r.querySelector('output');
       input.setAttribute('aria-label', `${row.name} volume`);
