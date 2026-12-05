@@ -350,3 +350,23 @@ dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 .tile.locked .tile-box { background: transparent; border: 1.5px solid currentColor; color: inherit; }
 .lock-ico { display: block; }
 .len .lock .lock-ico, .use .lock-ico { display: inline-block; vertical-align: -2px; }
+/* volume: burnt orange, full strength at 100%, fading to 50% strength at 25% */
+.levels .lvl { border-color: transparent; color: #fff; }
+.levels .lvl:nth-child(1) { background: color-mix(in srgb, var(--red) 50%, var(--bg)); }
+.levels .lvl:nth-child(2) { background: color-mix(in srgb, var(--red) 67%, var(--bg)); }
+.levels .lvl:nth-child(3) { background: color-mix(in srgb, var(--red) 83%, var(--bg)); }
+.levels .lvl:nth-child(4) { background: var(--red); }
+.levels .lvl b, .levels .lvl[aria-checked="true"] b { color: #fff; }
+.levels .meter i { background: rgba(255,255,255,.35); }
+.levels .meter i.on, .levels .lvl[aria-checked="true"] .meter i.on { background: #fff; }
+.levels .lvl[aria-checked="true"] .meter i:not(.on) { background: rgba(255,255,255,.35); }
+/* length: same steps in dusty blue, longest at full strength */
+.lengths .len { border-color: transparent; color: #fff; }
+.lengths .len:nth-child(1) { background: color-mix(in srgb, var(--blue) 50%, var(--bg)); }
+.lengths .len:nth-child(2) { background: color-mix(in srgb, var(--blue) 67%, var(--bg)); }
+.lengths .len:nth-child(3) { background: color-mix(in srgb, var(--blue) 83%, var(--bg)); }
+.lengths .len:nth-child(4) { background: var(--blue); }
+.lengths .len b, .lengths .len[aria-checked="true"] b, .lengths .len .lock, .lengths .len[aria-checked="true"] .lock { color: #fff; }
+/* the chosen one: charcoal ring */
+.levels .lvl[aria-checked="true"], .lengths .len[aria-checked="true"] { border-color: transparent; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--charcoal); }
+.lengths .len.locked { border: 1.5px dashed rgba(255,255,255,.8); }
