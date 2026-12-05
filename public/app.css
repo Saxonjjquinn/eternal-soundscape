@@ -340,5 +340,3 @@ dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .levels, .lengths { grid-template-columns: repeat(4, 1fr); justify-content: stretch; }
   .lvl, .len { aspect-ratio: auto; border-radius: 22px; min-height: 72px; }
 }
-/* desktop: sound and music tiles always 4 across */
-@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
