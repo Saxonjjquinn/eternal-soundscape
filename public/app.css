@@ -452,3 +452,4 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .mix-row { grid-template-columns: 5.6em minmax(0, 1fr); }
 .mix-name { font-size: 1.05rem; overflow: visible; text-overflow: clip; white-space: nowrap; }
 .tile-name { font-size: 1.3rem; }
+.ask-sax { margin: 4px 0 10px; font-size: 1rem; color: var(--ink); }
