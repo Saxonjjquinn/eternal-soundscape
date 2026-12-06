@@ -402,3 +402,29 @@ input.pill.sm::-moz-range-thumb { width: 24px; height: 24px; box-shadow: none; }
 input.pill { --knob: #fff; }
 input.pill::-webkit-slider-thumb { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23383425' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5h3.5L12 5.5v13l-4.5-4H4z'/%3E%3Cpath d='M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11'/%3E%3C/svg%3E") center / 58% no-repeat; }
 input.pill::-moz-range-thumb { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23383425' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5h3.5L12 5.5v13l-4.5-4H4z'/%3E%3Cpath d='M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11'/%3E%3C/svg%3E") center / 58% no-repeat; }
+
+/* Volume: four joined colour squares, side by side */
+.levels.segs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-radius: 18px; overflow: hidden; }
+.seg { position: relative; aspect-ratio: 1; border: none; margin: 0; padding: 0; cursor: pointer; color: #fff; font: inherit; }
+.seg:nth-child(1) { background: var(--mustard); color: var(--charcoal); }
+.seg:nth-child(2) { background: var(--red); }
+.seg:nth-child(3) { background: var(--blue); }
+.seg:nth-child(4) { background: var(--charcoal); color: #F3EDDD; }
+.seg b { position: absolute; right: 10px; bottom: 8px; font-family: var(--head); font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+.seg-tick { position: absolute; top: 10px; left: 10px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid currentColor; display: grid; place-items: center; font-size: .8rem; opacity: .55; }
+.seg[aria-checked="true"] .seg-tick { background: #fff; color: var(--charcoal); border-color: #fff; opacity: 1; }
+.seg[aria-checked="true"] { box-shadow: inset 0 0 0 4px #fff; }
+.seg:focus-visible { outline: 3px solid var(--ink); outline-offset: -7px; }
+@media (min-width: 700px) { .seg { aspect-ratio: auto; height: 110px; } }
+
+/* Sounds and music: a vertical stack of overlapping colour bands */
+.tiles { display: grid; grid-template-columns: 1fr; gap: 0; }
+.tile { aspect-ratio: auto; min-height: 0; border-radius: 26px; padding: 18px 18px 44px; margin-top: -26px; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 12px; border: none; box-shadow: none; }
+.tile:first-child { margin-top: 0; }
+.tile:last-child { padding-bottom: 18px; }
+.tile-hit { border-radius: 26px; }
+.tile-name { order: 2; flex: 1; font-size: 1.55rem; padding-right: 0; }
+.tile-box { position: static; transform: none; order: 1; flex: none; }
+.tile .sq-btn { position: relative; inset: auto; transform: none; order: 3; flex: none; width: 42px; height: 42px; }
+.tile.on { border: none; box-shadow: none; }
+.tile:has(.tile-hit:focus-visible) { outline-offset: -4px; }
