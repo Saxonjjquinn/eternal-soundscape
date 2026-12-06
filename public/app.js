@@ -996,6 +996,7 @@
     $('#resultPlay').innerHTML = PLAY;
     $('#downloadLink').href = d.downloadUrl;
     $('#openLink').href = d.listenUrl;
+    $('#playerLink').href = d.listenUrl;
     $('#shareUrl').value = d.listenUrl;
     // Share: the phone's share sheet (Messages, WhatsApp, Instagram, TikTok... whatever
     // they have). Sends the video file with the listen link when the phone allows it.
@@ -1287,7 +1288,7 @@
     store.set('le-survey-asked', '1');
     setTimeout(() => openSurvey(true), 1500);
   }
-  ['#downloadLink', '#copyBtn', '#openLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
+  ['#downloadLink', '#copyBtn', '#openLink', '#playerLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
 
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;

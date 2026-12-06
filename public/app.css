@@ -17,7 +17,7 @@
   --brand: var(--red); /* Little Echoes brand colour */
   --hl: var(--mustard); /* heading highlight blocks */
   --peach: #F3E2BF; /* selected states */
-  --head: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+  --head: "Archivo", "Arial Black", Arial, sans-serif; /* wide bold, stand-in for Druk Wide Bold */
   --error: #C4321C;
   --radius: 30px;
   --mono: "DM Mono", ui-monospace, monospace;
@@ -440,3 +440,15 @@ input.pill.mix::-moz-range-thumb { width: 38px; height: 38px; background: var(--
 .mix-audio input.pill.mix { --track: var(--mustard); --knob: var(--red); }
 .mix-sound input.pill.mix { --track: var(--blue); --knob: var(--charcoal); }
 .mix-music input.pill.mix { --track: var(--red); --knob: var(--mustard); }
+
+/* Headings in a wide bold face (free stand-in for Druk Wide Bold) */
+:root { --head-stretch: 125%; }
+h1, h2, h3, .brand, .tile-name, .mix-name, .seg b, .vol-pct, .len b, .lvl b, .title, .drop-title, .btn.big { font-stretch: 125%; }
+h1, h2, h3 { letter-spacing: -0.02em; }
+/* result page: the faded timeline bars looked like inactive sliders */
+.timeline, .timeline:not([hidden]) { display: none; }
+.brand { font-size: 1.05rem; letter-spacing: -0.02em; }
+.three .btn { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.mix-row { grid-template-columns: 5.6em minmax(0, 1fr); }
+.mix-name { font-size: 1.05rem; overflow: visible; text-overflow: clip; white-space: nowrap; }
+.tile-name { font-size: 1.3rem; }
