@@ -1,15 +1,15 @@
 /* Little Echoes: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
 :root {
   /* Bauhaus palette (Saxon's reference): cream, mustard, burnt red, dusty blue, charcoal */
-  --bg: #DBD7C0; /* greyer cream, from Saxon's slider guide */
+  --bg: #DED9BF; /* greyer cream, from Saxon's slider guide */
   --card: #ECE9DA;
-  --ink: #383425; /* charcoal: headings and text */
+  --ink: #37311F; /* charcoal: headings and text */
   --grey: #A39D8E;
   --muted: #6B6452;
   --line: #C9C4AE;
   --accent: #3A3528;
-  --hot: #CF5736;
-  --mustard: #D99932; --red: #C65233; --blue: #6189A4; --charcoal: #383425; --cream: #E9E2CB;
+  --hot: #E4522C;
+  --mustard: #ED9B20; --red: #E4522C; --blue: #4889A7; --charcoal: #37311F; --cream: #E9E2CB;
   /* soft tints of them for big surfaces */
   --t-mustard: #EDCE99; --t-red: #E5B19A; --t-blue: #BBC7C9; --t-charcoal: #C5BFB0;
   /* roles (older names kept so the rest of the stylesheet follows) */
@@ -396,7 +396,7 @@ input.pill.sm::-moz-range-thumb { width: 24px; height: 24px; box-shadow: none; }
 .tile:has(.tile-hit:focus-visible) { outline-offset: 4px; }
 
 /* Create button: deep blue-grey */
-#submitBtn, .flow-bar #submitBtn.btn.primary { background: #3E5263; border-color: #3E5263; color: #fff; }
+.flow-bar .btn.primary, #submitBtn, .flow-bar #submitBtn.btn.primary { background: var(--charcoal); border-color: var(--charcoal); color: #fff; } /* dark Next / Create */
 
 /* volume knob: white circle with a simple black line speaker icon */
 input.pill { --knob: #fff; }
