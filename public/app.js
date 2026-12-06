@@ -280,9 +280,9 @@
   function renderMixer() {
     const wrap = $('#mixer');
     const rows = [];
-    if (state.clips.length) rows.push({ id: 'voice', name: 'Your recordings', get: () => state.voiceLevel, set: (v) => { state.voiceLevel = v; renderLevel('#voiceLevel', 'voiceLevel'); } });
+    if (state.clips.length) rows.push({ id: 'voice', name: 'Audio', kind: 'audio', get: () => state.voiceLevel, set: (v) => { state.voiceLevel = v; renderLevel('#voiceLevel', 'voiceLevel'); } });
     [...state.ambience, ...state.moments, ...(state.music ? [state.music] : [])].forEach((id) => rows.push({
-      id, name: soundName(id), get: () => levelOf(id), set: (v) => { state.vol[id] = v; },
+      id, name: id === state.music ? 'Music' : 'Sound', kind: id === state.music ? 'music' : 'sound', title: soundName(id), get: () => levelOf(id), set: (v) => { state.vol[id] = v; },
     }));
     wrap.hidden = !rows.length;
     wrap.closest('.finetune').hidden = !rows.length;
@@ -291,11 +291,14 @@
       const r = document.createElement('label');
       r.className = 'mix-row';
       const pct = Math.round(row.get() * 100);
-      r.innerHTML = `<span class="mix-name"></span><input type="range" class="pill sm" min="5" max="100" step="5" value="${pct}"><output>${pct}%</output>`;
+      r.classList.add(`mix-${row.kind}`);
+      r.innerHTML = `<span class="mix-name"></span><input type="range" class="pill mix" min="5" max="100" step="5" value="${pct}">`;
       r.querySelector('.mix-name').textContent = row.name;
-      const input = r.querySelector('input'), out = r.querySelector('output');
-      input.setAttribute('aria-label', `${row.name} volume`);
-      input.addEventListener('input', () => { out.textContent = `${input.value}%`; row.set(Number(input.value) / 100); });
+      if (row.title) r.title = row.title;
+      const input = r.querySelector('input');
+      input.setAttribute('aria-label', `${row.title || 'Your recordings'} volume`);
+      input.setAttribute('aria-valuetext', `${pct}%`);
+      input.addEventListener('input', () => { input.setAttribute('aria-valuetext', `${input.value}%`); row.set(Number(input.value) / 100); });
       input.addEventListener('change', updatePreviewNote);
       wrap.appendChild(r);
     });
