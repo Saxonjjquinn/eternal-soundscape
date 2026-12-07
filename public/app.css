@@ -453,3 +453,14 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .mix-name { font-size: 1.05rem; overflow: visible; text-overflow: clip; white-space: nowrap; }
 .tile-name { font-size: 1.3rem; }
 .ask-sax { margin: 4px 0 10px; font-size: 1rem; color: var(--ink); }
+
+/* ---------- your Little Echoes ---------- */
+.mine { margin-top: 28px; text-align: left; }
+.mine .title { margin: 0 0 2px; }
+.mine-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.mine-list li { display: flex; align-items: center; gap: 6px; }
+.mine-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: var(--card, #fff); color: inherit; text-decoration: none; }
+.mine-pic { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #3E5263 center / cover no-repeat; color: #fff; display: grid; place-items: center; font-size: 1.1rem; }
+.mine-txt { min-width: 0; display: flex; flex-direction: column; }
+.mine-txt strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mine-rm { flex: none; width: 36px; height: 36px; border: 0; background: none; font-size: 1.4rem; color: inherit; opacity: .55; cursor: pointer; }

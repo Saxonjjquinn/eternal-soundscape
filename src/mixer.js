@@ -37,6 +37,18 @@ async function measureLufs(file) {
   return m ? Number(m[1]) : null;
 }
 
+// How loud the speech itself is: the 90th percentile of momentary loudness.
+// Unlike integrated loudness this isn't fooled by room noise between words
+// (phones' auto gain lifts that noise in in-app recordings, which made the
+// whole recording get turned down and sound faint in the soundscape).
+async function measureSpeech(file) {
+  const out = await run(['-i', file, '-af', 'ebur128=framelog=verbose', '-f', 'null', '-'], 'verbose');
+  const m = [...out.matchAll(/M:\s*(-?[\d.]+)/g)].map((x) => Number(x[1])).filter((v) => v > -70).sort((a, b) => a - b);
+  if (m.length < 5) return measureLufs(file);
+  return m[Math.floor(m.length * 0.9)];
+}
+const SPEECH_TARGET = -15.5; // speech peaks; an ordinary clip lands where loudnorm I=-19 put it before
+
 // Duration of a 16-bit stereo PCM wav written by us.
 const wavSeconds = (file) => (fs.statSync(file).size - 44) / (SR * 4);
 
@@ -50,10 +62,15 @@ async function prepareClip(input, output, from = 0, to = null) {
       trimSilence, 'areverse', trimSilence, 'areverse', // trim both ends
       'highpass=f=90', 'lowpass=f=11000',
       'afftdn=nf=-30', // light hiss reduction for phone recordings
-      'loudnorm=I=-19:TP=-2:LRA=9',
     ].join(','),
-    '-c:a', 'pcm_s16le', '-bitexact', '-map_metadata', '-1', output,
+    '-c:a', 'pcm_s16le', '-bitexact', '-map_metadata', '-1', `${output}.raw.wav`,
   ]);
+  // bring the speech (not the room noise) to a steady level, then catch peaks
+  const speech = await measureSpeech(`${output}.raw.wav`);
+  const gain = speech == null ? 0 : Math.max(-20, Math.min(30, SPEECH_TARGET - speech));
+  await run(['-i', `${output}.raw.wav`, '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=0.79:attack=3:release=60:level=disabled`,
+    '-c:a', 'pcm_s16le', '-bitexact', output]);
+  fs.rmSync(`${output}.raw.wav`, { force: true });
   const secs = wavSeconds(output);
   if (secs < 0.5) throw new Error('One of the clips seems to be silent or too short.');
   return secs;
@@ -401,9 +418,9 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   // recordings always land at the same loudness and the chosen sound volumes
   // stay where they were put (levelling the whole mix would push quiet
   // background sounds back up when the voices are short). Then a gentle limiter.
-  const voiceLufs = await measureLufs(voicesWav);
-  const gainDb = voiceLufs != null
-    ? Math.max(-20, Math.min(20, -19 - voiceLufs))
+  const voiceSpeech = await measureSpeech(voicesWav);
+  const gainDb = voiceSpeech != null
+    ? Math.max(-20, Math.min(20, -13.2 - voiceSpeech)) // about 3 dB louder than before: voices were quiet next to phone playback
     : Math.max(-20, Math.min(20, -20 - ((await measureLufs(premaster)) ?? -20)));
   const master = ['-i', premaster, '-af', `volume=${gainDb.toFixed(2)}dB,alimiter=limit=0.84:attack=5:release=80:level=disabled`, '-ar', String(SR), '-c:a', 'libmp3lame', '-b:a', '192k'];
   if (title) master.push('-metadata', `title=${title}`);

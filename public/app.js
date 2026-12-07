@@ -518,13 +518,16 @@
     if (recorder) { recorder.stop(); return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) { status.textContent = 'Recording isn\'t supported in this browser. Upload a file instead.'; return; }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
+      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
       const chunks = [];
       recorder = new MediaRecorder(stream);
       recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         clearInterval(recordTimer);
+        // iPhone keeps the page in "call" audio mode after the mic, which makes playback quiet
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
         const type = recorder.mimeType || 'audio/webm';
         const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
         const n = state.clips.filter((c) => c.name.startsWith('Recording')).length + 1;
@@ -896,6 +899,7 @@
       preview = null;
       $('#previewBox').hidden = true;
       $('#previewAudio').removeAttribute('src');
+      remember(data);
       showResult(data);
     } catch (err) {
       showError(err.message);
@@ -970,6 +974,55 @@
     const audio = $('#resultAudio');
     audio.ontimeupdate = () => heads.forEach((h) => (h.style.left = pct(audio.currentTime)));
   }
+
+  // ---------- your Little Echoes (kept on this device, no account needed) ----------
+  const MINE_KEY = 'le-mine';
+  const loadMine = () => { try { const v = JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const saveMine = (list) => { try { localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, 100))); } catch {} };
+  function remember(d) {
+    if (!d || !d.id || d.preview) return;
+    const list = loadMine().filter((m) => m.id !== d.id);
+    list.unshift({ id: d.id, title: d.title || 'Little Echo', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
+    saveMine(list);
+    renderMine();
+  }
+  function renderMine() {
+    const list = loadMine();
+    $('#mine').hidden = !list.length;
+    const ul = $('#mineList');
+    ul.innerHTML = '';
+    list.forEach((m) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'mine-item';
+      a.href = m.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const pic = document.createElement('span');
+      pic.className = 'mine-pic';
+      if (m.photo) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(m.id)}.jpg)`;
+      else pic.textContent = '♪';
+      const txt = document.createElement('span');
+      txt.className = 'mine-txt';
+      const t = document.createElement('strong');
+      t.textContent = m.title;
+      const sub = document.createElement('span');
+      sub.className = 'muted small';
+      const when = new Date(m.at);
+      sub.textContent = `${isNaN(when) ? '' : when.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}${m.seconds ? ` · ${Math.floor(m.seconds / 60)}:${String(Math.round(m.seconds % 60)).padStart(2, '0')}` : ''}`;
+      txt.append(t, sub);
+      a.append(pic, txt);
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'mine-rm';
+      rm.setAttribute('aria-label', `Remove ${m.title} from this list`);
+      rm.textContent = '×';
+      rm.addEventListener('click', () => { saveMine(loadMine().filter((x) => x.id !== m.id)); renderMine(); });
+      li.append(a, rm);
+      ul.appendChild(li);
+    });
+  }
+  renderMine();
 
   function showResult(d) {
     closeFlowUi();
