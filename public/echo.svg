@@ -1,17 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" role="img" aria-label="Echo, the Little Echoes character">
-  <!-- Echo: a soft blob that listens. Flat colours only. -->
-  <path d="M66 22c-2-8 2-15 9-17" fill="none" stroke="#37311F" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M80 21c1-8 7-13 14-13" fill="none" stroke="#37311F" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M74 18c30-2 54 16 56 46 2 32-20 58-54 60-34 2-60-18-62-48C12 44 40 20 74 18z" fill="#E4522C"/>
-  <ellipse cx="58" cy="62" rx="11" ry="13" fill="#FFFFFF"/>
-  <ellipse cx="94" cy="60" rx="11" ry="13" fill="#FFFFFF"/>
-  <circle cx="61" cy="65" r="6" fill="#37311F"/>
-  <circle cx="97" cy="63" r="6" fill="#37311F"/>
-  <path d="M65 84c4 10 25 10 29-1z" fill="#37311F" stroke="#37311F" stroke-width="4" stroke-linejoin="round"/>
-  <rect x="72.5" y="84" width="6" height="5" rx="1.5" fill="#FFFFFF"/>
-  <rect x="80" y="83.6" width="6" height="5" rx="1.5" fill="#FFFFFF"/>
-  <circle cx="44" cy="84" r="6" fill="#ED9B20"/>
-  <circle cx="114" cy="82" r="6" fill="#ED9B20"/>
-  <path d="M138 50c6 8 6 22 0 30" fill="none" stroke="#37311F" stroke-width="5" stroke-linecap="round"/>
-  <path d="M150 42c10 13 10 33 0 46" fill="none" stroke="#37311F" stroke-width="5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 160" role="img" aria-label="Two little Echoes: one with a bob cut, one with curly hair">
+  <!-- Our sketch of Saxon's two kid drawings, in the Echo style: flat palette fills, charcoal marker lines, a little wobble. -->
+  <defs>
+    <filter id="w" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="6"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.6"/>
+    </filter>
+  </defs>
+  <g filter="url(#w)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- curly-haired kid (back, right): mustard -->
+    <g stroke="#37311F">
+      <circle cx="152" cy="66" r="44" fill="#ED9B20" stroke="none"/>
+      <path d="M112 50c-8-4-10-14-2-18M118 30c-4-10 4-18 12-14M136 20c0-10 10-14 16-8M158 18c4-10 16-8 16 2M180 28c8-6 18 0 14 10M192 46c10-2 14 10 6 16M198 66c10 2 10 14 0 16" fill="none" stroke-width="5.5"/>
+      <circle cx="137" cy="60" r="10" fill="#fff" stroke-width="4"/>
+      <circle cx="167" cy="56" r="10" fill="#fff" stroke-width="4"/>
+      <circle cx="138" cy="61" r="3.6" fill="#37311F" stroke="none"/>
+      <circle cx="168" cy="57" r="3.6" fill="#37311F" stroke="none"/>
+      <path d="M135 80c8 14 30 14 38-4z" fill="#37311F" stroke-width="4"/>
+      <path d="M144 81h7v6h-7zM154 80h7v6h-7z" fill="#fff" stroke="none"/>
+      <circle cx="124" cy="78" r="5" fill="#E4522C" stroke="none"/>
+      <circle cx="182" cy="74" r="5" fill="#E4522C" stroke="none"/>
+    </g>
+    <!-- bob-cut kid (front, left): red -->
+    <g stroke="#37311F">
+      <circle cx="78" cy="100" r="46" fill="#E4522C" stroke="none"/>
+      <path d="M30 112c-6-46 14-74 48-76s56 26 50 76c-6 2-10-2-12-8 2-22-4-36-14-42-14 4-34 4-50 0-10 8-14 22-12 42-2 6-6 10-10 8z" fill="#37311F" stroke="none"/>
+      <circle cx="64" cy="94" r="10" fill="#fff" stroke-width="4"/>
+      <circle cx="94" cy="94" r="10" fill="#fff" stroke-width="4"/>
+      <circle cx="65" cy="95" r="3.6" fill="#37311F" stroke="none"/>
+      <circle cx="95" cy="95" r="3.6" fill="#37311F" stroke="none"/>
+      <path d="M60 114c8 18 30 18 38 0z" fill="#37311F" stroke-width="4"/>
+      <path d="M68 114h7v6h-7zM78 114h7v6h-7z" fill="#fff" stroke="none"/>
+      <circle cx="52" cy="114" r="5" fill="#ED9B20" stroke="none"/>
+      <circle cx="106" cy="114" r="5" fill="#ED9B20" stroke="none"/>
+    </g>
+    <!-- hearts -->
+    <path d="M22 44c-6-10-20-6-16 6 2 6 12 12 16 16 4-4 14-10 16-16 4-12-10-16-16-6z" fill="#E4522C"/>
+    <path d="M196 120c-4-8-16-5-13 5 2 5 9 9 13 12 4-3 11-7 13-12 3-10-9-13-13-5z" fill="#4889A7"/>
+  </g>
 </svg>
