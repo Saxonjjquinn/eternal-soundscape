@@ -1,8 +1,8 @@
 // Little Echoes flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
-  // soft tints of the Bauhaus palette: mustard, burnt red, dusty blue, charcoal
-  const M = '#EDCE99', R = '#E5B19A', B = '#BBC7C9', C = '#C5BFB0';
+  // bright brand palette: mustard, burnt red, dusty blue, charcoal
+  const M = '#ED9B20', R = '#E4522C', B = '#4889A7', C = '#37311F';
   const P = {
     lavender: B, stone: C, terracotta: R, butter: M,
     sage: C, rose: R, lilac: B, ochre: M, sky: B, mint: C,
