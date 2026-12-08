@@ -368,7 +368,7 @@ app.get('/s/:id', (req, res) => {
     .replaceAll('{{BODY_CLASS}}', [meta.photo && 'has-photo', meta.bgVideo && 'has-video'].filter(Boolean).join(' '))
     .replaceAll('{{BG_VIDEO}}', meta.bgVideo ? `<video class="bgvid" src="/bgvideo/${meta.id}.mp4" poster="/photo/${meta.id}.jpg" muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>` : '')
     .replaceAll('{{PHOTO_URL}}', meta.photo ? `/photo/${meta.id}.jpg` : '')
-    .replaceAll('{{OG_IMAGE}}', meta.photo ? `<meta property="og:image" content="${escapeHtml(`${baseUrl(req)}/photo/${meta.id}.jpg`)}">` : '')
+    .replaceAll('{{OG_IMAGE}}', `<meta property="og:image" content="${escapeHtml(meta.photo ? `${baseUrl(req)}/photo/${meta.id}.jpg` : `${baseUrl(req)}/og.png`)}"><meta name="twitter:card" content="summary_large_image">`)
     .replaceAll('{{DATA}}', escapeHtml(JSON.stringify({ ...meta, themeName: layerNames, colors: theme.colors, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` })));
   res.type('html').send(html);
 });
