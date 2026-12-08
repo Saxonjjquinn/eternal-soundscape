@@ -234,6 +234,18 @@
     </div>
   </dialog>
 
+  <dialog id="deleteDialog" class="delete-dialog">
+    <form method="dialog">
+      <div class="dlg-head"><h2>Delete this?</h2><button class="icon-btn" value="no" aria-label="Close">×</button></div>
+      <p class="muted">Are you sure you want to delete <strong id="deleteName"></strong>? It will be removed from this device's list.</p>
+      <div class="stack">
+        <button class="btn primary" value="yes" id="deleteYes">Yes, delete</button>
+        <button class="btn" type="button" id="deleteDownload">Download to my device</button>
+        <button class="btn quiet" value="no">No</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="plusDialog">
     <form method="dialog">
       <div class="dlg-head"><h2>Little Echoes <span class="grey">Plus</span></h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>

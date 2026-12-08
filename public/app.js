@@ -1017,12 +1017,46 @@
       rm.className = 'mine-rm';
       rm.setAttribute('aria-label', `Remove ${m.title} from this list`);
       rm.textContent = '×';
-      rm.addEventListener('click', () => { saveMine(loadMine().filter((x) => x.id !== m.id)); renderMine(); });
+      rm.addEventListener('click', () => askDelete(m));
       li.append(a, rm);
       ul.appendChild(li);
     });
   }
   renderMine();
+
+  // Deleting asks first, and offers to save the MP3 before it goes from the list.
+  const delDlg = $('#deleteDialog');
+  let delTarget = null;
+  function askDelete(m) {
+    delTarget = m;
+    $('#deleteName').textContent = m.title;
+    delDlg.returnValue = '';
+    delDlg.showModal();
+  }
+  delDlg.addEventListener('close', () => {
+    if (delDlg.returnValue === 'yes' && delTarget) { saveMine(loadMine().filter((x) => x.id !== delTarget.id)); renderMine(); }
+    delTarget = null;
+  });
+  $('#deleteDownload').addEventListener('click', async () => {
+    if (!delTarget) return;
+    const url = `/media/${encodeURIComponent(delTarget.id)}.mp3`;
+    const name = `${(delTarget.title || 'little-echo').replace(/[^\w -]+/g, '').trim() || 'little-echo'}.mp3`;
+    const btn = $('#deleteDownload');
+    btn.disabled = true;
+    try {
+      const blob = await (await fetch(url)).blob();
+      const file = new File([blob], name, { type: 'audio/mpeg' });
+      // phones: the share sheet (Save to Files...); computers: a normal download
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] }).catch(() => {});
+      } else {
+        const a = document.createElement('a');
+        a.href = `${url}?download=1`; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      }
+    } catch {
+      location.href = `${url}?download=1`;
+    } finally { btn.disabled = false; }
+  });
 
   function showResult(d) {
     closeFlowUi();
