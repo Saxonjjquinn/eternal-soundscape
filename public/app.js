@@ -187,11 +187,11 @@
   addEventListener('resize', () => { clearTimeout(colourTimer); colourTimer = setTimeout(() => { scatterColours($('#bgList'), 3); scatterColours($('#musicList'), 7); }, 150); });
   function renderBackground() {
     const max = tier().maxLayers;
-    $('#soundTitle').innerHTML = state.plus ? 'Add your <span>sounds</span>' : 'Add <span>one sound</span>';
+    $('#soundTitle').innerHTML = state.plus ? 'Add some <span>sounds</span>' : 'Add a <span>sound</span>';
     const hint = $('#bgHint');
     hint.innerHTML = state.plus
-      ? 'Tap sounds to add them, and ▶ to hear them. "Comes and goes" sounds drift in softly every few seconds. '
-      : 'Tap a sound to add it, and ▶ to hear it. ';
+      ? 'Optional. Tap sounds to add them, and ▶ to hear them. "Comes and goes" sounds drift in softly every few seconds. You can skip this step. '
+      : 'Optional. Tap a sound to add it, and ▶ to hear it, or skip this step. ';
     if (!state.plus) {
       const up = document.createElement('button');
       up.type = 'button'; up.className = 'upsell'; up.textContent = 'Unlock Plus to add multiple sounds';
@@ -210,6 +210,7 @@
         showError('');
         renderBackground();
         renderMixer();
+        if (flowStep === 2) $('#nextLabel').textContent = state.ambience.length ? NEXT_LABEL[2] : 'Skip to music';
       }));
     });
     // little moments sit in the same list; they come and go, and don't count towards the sound limit
@@ -224,14 +225,13 @@
     scatterColours(wrap, 3);
   }
   function renderMusic() {
-    $('#musicHint').textContent = 'Choose one piece, or none. Tap a different one to swap.';
+    $('#musicHint').textContent = 'Choose one piece of music. Tap a different one to swap.';
     const wrap = $('#musicList');
     wrap.innerHTML = '';
     config.themes.filter((t) => t.kind === 'music').sort(freeFirst).forEach((t) => {
       const on = state.music === t.id;
       wrap.appendChild(soundCard(t, on, () => {
-        if (on) state.music = null;
-        else state.music = t.id;
+        state.music = t.id; // music is required, so tapping the chosen piece keeps it
         showError('');
         renderMusic();
         renderMixer();
@@ -795,7 +795,7 @@
   function checkReady(forPreview) {
     if (!state.clips.length) return ['Add at least one recording first.', 1];
     if (state.clips.some((c) => c.status !== 'ready')) return ['Hang on, still reading a recording…', 0];
-    if (!layerCount()) return ['Add at least one background sound or piece of music.', 2];
+    if (!state.music) return ['Pick a piece of music to carry on.', 3];
     if (!forPreview && !$('#consent').checked) return ['Please tick the permission box.', 4];
     return '';
   }
@@ -1094,7 +1094,7 @@
     document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('on', i < n));
     $('#nextBtn').hidden = n === 4;
     $('#submitBtn').hidden = n !== 4;
-    $('#nextLabel').textContent = NEXT_LABEL[n] || 'Next';
+    $('#nextLabel').textContent = n === 2 && !state.ambience.length && !state.moments.length ? 'Skip to music' : NEXT_LABEL[n] || 'Next';
     $('#backBtn').hidden = n === 1;
     $('#progress').hidden = n === 1;
     $('#closeFlow').hidden = true;
@@ -1130,7 +1130,7 @@
       if (!state.clips.length) return showError('Add at least one recording to carry on.');
       if (state.clips.some((c) => c.status !== 'ready')) return showError('Hang on, still reading a recording…');
     }
-    if (flowStep === 3 && !layerCount()) return showError('Pick at least one sound or piece of music.');
+    if (flowStep === 3 && !state.music) return showError('Pick a piece of music to carry on.');
     stopAudition(); stopClipPreview();
     showStep(flowStep + 1);
   });
