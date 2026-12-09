@@ -32,6 +32,15 @@ Settings (environment variables):
 | `DATA_DIR` | `./data` | Where finished soundscapes are stored |
 | `MAX_JOBS` | `2` | How many mixes run at once |
 | `FFMPEG_PATH` | bundled binary | Use a system ffmpeg instead |
+| `RESEND_API_KEY` | none | Sends sign-in codes by email through Resend. Without it, sign-in takes the email without checking it (marked "not verified") |
+| `EMAIL_FROM` | `Little Echoes <onboarding@resend.dev>` | Sender for sign-in emails; must be on a domain verified in Resend |
+| `EMAIL_REPLY_TO` | none | Where replies to sign-in emails go (privacy requests) |
+| `GOOGLE_CLIENT_ID` | none | Shows "Continue with Google" in the sign-in box |
+| `FEEDBACK_KEY` | built-in passcode | Key for `/feedback/results` and `/admin/users` |
+
+## Accounts
+
+Anyone can make and preview a soundscape. Downloading or sharing asks for an email once (a 6-digit code plus a sign-in link, no passwords). Soundscapes made while signed out can't be downloaded or opened from their share link until the maker signs in; listeners never sign up. Data lives on the app's disk (`DATA_DIR`): `users.json` (email, marketing consent, dates, soundscapes), `sessions.json`, `stats.json` (share-link opens and plays). The list of sign-ups is at `/admin/users?key=...` with CSV export (all, or marketing list only). Privacy policy: `public/privacy.html`.
 
 ## How the mix works (`src/mixer.js`)
 

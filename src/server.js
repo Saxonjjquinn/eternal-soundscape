@@ -9,6 +9,7 @@ const { execFile } = require('child_process');
 const ffmpegPath = require('./ffmpeg-path');
 const survey = require('./survey');
 const { plusCodeOk } = require('./plus-code');
+const makeAccounts = require('./accounts');
 // the app's flat colour per sound (public/palette.js), for the share video
 const PALETTE = (() => {
   const sandbox = { window: {} };
@@ -23,6 +24,7 @@ const STORE = path.join(DATA, 'soundscapes');
 const UPLOADS = path.join(DATA, 'uploads');
 const WORK = path.join(DATA, 'work');
 [STORE, UPLOADS, WORK].forEach((d) => fs.mkdirSync(d, { recursive: true }));
+const acct = makeAccounts(DATA);
 
 const app = express();
 app.disable('x-powered-by');
@@ -190,6 +192,10 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
       id, title, theme: layers[0].theme.id, layers: layers.map((l) => ({ id: l.theme.id, volume: l.volume })), bedLevel, moments: momentSets.map((m) => m.id),
       minutes: auto ? 'auto' : minutes, seconds: timeline.total, clips: files.length, tier: tierName, preview: req.body.preview === '1', createdAt: new Date().toISOString(), mixMs: Date.now() - started, timeline,
     };
+    // made while signed out: it can be heard here, but downloading and the share
+    // link wait until the maker signs in (see claim below)
+    const maker = acct.currentUser(req);
+    if (maker) { meta.owner = maker.id; if (!meta.preview) acct.addSoundscape(maker, id); } else meta.needsOwner = true;
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
     dropPreview(req.body.replaces);
     res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${id}`, audioUrl: `/media/${id}.mp3`, downloadUrl: `/media/${id}.mp3?download=1` });
@@ -219,6 +225,8 @@ app.post('/api/soundscapes/:id/keep', express.json(), (req, res) => {
   meta.preview = false;
   const title = String((req.body && req.body.title) || '').trim().slice(0, 80);
   if (title) meta.title = title;
+  const maker = acct.currentUser(req);
+  if (maker && (!meta.owner || meta.owner === maker.id)) { meta.owner = maker.id; delete meta.needsOwner; acct.addSoundscape(maker, meta.id); }
   fs.writeFileSync(path.join(STORE, meta.id, 'meta.json'), JSON.stringify(meta, null, 2));
   res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${meta.id}`, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` });
 });
@@ -234,6 +242,7 @@ app.get('/media/:file', (req, res) => {
   const meta = readMeta(id);
   if (!meta) return res.status(404).send('Not found');
   const file = path.join(STORE, id, 'soundscape.mp3');
+  if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little Echoes to download this.');
   if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp3`);
   res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); // supports range requests for seeking
 });
@@ -282,6 +291,7 @@ app.get('/video/:file', async (req, res) => {
   const meta = readMeta(req.params.file.replace(/\.mp4$/, ''));
   if (!meta) return res.status(404).send('Not found');
   try {
+    if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little Echoes to download this.');
     const file = await makeVideo(meta);
     if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp4`);
     res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } });
@@ -364,6 +374,135 @@ blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--bar);white-
 <body><main><div class="top"><div><h1>Feedback results</h1><div class="sub">${n} response${n === 1 ? '' : 's'}${n ? ` · latest ${all[n - 1].at.slice(0, 10)}` : ''}</div></div><a href="/feedback/results.csv?key=${key}">Download CSV</a></div>${blocks}</main></body></html>`);
 });
 
+// ---------- accounts: sign in only to download or share ----------
+// Older soundscapes (before sign-in existed) and claimed ones can be shared.
+const shareable = (meta) => !meta.needsOwner || !!meta.owner;
+const me = (u) => (u ? { email: u.email, marketing: u.marketing, verified: u.verified, made: u.soundscapes.length } : null);
+const writeMeta = (meta) => fs.writeFileSync(path.join(STORE, meta.id, 'meta.json'), JSON.stringify(meta, null, 2));
+// give the signed-in person any unclaimed soundscapes this device made
+function claim(u, ids) {
+  for (const id of [].concat(ids || []).slice(0, 100)) {
+    const meta = readMeta(String(id));
+    if (!meta || meta.preview || (meta.owner && meta.owner !== u.id)) continue;
+    if (!meta.owner) { meta.owner = u.id; delete meta.needsOwner; writeMeta(meta); }
+    acct.addSoundscape(u, meta.id);
+  }
+}
+const json = express.json({ limit: '4kb' });
+app.get('/api/me', (req, res) => res.json({ user: me(acct.currentUser(req)), google: process.env.GOOGLE_CLIENT_ID || null }));
+
+app.post('/api/signin/start', json, async (req, res) => {
+  const b = req.body || {};
+  const email = acct.cleanEmail(b.email);
+  if (!acct.emailOk(email)) return res.status(400).json({ error: 'Please check your email address.' });
+  if (b.privacy !== true) return res.status(400).json({ error: 'Please agree to the privacy policy to continue.' });
+  const marketing = b.marketing === true;
+  if (!acct.emailReady()) {
+    // no email service set up yet: sign in straight away, marked as unverified
+    const u = acct.upsertUser(email, { marketing, via: 'email (unverified)' });
+    acct.startSession(res, u);
+    claim(u, b.claim);
+    return res.json({ user: me(u) });
+  }
+  if (acct.limited(`e:${email}`, 5, 3600e3) || acct.limited(`i:${req.ip}`, 20, 3600e3)) return res.status(429).json({ error: 'Too many codes asked for. Please wait a little and try again.' });
+  const { code, link } = acct.newChallenge(email, marketing);
+  try {
+    await acct.sendSignInEmail(email, code, `${baseUrl(req)}/signin?e=${encodeURIComponent(email)}&t=${link}`);
+    res.json({ sent: true });
+  } catch (e) {
+    logProblem({ where: 'signin-email', msg: e.message.slice(0, 300) });
+    res.status(502).json({ error: 'We couldn\'t send the email just now. Please try again in a minute.' });
+  }
+});
+app.post('/api/signin/code', json, (req, res) => {
+  const b = req.body || {};
+  const email = acct.cleanEmail(b.email);
+  const r = acct.checkCode(email, b.code);
+  if (r.error) return setTimeout(() => res.status(400).json({ error: r.error }), 300);
+  const u = acct.upsertUser(email, { marketing: r.marketing, via: 'email', verified: true });
+  acct.startSession(res, u);
+  claim(u, b.claim);
+  res.json({ user: me(u) });
+});
+// the link in the email: signs in whichever browser opens it, then back to the app
+app.get('/signin', (req, res) => {
+  const email = acct.cleanEmail(req.query.e);
+  const r = acct.checkLink(email, String(req.query.t || ''));
+  if (!r) return res.redirect('/?signin=expired');
+  const u = acct.upsertUser(email, { marketing: r.marketing, via: 'email', verified: true });
+  acct.startSession(res, u);
+  res.redirect('/?signin=ok');
+});
+app.post('/api/signin/google', json, async (req, res) => {
+  const b = req.body || {};
+  if (b.privacy !== true) return res.status(400).json({ error: 'Please agree to the privacy policy to continue.' });
+  const email = await acct.verifyGoogle(b.credential).catch(() => null);
+  if (!email) return res.status(400).json({ error: 'Google sign-in didn\'t work. Try your email instead.' });
+  const u = acct.upsertUser(email, { marketing: b.marketing === true, via: 'google', verified: true });
+  acct.startSession(res, u);
+  claim(u, b.claim);
+  res.json({ user: me(u) });
+});
+app.post('/api/claim', json, (req, res) => {
+  const u = acct.currentUser(req);
+  if (!u) return res.status(401).json({ error: 'Please sign in first.' });
+  claim(u, (req.body || {}).ids);
+  res.json({ ok: true });
+});
+app.post('/api/account', json, (req, res) => {
+  const u = acct.currentUser(req);
+  if (!u) return res.status(401).json({ error: 'Please sign in first.' });
+  const b = req.body || {};
+  if (typeof b.marketing === 'boolean') acct.setMarketing(u, b.marketing);
+  res.json({ user: me(u) });
+});
+app.post('/api/signout', (req, res) => { acct.endSession(req, res); res.json({ ok: true }); });
+// delete account: removes the email; their soundscapes and links are removed too
+app.post('/api/account/delete', (req, res) => {
+  const u = acct.currentUser(req);
+  if (!u) return res.status(401).json({ error: 'Please sign in first.' });
+  if (!u.verified) return res.status(400).json({ error: 'Please email us to delete your account.' });
+  for (const id of u.soundscapes) { const m = readMeta(id); if (m && m.owner === u.id) fs.rmSync(path.join(STORE, id), { recursive: true, force: true }); }
+  acct.deleteUser(u);
+  res.clearCookie('le_s', { path: '/' });
+  res.json({ ok: true });
+});
+// a listener pressed play on a share link
+app.post('/api/played/:id', (req, res) => { if (readMeta(req.params.id)) acct.bump(req.params.id, 'plays'); res.json({ ok: true }); });
+
+// ---------- Saxon's private list of sign-ups (same key as the feedback results) ----------
+function userRows() {
+  return acct.allUsers().map((u) => {
+    const made = u.soundscapes.filter((id) => readMeta(id));
+    const st = made.map((id) => acct.statsFor(id));
+    return { email: u.email, signedUp: u.createdAt, marketing: u.marketing ? 'yes' : 'no', marketingChanged: u.marketingAt || '', verified: u.verified ? 'yes' : 'no', via: u.via || '', lastSignIn: u.lastSignIn || '', soundscapes: made.length, linkOpens: st.reduce((a, s) => a + (s.opens || 0), 0), linkPlays: st.reduce((a, s) => a + (s.plays || 0), 0), ids: made };
+  });
+}
+app.get('/admin/users.csv', (req, res) => {
+  if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
+  const cols = ['email', 'signedUp', 'marketing', 'marketingChanged', 'verified', 'via', 'lastSignIn', 'soundscapes', 'linkOpens', 'linkPlays'];
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const onlyMk = 'marketing' in req.query;
+  const rows = userRows().filter((r) => !onlyMk || r.marketing === 'yes');
+  res.attachment(onlyMk ? 'little-echoes-marketing-list.csv' : 'little-echoes-users.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
+});
+app.get('/admin/users', (req, res) => {
+  if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
+  const rows = userRows();
+  const key = encodeURIComponent(req.query.key);
+  const sum = (f) => rows.reduce((a, r) => a + r[f], 0);
+  const d = (s) => (s ? s.slice(0, 10) : '');
+  const body = rows.map((r) => `<tr><td>${escapeHtml(r.email)}${r.verified === 'yes' ? '' : ' <span class="tag">not verified</span>'}</td><td>${d(r.signedUp)}</td><td>${r.marketing === 'yes' ? '✓' : ''}</td><td class="n">${r.soundscapes}</td><td class="n">${r.linkOpens}</td><td class="n">${r.linkPlays}</td><td>${d(r.lastSignIn)}</td></tr>`).join('');
+  res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sign-ups</title>
+<style>:root{--bg:#faf6f1;--card:#fff;--ink:#2a2433;--muted:#7a7085;--line:#ece4da}@media (prefers-color-scheme:dark){:root{--bg:#1b1724;--card:#262033;--ink:#f1ecf6;--muted:#a69db3;--line:#3a3348}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:24px 16px 60px}h1{margin:0 0 4px}a{color:inherit}.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}.sub,.tag{color:var(--muted);font-size:.85rem}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}.stats b{display:block;font-size:1.4rem}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}table{border-collapse:collapse;width:100%}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{font-size:.8rem;color:var(--muted);font-weight:600}.n{text-align:right;font-variant-numeric:tabular-nums}</style></head>
+<body><main><div class="top"><div><h1>Sign-ups</h1><div class="sub">People who signed in to download or share. Opens and plays count visits to their share links.</div></div><div><a href="/admin/users.csv?key=${key}">Download CSV</a> · <a href="/admin/users.csv?key=${key}&amp;marketing">Marketing list only</a></div></div>
+<div class="stats"><div><b>${rows.length}</b>sign-ups</div><div><b>${rows.filter((r) => r.marketing === 'yes').length}</b>happy to get news</div><div><b>${sum('soundscapes')}</b>soundscapes</div><div><b>${sum('linkOpens')}</b>link opens</div><div><b>${sum('linkPlays')}</b>link plays</div></div>
+<div class="wrap"><table><thead><tr><th>Email</th><th>Signed up</th><th>News OK</th><th class="n">Made</th><th class="n">Opens</th><th class="n">Plays</th><th>Last sign-in</th></tr></thead><tbody>${body || '<tr><td colspan="7" class="sub">No sign-ups yet.</td></tr>'}</tbody></table></div></main></body></html>`);
+});
+
 // ---------- player page (server-filled so link previews show the title) ----------
 const playerTemplate = fs.readFileSync(path.join(PUBLIC, 'player.html'), 'utf8');
 app.get('/bgvideo/:file', (req, res) => {
@@ -380,6 +519,8 @@ app.get('/photo/:file', (req, res) => {
 app.get('/s/:id', (req, res) => {
   const meta = readMeta(req.params.id);
   if (!meta) return res.status(404).sendFile(path.join(PUBLIC, '404.html'));
+  if (!shareable(meta)) return res.status(403).sendFile(path.join(PUBLIC, 'not-shared.html'));
+  if (!/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|discord|telegram/i.test(req.get('user-agent') || '')) acct.bump(meta.id, 'opens');
   const theme = THEMES.find((t) => t.id === meta.theme) || THEMES[0];
   const layerNames = (meta.layers || [{ id: meta.theme }]).map((l) => (THEMES.find((t) => t.id === l.id) || theme).name).join(' · ');
   const html = playerTemplate
