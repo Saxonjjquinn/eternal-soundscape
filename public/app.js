@@ -470,6 +470,10 @@
     try {
       if (c.file.size > 600 * 1024 * 1024) throw new Error('too big');
       const { pcm, rate } = await decodeToMono(c.file);
+      // Some phones decode certain videos to silence; then let the server read the original instead.
+      let peak = 0;
+      for (let i = 0; i < pcm.length; i += 7) { const v = Math.abs(pcm[i]); if (v > peak) peak = v; }
+      if (pcm.length < rate * 0.5 || peak < 0.0002) { report('decoded-silent', `peak ${peak.toFixed(6)} len ${(pcm.length / rate).toFixed(1)}`, c); throw new Error('silent decode'); }
       c.pcm = pcm; c.rate = rate;
       c.duration = pcm.length / rate;
       c.url = URL.createObjectURL(wavBlob(pcm, rate, 0, Math.min(c.duration, 600)));

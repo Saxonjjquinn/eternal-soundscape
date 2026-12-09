@@ -195,7 +195,7 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
     res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${id}`, audioUrl: `/media/${id}.mp3`, downloadUrl: `/media/${id}.mp3?download=1` });
   } catch (e) {
     console.error('mix failed:', e.message);
-    logProblem({ where: 'server-mix', msg: e.message.slice(0, 500), clips: files.map((f) => ({ type: f.mimetype, size: f.size, name: path.extname(f.originalname) })) });
+    logProblem({ where: 'server-mix', msg: e.message.slice(0, 500), detail: e.detail, clips: files.map((f) => ({ type: f.mimetype, size: f.size, name: path.extname(f.originalname) })) });
     const friendly = /Invalid data|could not find codec|does not contain any stream|moov atom/i.test(e.message)
       ? "We couldn't read one of those files. Try exporting it as .m4a, .mp3 or .wav."
       : e.message.split('\n')[0].slice(0, 200);
