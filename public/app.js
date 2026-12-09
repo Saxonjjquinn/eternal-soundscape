@@ -1343,7 +1343,16 @@
       const lg = document.createElement('legend');
       lg.textContent = q.text;
       fs.appendChild(lg);
-      if (q.type === 'text') {
+      if (q.type === 'name') {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.maxLength = 60;
+        inp.autocomplete = 'name';
+        inp.placeholder = 'So we know who it\'s from';
+        inp.value = answers.name = store.get('le-name') || '';
+        inp.addEventListener('input', () => { answers.name = inp.value; store.set('le-name', inp.value.trim()); });
+        fs.appendChild(inp);
+      } else if (q.type === 'text') {
         const ta = document.createElement('textarea');
         ta.maxLength = 1000;
         ta.placeholder = 'Anything you loved, or anything that got in the way';
@@ -1379,7 +1388,7 @@
   }
   $('#surveyForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const any = Object.values(answers).some((v) => (Array.isArray(v) ? v.length : v && String(v).trim()));
+    const any = Object.entries(answers).filter(([k]) => k !== 'name').map(([, v]) => v).some((v) => (Array.isArray(v) ? v.length : v && String(v).trim()));
     if (!any) { $('#surveyError').textContent = 'Tap at least one answer first.'; return; }
     $('#surveySend').disabled = true;
     try {

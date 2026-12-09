@@ -3,6 +3,7 @@
 // /feedback/results?key=... (key = FEEDBACK_KEY env var, or the passcode whose
 // sha256 is below).
 const QUESTIONS = [
+  { id: 'name', type: 'name', text: 'Your name' },
   { id: 'ease', type: 'one', text: 'How easy was it to make your soundscape?',
     options: ['Very easy', 'Easy', 'Okay', 'A bit fiddly', 'Hard'] },
   { id: 'needs', type: 'one', text: 'Did it do what you wanted?',
@@ -29,7 +30,7 @@ function clean(body) {
       const picked = q.options.filter((o) => v.includes(o));
       if (picked.length) out[q.id] = picked;
     }
-    if (q.type === 'text' && typeof v === 'string' && v.trim()) out[q.id] = v.trim().slice(0, 1000);
+    if ((q.type === 'text' || q.type === 'name') && typeof v === 'string' && v.trim()) out[q.id] = v.trim().slice(0, q.type === 'name' ? 60 : 1000);
   }
   return out;
 }
