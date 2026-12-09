@@ -195,6 +195,7 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
     res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${id}`, audioUrl: `/media/${id}.mp3`, downloadUrl: `/media/${id}.mp3?download=1` });
   } catch (e) {
     console.error('mix failed:', e.message);
+    logProblem({ where: 'server-mix', msg: e.message.slice(0, 500), clips: files.map((f) => ({ type: f.mimetype, size: f.size, name: path.extname(f.originalname) })) });
     const friendly = /Invalid data|could not find codec|does not contain any stream|moov atom/i.test(e.message)
       ? "We couldn't read one of those files. Try exporting it as .m4a, .mp3 or .wav."
       : e.message.split('\n')[0].slice(0, 200);
@@ -307,6 +308,27 @@ function feedbackKeyOk(key) {
 function readFeedback() {
   try { return fs.readFileSync(FEEDBACK, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
 }
+// ---------- problem log (so tester issues can be looked into without server logs) ----------
+const PROBLEMS = path.join(DATA, 'problems.jsonl');
+function logProblem(p) {
+  try {
+    if (fs.existsSync(PROBLEMS) && fs.statSync(PROBLEMS).size > 2 * 1024 * 1024) fs.renameSync(PROBLEMS, PROBLEMS + '.old');
+    fs.appendFileSync(PROBLEMS, JSON.stringify({ at: new Date().toISOString(), ...p }) + '\n');
+  } catch {}
+}
+app.post('/api/problem', express.json({ limit: '8kb' }), (req, res) => {
+  const b = req.body || {};
+  const str = (v, n) => String(v ?? '').slice(0, n);
+  logProblem({ where: str(b.where, 40), msg: str(b.msg, 500), ua: str(req.get('user-agent'), 200), clip: b.clip && typeof b.clip === 'object' ? { type: str(b.clip.type, 60), size: Number(b.clip.size) || 0, dur: Number(b.clip.dur) || 0, how: str(b.clip.how, 20) } : undefined });
+  res.json({ ok: true });
+});
+app.get('/feedback/problems', (req, res) => {
+  if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
+  let lines = [];
+  try { lines = fs.readFileSync(PROBLEMS, 'utf8').trim().split('\n').slice(-200).reverse(); } catch {}
+  res.type('text/plain').send(lines.length ? lines.join('\n') : 'No problems logged yet.');
+});
+
 app.get('/feedback/results.csv', (req, res) => {
   if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
   const cols = ['at', ...survey.QUESTIONS.map((q) => q.id)];

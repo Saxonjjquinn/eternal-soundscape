@@ -409,7 +409,8 @@
           const audio = new Audio(c.url);
           clipPreview = { audio, btn: pb };
           pb.textContent = '■ Stop';
-          audio.addEventListener('loadedmetadata', () => { audio.currentTime = c.from; audio.play().catch(() => {}); }, { once: true });
+          audio.addEventListener('loadedmetadata', () => { audio.currentTime = c.from; audio.play().catch((err) => report('clip-play', err && err.message, c)); }, { once: true });
+          audio.addEventListener('error', () => report('clip-load', audio.error && audio.error.code, c));
           audio.addEventListener('timeupdate', () => { if (audio.currentTime >= c.to) stopClipPreview(); });
           audio.addEventListener('ended', stopClipPreview);
         });
@@ -782,7 +783,26 @@
   });
 
   // ---------- submit ----------
-  function showError(msg) { $('#formError').textContent = msg || ''; }
+  // A tiny silent WAV, played inside a tap to unlock an <audio> element for later.
+  const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+  function primeAudio(a) {
+    try {
+      if (a.dataset.primed) return;
+      a.dataset.primed = '1';
+      if (!a.getAttribute('src')) { a.src = SILENCE; const p = a.play(); if (p) p.then(() => a.pause()).catch(() => {}); }
+    } catch {}
+  }
+  function showError(msg) { $('#formError').textContent = msg || ''; if (msg) report('error-shown', msg); }
+  // Tell the server about problems testers hit (no recordings or personal details, just what went wrong).
+  function report(where, msg, c) {
+    try {
+      const clip = c || state.clips[0];
+      const body = JSON.stringify({ where, msg: String(msg).slice(0, 400), clip: clip ? { type: clip.file && clip.file.type, size: clip.file && clip.file.size, dur: clip.duration, how: clip.pcm ? 'decoded' : 'original' } : undefined });
+      navigator.sendBeacon ? navigator.sendBeacon('/api/problem', new Blob([body], { type: 'application/json' })) : fetch('/api/problem', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    } catch {}
+  }
+  window.addEventListener('error', (e) => report('js-error', `${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}`));
+  window.addEventListener('unhandledrejection', (e) => report('js-rejection', (e.reason && (e.reason.message || e.reason)) || 'unknown'));
 
   // What the soundscape is made from (not the title), so we know if a preview is still current.
   function fingerprint() {
@@ -861,12 +881,19 @@
     if (problemShown(checkReady(true))) return;
     const fp = fingerprint();
     if (preview && preview.fp === fp) { $('#previewAudio').play().catch(() => {}); return; }
+    // Phones (iPhone especially) only let sound start straight after a tap. Making
+    // the preview takes a while, so start the player now on a moment of silence;
+    // then it's allowed to play the preview when it arrives.
+    primeAudio($('#previewAudio'));
     try {
       const data = await send('/api/soundscapes', { method: 'POST', body: buildForm(true) }, 'Making your preview…');
       preview = { id: data.id, fp, data };
       $('#previewBox').hidden = false;
       $('#previewAudio').src = data.audioUrl;
-      $('#previewAudio').play().catch(() => {});
+      $('#previewAudio').play().catch((err) => {
+        report('preview-play', err && err.message);
+        $('#previewNote').textContent = 'Your preview is ready. Tap play above to listen.';
+      });
       $('#previewNote').textContent = 'This is exactly how it will sound. Change anything and tap ▶ again to hear the new version.';
     } catch (err) {
       showError(err.message);
@@ -1106,7 +1133,7 @@
   }
   $('#resultPlay').addEventListener('click', () => {
     const a = $('#resultAudio');
-    if (a.paused) { stopAudition(); a.play().catch(() => {}); } else a.pause();
+    if (a.paused) { stopAudition(); a.play().catch((err) => report('result-play', err && err.message)); } else a.pause();
   });
   $('#resultAudio').addEventListener('play', () => { $('#resultPlay').innerHTML = PAUSE; $('#resultPlay').setAttribute('aria-label', 'Pause'); });
   $('#resultAudio').addEventListener('pause', () => { $('#resultPlay').innerHTML = PLAY; $('#resultPlay').setAttribute('aria-label', 'Play'); });
