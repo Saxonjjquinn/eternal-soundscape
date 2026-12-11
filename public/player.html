@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
   <title>{{TITLE}} · Little Echoes</title>
   <meta name="description" content="A {{THEME_NAME}} soundscape made with Little Echoes. Press play and let it fill the room.">
   <meta property="og:title" content="{{TITLE}}">
@@ -282,6 +283,9 @@
         play.addEventListener('click', () => { if (!document.body.classList.contains('playing')) bgv.play().catch(() => {}); else bgv.pause(); });
       }
       play.addEventListener('click', toggle);
+      // count one play per visit (for the maker's simple stats)
+      let counted = false;
+      play.addEventListener('click', () => { if (counted) return; counted = true; try { navigator.sendBeacon(`/api/played/${encodeURIComponent(d.id)}`); } catch {} });
       loopBtn.addEventListener('click', () => {
         loopOn = !loopOn;
         loopBtn.setAttribute('aria-pressed', String(loopOn));

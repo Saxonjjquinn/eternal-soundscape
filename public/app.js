@@ -1089,7 +1089,9 @@
     } finally { btn.disabled = false; }
   });
 
+  let currentResult = null;
   function showResult(d) {
+    currentResult = d;
     closeFlowUi();
     $('#home').hidden = true;
     $('#result').hidden = false;
@@ -1313,6 +1315,178 @@
     renderClips();
     openFlow(1);
   });
+
+  // ---------- sign in (only to download or share; making and listening stay free) ----------
+  let user = null;
+  let googleId = null;
+  let afterSignIn = null; // the button they tapped, tapped again once they're in
+  const siDlg = $('#signinDialog');
+  const acDlg = $('#accountDialog');
+  const post = async (url, body) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+    return j;
+  };
+  const claimIds = () => [...new Set([currentResult && currentResult.id, ...loadMine().map((m) => m.id)].filter(Boolean))];
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+  function setUser(u) {
+    user = u || null;
+    document.querySelectorAll('.acct-line').forEach((el) => {
+      el.hidden = !user && el.hasAttribute('data-signed-in-only');
+      el.innerHTML = '';
+      if (user) el.append(`Signed in as ${user.email} · `);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'link-btn'; b.textContent = user ? 'Account' : 'Sign in';
+      b.addEventListener('click', openAccount);
+      el.append(b);
+      if (!user) el.append(' to download and share');
+    });
+  }
+  function siStep(name) {
+    ['siEmailStep', 'siCodeStep', 'siDoneStep'].forEach((id) => ($('#' + id).hidden = id !== name));
+  }
+  let pollTimer = null;
+  function stopPoll() { clearInterval(pollTimer); pollTimer = null; }
+  function signedIn(u) {
+    stopPoll();
+    setUser(u);
+    $('#siDoneEmail').textContent = u.email;
+    $('#signinTitle').textContent = "You're in";
+    $('#siContinue').textContent = afterSignIn ? 'Continue' : 'Done';
+    siStep('siDoneStep');
+  }
+  function openSignIn(target) {
+    afterSignIn = target || null;
+    $('#signinTitle').textContent = target ? 'Save and share' : 'Sign in';
+    $('#signinIntro').textContent = target
+      ? "Making and listening is free. To download or share, pop in your email. No password: we'll send you a code."
+      : "Pop in your email and we'll send you a code. No password needed.";
+    ['#siError', '#siCodeError'].forEach((s) => ($(s).textContent = ''));
+    siStep('siEmailStep');
+    if (!siDlg.open) siDlg.showModal();
+    renderGoogle();
+  }
+  async function startSignIn() {
+    const email = $('#siEmail').value.trim();
+    $('#siError').textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { $('#siError').textContent = 'Please check your email address.'; return; }
+    const btn = $('#siSend');
+    btn.disabled = true;
+    try {
+      const j = await post('/api/signin/start', { email, marketing: $('#siMarketing').checked, privacy: true, claim: claimIds() });
+      if (j.user) return signedIn(j.user); // email service not set up yet: straight in
+      $('#siSentTo').textContent = email;
+      $('#siCode').value = '';
+      siStep('siCodeStep');
+      setTimeout(() => $('#siCode').focus(), 50);
+      // if they tap the link in the email on this device, notice it here too
+      stopPoll();
+      pollTimer = setInterval(async () => {
+        if (!siDlg.open) return stopPoll();
+        try { const m = await (await fetch('/api/me')).json(); if (m.user) { await post('/api/claim', { ids: claimIds() }).catch(() => {}); signedIn(m.user); } } catch {}
+      }, 3000);
+    } catch (e) { $('#siError').textContent = e.message; } finally { btn.disabled = false; }
+  }
+  async function verifyCode() {
+    $('#siCodeError').textContent = '';
+    const btn = $('#siVerify');
+    btn.disabled = true;
+    try {
+      const j = await post('/api/signin/code', { email: $('#siEmail').value.trim(), code: $('#siCode').value, claim: claimIds() });
+      signedIn(j.user);
+    } catch (e) { $('#siCodeError').textContent = e.message; } finally { btn.disabled = false; }
+  }
+  $('#signinForm').addEventListener('submit', (e) => { e.preventDefault(); if (!$('#siEmailStep').hidden) startSignIn(); else if (!$('#siCodeStep').hidden) verifyCode(); });
+  $('#siCode').addEventListener('input', () => { if ($('#siCode').value.replace(/\D/g, '').length === 6) verifyCode(); });
+  $('#siResend').addEventListener('click', () => { siStep('siEmailStep'); startSignIn(); });
+  $('#siBack').addEventListener('click', () => { stopPoll(); siStep('siEmailStep'); $('#siEmail').focus(); });
+  siDlg.querySelector('[data-close]').addEventListener('click', () => siDlg.close());
+  siDlg.addEventListener('close', () => { stopPoll(); });
+  // "Continue" is a fresh tap, so phones still allow the share sheet / download
+  $('#siContinue').addEventListener('click', () => {
+    const t = afterSignIn;
+    afterSignIn = null;
+    siDlg.close();
+    if (t && document.contains(t)) t.click();
+  });
+
+  // Google button, only when the server has a Google client set up
+  let googleLoading = null;
+  function renderGoogle() {
+    if (!googleId) return;
+    $('#googleBox').hidden = false;
+    googleLoading = googleLoading || new Promise((resolve) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = resolve; sc.onerror = () => { $('#googleBox').hidden = true; };
+      document.head.appendChild(sc);
+    });
+    googleLoading.then(() => {
+      if (!window.google || !google.accounts) return;
+      google.accounts.id.initialize({
+        client_id: googleId,
+        callback: async (r) => {
+          $('#siError').textContent = '';
+          try { const j = await post('/api/signin/google', { credential: r.credential, marketing: $('#siMarketing').checked, privacy: true, claim: claimIds() }); signedIn(j.user); } catch (e) { $('#siError').textContent = e.message; }
+        },
+      });
+      const box = $('#googleBtn');
+      box.innerHTML = '';
+      google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(340, box.clientWidth || 300) });
+    });
+  }
+
+  // Anything that downloads or shares asks for an email first.
+  const GATED = ['#shareBtn', '#downloadLink', '#copyBtn', '#openLink', '#playerLink', '#saveVideo', '#videoLink', '#igBtn', '#ttBtn', '#deleteDownload', '.mine-item'];
+  document.addEventListener('click', (e) => {
+    if (user) return;
+    const el = e.target.closest && e.target.closest(GATED.join(','));
+    if (!el) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (el.id === 'deleteDownload') delDlg.close('no');
+    openSignIn(el);
+  }, true);
+
+  // account
+  function openAccount() {
+    if (!user) return openSignIn(null);
+    $('#acEmail').textContent = user.email;
+    $('#acMarketing').checked = !!user.marketing;
+    $('#acDelete').hidden = !user.verified;
+    $('#acDeleteNote').hidden = true;
+    $('#acError').textContent = '';
+    acDlg.showModal();
+  }
+  $('#acMarketing').addEventListener('change', async () => {
+    try { setUser((await post('/api/account', { marketing: $('#acMarketing').checked })).user); } catch (e) { $('#acError').textContent = e.message; }
+  });
+  $('#acSignOut').addEventListener('click', async () => { await post('/api/signout').catch(() => {}); setUser(null); acDlg.close(); toast('Signed out'); });
+  $('#acDelete').addEventListener('click', async () => {
+    if ($('#acDeleteNote').hidden) { $('#acDeleteNote').hidden = false; $('#acDelete').textContent = 'Yes, delete everything'; return; }
+    try {
+      await post('/api/account/delete');
+      saveMine([]); renderMine(); setUser(null); acDlg.close(); toast('Your account has been deleted');
+    } catch (e) { $('#acError').textContent = e.message; }
+  });
+  acDlg.addEventListener('close', () => { $('#acDelete').textContent = 'Delete my account'; });
+
+  fetch('/api/me').then((r) => r.json()).then((m) => {
+    googleId = m.google || null;
+    setUser(m.user);
+    if (m.user) post('/api/claim', { ids: claimIds() }).catch(() => {});
+  }).catch(() => {});
+  // back from the link in the email
+  const sp = new URLSearchParams(location.search);
+  if (sp.has('signin')) {
+    toast(sp.get('signin') === 'ok' ? "You're signed in. You can download and share now." : 'That sign-in link has expired. Please ask for a new code.');
+    history.replaceState(null, '', location.pathname);
+  }
 
   // ---------- boot ----------
   // ---------- feedback survey ----------
