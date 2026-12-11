@@ -589,7 +589,7 @@
     state.plus = on;
     const pill = $('#plusPill');
     pill.classList.toggle('on', on);
-    pill.innerHTML = on ? 'Plus<span class="pp-long"> (tester) · <u>switch to free</u></span>' : '<span class="pp-long">Free plan · </span><u>Unlock Plus</u>';
+    pill.innerHTML = on ? 'Plus<span class="pp-long"> (tester) · <u>switch to free</u></span>' : '<span class="pp-long">Free plan · </span><u><span class="pp-mid">Unlock </span>Plus</u>';
     // keep choices valid for the tier
     if (!on) {
       state.ambience = state.ambience.filter((id) => themeById(id).free);
@@ -1337,6 +1337,8 @@
   }
   function setUser(u) {
     user = u || null;
+    $('#loginTop').textContent = user ? 'Account' : 'Log in';
+    $('#loginTop').setAttribute('aria-label', user ? `Account (${user.email})` : 'Log in');
     document.querySelectorAll('.acct-line').forEach((el) => {
       el.hidden = !user && el.hasAttribute('data-signed-in-only');
       el.innerHTML = '';
@@ -1363,7 +1365,7 @@
   }
   function openSignIn(target) {
     afterSignIn = target || null;
-    $('#signinTitle').textContent = target ? 'Save and share' : 'Sign in';
+    $('#signinTitle').textContent = target ? 'Save and share' : 'Log in';
     $('#signinIntro').textContent = target
       ? "Making and listening is free. To download or share, pop in your email. No password: we'll send you a code."
       : "Pop in your email and we'll send you a code. No password needed.";
@@ -1463,6 +1465,7 @@
     $('#acError').textContent = '';
     acDlg.showModal();
   }
+  $('#loginTop').addEventListener('click', openAccount);
   $('#acMarketing').addEventListener('change', async () => {
     try { setUser((await post('/api/account', { marketing: $('#acMarketing').checked })).user); } catch (e) { $('#acError').textContent = e.message; }
   });

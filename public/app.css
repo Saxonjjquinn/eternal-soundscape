@@ -482,3 +482,14 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .95rem; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 .acct-line { margin-top: 18px; overflow-wrap: anywhere; }
 dialog a { color: inherit; }
+/* header with Log in: tighter on phones so it all fits on one line */
+@media (max-width: 480px) {
+  .pp-mid { display: none; }
+  .top { padding-left: 14px; padding-right: 14px; gap: 6px; }
+  .top-right { gap: 4px; }
+  .top .chip-btn { padding: 5px 8px; letter-spacing: .03em; }
+  .brand img { width: 38px; height: 28px; }
+  .brand { gap: 5px; }
+}
+@media (max-width: 370px) { .brand-word { display: none; } }
+.brand .brand-word { color: inherit; }
