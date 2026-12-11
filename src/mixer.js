@@ -49,6 +49,13 @@ async function measureSpeech(file) {
 }
 const SPEECH_TARGET = -15.5; // speech peaks; an ordinary clip lands where loudnorm I=-19 put it before
 
+// Loudest sample in dBFS (null if it can't be read).
+async function peakDb(file) {
+  const out = await run(['-i', file, '-af', 'volumedetect', '-f', 'null', '-'], 'info');
+  const m = out.match(/max_volume:\s*(-?[\d.]+|-inf) dB/);
+  return !m ? null : m[1] === '-inf' ? -Infinity : Number(m[1]);
+}
+
 // Duration of a 16-bit stereo PCM wav written by us.
 const wavSeconds = (file) => (fs.statSync(file).size - 44) / (SR * 4);
 
@@ -56,15 +63,29 @@ async function prepareClip(input, output, from = 0, to = null) {
   const trimSilence = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2';
   const start = Math.max(0, Number(from) || 0);
   const end = to != null && Number(to) > start ? Math.min(Number(to), start + MAX_CLIP_SECONDS) : start + MAX_CLIP_SECONDS;
-  await run([
+  const cut = (trim) => run([
     '-ss', start.toFixed(2), '-t', (end - start).toFixed(2), '-i', input, '-vn', '-ac', '2', '-ar', String(SR),
     '-af', [
-      trimSilence, 'areverse', trimSilence, 'areverse', // trim both ends
+      ...(trim ? [trimSilence, 'areverse', trimSilence, 'areverse'] : []), // trim both ends
       'highpass=f=90', 'lowpass=f=11000',
       'afftdn=nf=-30', // light hiss reduction for phone recordings
     ].join(','),
     '-c:a', 'pcm_s16le', '-bitexact', '-map_metadata', '-1', `${output}.raw.wav`,
   ]);
+  await cut(true);
+  if (wavSeconds(`${output}.raw.wav`) < 0.5) {
+    // Everything fell under the trim threshold: a quiet, far-away recording.
+    // Keep it untrimmed (levelling below brings it up) unless it is truly empty.
+    await cut(false);
+    const peak = await peakDb(`${output}.raw.wav`);
+    const len = wavSeconds(`${output}.raw.wav`);
+    if (len < 0.5 || peak == null || peak < -75) {
+      fs.rmSync(`${output}.raw.wav`, { force: true });
+      const e = new Error('One of the clips seems to be silent or too short.');
+      e.detail = { len: +len.toFixed(2), peak, from: start, to: end };
+      throw e;
+    }
+  }
   // bring the speech (not the room noise) to a steady level, then catch peaks
   const speech = await measureSpeech(`${output}.raw.wav`);
   const gain = speech == null ? 0 : Math.max(-20, Math.min(30, SPEECH_TARGET - speech));
@@ -435,4 +456,4 @@ async function mix({ layers, clips, moments, seconds, output, workDir, seed = 1,
   };
 }
 
-module.exports = { mix, schedule };
+module.exports = { mix, schedule, prepareClip };

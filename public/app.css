@@ -287,6 +287,7 @@ dialog .two { margin-top: 16px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 14px; font-size: .92rem; font-weight: 600; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--peach); color: var(--ink); border-color: var(--brand); }
+.sq input[type=text] { width: 100%; border: 1.5px solid var(--line); border-radius: 16px; padding: 10px; font: inherit; background: var(--card); color: var(--ink); }
 .sq textarea { width: 100%; min-height: 70px; border: 1.5px solid var(--line); border-radius: 16px; padding: 10px; font: inherit; background: var(--card); color: var(--ink); resize: vertical; }
 
 @media (max-width: 370px) {
