@@ -217,7 +217,7 @@ app.post('/api/soundscapes/:id/keep', express.json(), (req, res) => {
   if (title && title !== meta.title) {
     meta.title = title;
     meta.cover = false; // the name is on the cover art and the video
-    fs.rmSync(path.join(STORE, meta.id, 'reel.mp4'), { force: true });
+    fs.rmSync(path.join(STORE, meta.id, `reel-${COVER_V}.mp4`), { force: true });
   }
   fs.writeFileSync(path.join(STORE, meta.id, 'meta.json'), JSON.stringify(meta, null, 2));
   ensureCover(meta).catch((e) => console.error('cover failed', meta.id, e.message));
@@ -232,9 +232,10 @@ app.get('/api/soundscapes/:id', (req, res) => {
 
 // Cover art inside the MP3 (what music apps, Files and chats show): their photo,
 // squared, or the Little Echoes cover. Older soundscapes get it on first request.
+const COVER_V = 2; // bump when the cover design changes: MP3 art and share videos are remade
 const coverJobs = new Map();
 function ensureCover(meta) {
-  if (meta.cover) return Promise.resolve();
+  if (meta.cover === COVER_V) return Promise.resolve();
   if (coverJobs.has(meta.id)) return coverJobs.get(meta.id);
   const dir = path.join(STORE, meta.id);
   const job = (async () => {
@@ -248,7 +249,7 @@ function ensureCover(meta) {
     fs.renameSync(tmp, mp3);
     fs.rmSync(sq, { force: true });
     const fresh = readMeta(meta.id) || meta;
-    fresh.cover = true; meta.cover = true;
+    fresh.cover = COVER_V; meta.cover = COVER_V;
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(fresh, null, 2));
   })().finally(() => coverJobs.delete(meta.id));
   coverJobs.set(meta.id, job);
@@ -273,9 +274,9 @@ const ff = (args) => new Promise((resolve, reject) => execFile(ffmpegPath, ['-y'
 const videoJobs = new Map();
 function makeVideo(meta) {
   const dir = path.join(STORE, meta.id);
-  const out = path.join(dir, 'reel.mp4'); // was video.mp4 (no-photo ones were a flat colour)
+  const out = path.join(dir, `reel-${COVER_V}.mp4`);
   if (fs.existsSync(out)) return Promise.resolve(out);
-  fs.rmSync(path.join(dir, 'video.mp4'), { force: true });
+  for (const f of fs.readdirSync(dir)) if (/^(video|reel)(-\d+)?\.mp4$/.test(f)) fs.rmSync(path.join(dir, f), { force: true }); // older designs
   if (videoJobs.has(meta.id)) return videoJobs.get(meta.id);
   const job = queue(async () => {
     const seg = path.join(dir, 'video-seg.mp4'), tmp = path.join(dir, 'video-tmp.mp4'), still = path.join(dir, 'video-still.png');
