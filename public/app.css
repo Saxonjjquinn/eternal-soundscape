@@ -46,6 +46,8 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 8px; }
 .brand img { width: 46px; height: 34px; object-fit: contain; }
 .brand span { color: var(--brand); }
+.brand .word { display: flex; flex-direction: column; font-weight: inherit; line-height: .9; } /* logo stacked: Little over Echoes */
+.brand .word span { display: block; }
 .top-right { display: flex; align-items: center; gap: 6px; }
 .chip-btn { border: 1.5px solid #D9C6BA; background: none; border-radius: 999px; padding: 6px 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .05em; font-size: .7rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .chip-btn.quiet { border-color: var(--line); color: var(--muted); }
