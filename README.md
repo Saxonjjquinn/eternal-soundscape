@@ -47,7 +47,11 @@ A 3 minute mix takes about 5 seconds on a small server.
 
 ## Ambient sounds
 
-All sounds in `public/beds/` and the moments in `public/moments/` are **synthesised from scratch** by `scripts/make-beds.js` (noise, filters, sine pads, generated bird chirps and crackles), so there are no licensing questions. Each is a seamless 60 second loop. The music (Classical Piano, Lo-fi Jazz House, Lo-fi Electronic, Late-Night Jazz, Slow Blues) and the newer background sounds (Distant Birds, Fan, Little Footsteps) are composed in code by `scripts/make-music.js`: FM electric piano, additive piano, Karplus-Strong guitar, synth bass and brushes, with reverb and a little vinyl warmth. Each is an exact loop with a whole number of bars. Only one piece of music can be chosen at a time so keys never clash. To regenerate after editing a recipe: `npm run beds`. To add a theme, add it to `src/themes.js` and a matching recipe in `scripts/make-beds.js`. You could also swap in recorded beds (for example CC0 field recordings) by dropping a 60 second loopable MP3 at `public/beds/<theme-id>.mp3`.
+The **background sounds** and most moments are synthesised from scratch by `scripts/make-beds.js`, `scripts/make-music.js` and `scripts/make-moments.js`, so there are no licensing questions.
+
+The **music** is our own (the notes are written in `scripts/make-recorded-music.js`) but played on recordings of real instruments: grand and felt piano, nylon guitar, ukulele, violin, strings, Rhodes, upright bass and a few others. All of them may be used in commercial music; sources and licences are in `assets/MUSIC-CREDITS.md`. The first run downloads the recordings (about 1 GB) into `.instruments/`, which is not committed. Each piece is an exact loop, and only one can be chosen at a time so keys never clash.
+
+To rebuild everything: `npm run beds`. To rebuild one piece of music: `node scripts/make-recorded-music.js violin-piano`. To add a theme, add it to `src/themes.js` and a matching recipe in one of those scripts, or drop a loopable MP3 at `public/beds/<theme-id>.mp3`.
 
 ## Real examples
 
