@@ -919,6 +919,7 @@
     e.preventDefault();
     showError('');
     if (problemShown(checkReady(false))) return;
+    if (saveTo && saveTo.fresh && !chosenName()) { $('#saveToNew').focus(); return showError('Give the new folder a name, like "Grandparents", or tap Create new again to skip it.'); }
     try {
       let data;
       if (preview && preview.fp === fingerprint()) {
@@ -1006,6 +1007,7 @@
     audio.ontimeupdate = () => heads.forEach((h) => (h.style.left = pct(audio.currentTime)));
   }
 
+  let foldersOn = false; // the server can offer folders (they need sign-in by email)
   // ---------- your Little Echoes (kept on this device, no account needed) ----------
   const MINE_KEY = 'le-mine';
   const loadMine = () => { try { const v = JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
@@ -1049,11 +1051,18 @@
       rm.setAttribute('aria-label', `Remove ${m.title} from this list`);
       rm.textContent = '×';
       rm.addEventListener('click', () => askDelete(m));
-      li.append(a, rm);
+      const put = document.createElement('button');
+      put.type = 'button';
+      put.className = 'mine-put folder-gate';
+      put.hidden = !foldersOn;
+      put.setAttribute('aria-label', `Add ${m.title} to a folder`);
+      put.textContent = '＋ Folder';
+      put.addEventListener('click', () => openPicker(m));
+      li.append(a, put, rm);
       ul.appendChild(li);
     });
+    showFolders();
   }
-  renderMine();
 
   // Deleting asks first, and offers to save the MP3 before it goes from the list.
   const delDlg = $('#deleteDialog');
@@ -1092,6 +1101,7 @@
   let currentResult = null;
   function showResult(d) {
     currentResult = d;
+    loadFolders();
     closeFlowUi();
     $('#home').hidden = true;
     $('#result').hidden = false;
@@ -1349,6 +1359,7 @@
       el.append(b);
       if (!user) el.append(' to download and share');
     });
+    loadFolders();
   }
   function siStep(name) {
     ['siEmailStep', 'siCodeStep', 'siDoneStep'].forEach((id) => ($('#' + id).hidden = id !== name));
@@ -1367,7 +1378,7 @@
     afterSignIn = target || null;
     $('#signinTitle').textContent = target ? 'Save and share' : 'Log in';
     $('#signinIntro').textContent = target
-      ? "Making and listening is free. To download or share, pop in your email. No password: we'll send you a code."
+      ? "Making and listening is free. To download, share or use folders, pop in your email. No password: we'll send you a code."
       : "Pop in your email and we'll send you a code. No password needed.";
     ['#siError', '#siCodeError'].forEach((s) => ($(s).textContent = ''));
     siStep('siEmailStep');
@@ -1444,16 +1455,197 @@
   }
 
   // Anything that downloads or shares asks for an email first.
-  const GATED = ['#shareBtn', '#downloadLink', '#copyBtn', '#openLink', '#playerLink', '#saveVideo', '#videoLink', '#igBtn', '#ttBtn', '#deleteDownload', '.mine-item'];
+  const GATED = ['#shareBtn', '#downloadLink', '#copyBtn', '#openLink', '#playerLink', '#saveVideo', '#videoLink', '#igBtn', '#ttBtn', '#deleteDownload', '.mine-item', '.folder-gate'];
   document.addEventListener('click', (e) => {
-    if (user) return;
     const el = e.target.closest && e.target.closest(GATED.join(','));
-    if (!el) return;
+    if (!el || (user && !(proveEmail && el.matches('.folder-gate')))) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     if (el.id === 'deleteDownload') delDlg.close('no');
     openSignIn(el);
   }, true);
+
+  // ---------- folders: one link that plays several recordings like an album ----------
+  let lib = { folders: [], soundscapes: [] }; // from the server, so it's the same on every device
+  let proveEmail = false; // signed in before email codes existed: folders need a proper sign-in
+  let openFolderId = null, picking = null;
+  const pickDlg = $('#pickDialog'), folderDlg = $('#folderDialog');
+  const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  const count = (n) => `${n} recording${n === 1 ? '' : 's'}`;
+  function showFolders() {
+    $('#folders').hidden = !foldersOn || (!lib.folders.length && !lib.soundscapes.length && !loadMine().length);
+    $('#resultFolder').hidden = !foldersOn;
+    drawSaveTo();
+    const ul = $('#folderList');
+    ul.innerHTML = '';
+    lib.folders.forEach((f) => {
+      const li = make('li');
+      const b = make('button', 'mine-item');
+      b.type = 'button';
+      const pic = make('span', 'mine-pic');
+      const cover = f.items.find((i) => i.photo);
+      if (cover) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(cover.id)}.jpg)`; else pic.textContent = f.items.length || '＋';
+      const txt = make('span', 'mine-txt');
+      txt.append(make('strong', '', f.name), make('span', 'muted small', count(f.items.length)));
+      b.append(pic, txt);
+      b.addEventListener('click', () => openFolder(f.id));
+      li.append(b);
+      ul.append(li);
+    });
+  }
+  async function loadFolders() {
+    lib = { folders: [], soundscapes: [] };
+    proveEmail = false;
+    if (user && foldersOn) { try { const r = await fetch('/api/folders'); proveEmail = r.status === 401; if (r.ok) lib = await r.json(); } catch {} }
+    showFolders();
+    if (pickDlg.open) drawPicker();
+    await saveToChosen();
+  }
+  // every change answers with the whole up-to-date list
+  async function saveFolder(url, body, errorBox) {
+    $(errorBox).textContent = '';
+    try { lib = await post(url, body); showFolders(); return lib; } catch (e) { $(errorBox).textContent = e.message; return null; }
+  }
+  [pickDlg, folderDlg].forEach((dlg) => dlg.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dlg.close())));
+
+  function openPicker(m) {
+    picking = { id: m.id, title: m.title || 'this recording' };
+    $('#pickName').textContent = picking.title;
+    $('#pickNew').value = '';
+    $('#pickError').textContent = '';
+    drawPicker();
+    pickDlg.showModal();
+  }
+  function drawPicker() {
+    const box = $('#pickList');
+    box.innerHTML = '';
+    lib.folders.forEach((f) => {
+      const label = make('label', 'check');
+      const c = make('input');
+      c.type = 'checkbox';
+      c.checked = f.items.some((i) => i.id === picking.id);
+      c.addEventListener('change', async () => {
+        c.disabled = true;
+        await saveFolder(`/api/folders/${f.id}`, c.checked ? { add: picking.id } : { remove: picking.id }, '#pickError');
+        drawPicker();
+      });
+      label.append(c, make('span', '', f.name));
+      box.append(label);
+    });
+  }
+  $('#pickForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await saveFolder('/api/folders', { name: $('#pickNew').value, add: picking.id }, '#pickError')) { $('#pickNew').value = ''; drawPicker(); }
+  });
+  $('#resultFolderBtn').addEventListener('click', () => { if (currentResult) openPicker(currentResult); });
+  $('#newFolderBtn').addEventListener('click', () => openFolder(null));
+
+  // Last step of making one: choose an existing folder, or name a new one. The
+  // choice waits until the soundscape is made and, if needed, they've signed in.
+  let saveTo = null; // null, { id } or { fresh: true }
+  let savedIn = null; // { sound, folder } once done, so it's saved only once
+  function chosenName() {
+    if (!saveTo) return '';
+    if (saveTo.fresh) return $('#saveToNew').value.replace(/\s+/g, ' ').trim();
+    return (lib.folders.find((f) => f.id === saveTo.id) || {}).name || '';
+  }
+  function drawSaveTo() {
+    $('#saveTo').hidden = !foldersOn;
+    $('#saveToLogin').hidden = !!user && !proveEmail;
+    if (saveTo && saveTo.id && !lib.folders.some((f) => f.id === saveTo.id)) saveTo = null;
+    const box = $('#saveToList');
+    box.innerHTML = '';
+    const chip = (text, on, pick) => {
+      const b = make('button', 'chip', text);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(on));
+      b.addEventListener('click', () => { saveTo = on ? null : pick; drawSaveTo(); if (saveTo && saveTo.fresh) $('#saveToNew').focus(); });
+      box.append(b);
+    };
+    lib.folders.forEach((f) => chip(f.name, !!saveTo && saveTo.id === f.id, { id: f.id }));
+    chip('＋ Create new', !!saveTo && !!saveTo.fresh, { fresh: true });
+    $('#saveToNew').hidden = !(saveTo && saveTo.fresh);
+    drawResultFolder();
+  }
+  function drawResultFolder() {
+    const done = currentResult && lib.folders.filter((f) => f.items.some((i) => i.id === currentResult.id)).map((f) => f.name);
+    const name = chosenName();
+    $('#resultFolderLabel').textContent = done && done.length ? `Saved to ${done.join(', ')}` : name ? `Log in to save to ${name}` : 'Add to a folder';
+  }
+  let savingTo = false;
+  async function saveToChosen() {
+    const sound = currentResult && currentResult.id, name = chosenName();
+    if (!sound || !name || !user || proveEmail || savingTo || savedIn === sound) return;
+    savingTo = true;
+    const same = lib.folders.find((f) => f.name.toLowerCase() === name.toLowerCase());
+    const target = saveTo.id || (same && same.id);
+    try {
+      lib = await post(target ? `/api/folders/${target}` : '/api/folders', target ? { add: sound } : { name, add: sound });
+      savedIn = sound;
+      saveTo = { id: target || lib.id };
+      $('#saveToNew').value = '';
+      toast(`Saved to ${name}`);
+    } catch (e) { toast(`Couldn't save to ${name}. ${e.message}`); } finally { savingTo = false; }
+    showFolders();
+    if (pickDlg.open) drawPicker();
+  }
+  $('#saveToNew').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }); // Enter shouldn't create the soundscape yet
+  $('#saveToLogin').addEventListener('click', () => openSignIn(null));
+  $('#againBtn').addEventListener('click', () => { saveTo = null; $('#saveToNew').value = ''; drawSaveTo(); });
+
+  const theFolder = () => lib.folders.find((f) => f.id === openFolderId);
+  function openFolder(id) {
+    openFolderId = id;
+    $('#folderError').textContent = '';
+    $('#folderName').value = id ? theFolder().name : '';
+    drawFolder();
+    folderDlg.showModal();
+    folderDlg.scrollTop = 0;
+  }
+  function drawFolder() {
+    const f = theFolder();
+    $('#folderHeading').textContent = f ? f.name : 'New folder';
+    $('#folderSave').textContent = f ? 'Rename' : 'Create';
+    $('#folderBody').hidden = !f;
+    $('#folderDeleteNote').hidden = true;
+    $('#folderDelete').textContent = 'Delete folder';
+    if (!f) return;
+    $('#folderOpen').href = f.url;
+    $('#folderShare').disabled = $('#folderCopy').disabled = !f.items.length;
+    $('#folderEmpty').hidden = !!f.items.length;
+    const change = async (body) => { if (await saveFolder(`/api/folders/${f.id}`, body, '#folderError')) drawFolder(); };
+    const btn = (text, label, body) => { const b = make('button', 'icon-btn', text); b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', () => { b.disabled = true; change(body).finally(() => (b.disabled = false)); }); return b; };
+    const fill = (ul, list, buttons) => { ul.innerHTML = ''; list.forEach((m, i) => { const li = make('li'); li.append(make('span', 'fi-name', m.title), ...buttons(m, i)); ul.append(li); }); };
+    fill($('#folderItems'), f.items, (m, i) => [...(i ? [btn('↑', `Move ${m.title} up`, { up: m.id })] : []), btn('×', `Take ${m.title} out of this folder`, { remove: m.id })]);
+    const rest = lib.soundscapes.filter((m) => !f.items.some((i) => i.id === m.id));
+    $('#folderMore').hidden = !rest.length;
+    fill($('#folderAdd'), rest, (m) => [btn('＋', `Add ${m.title}`, { add: m.id })]);
+  }
+  $('#folderForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('#folderName').value;
+    const done = await saveFolder(openFolderId ? `/api/folders/${openFolderId}` : '/api/folders', { name }, '#folderError');
+    if (!done) return;
+    if (done.id) openFolderId = done.id;
+    $('#folderName').blur();
+    drawFolder();
+  });
+  async function copyFolderLink(btn) {
+    const was = btn.textContent;
+    try { await navigator.clipboard.writeText(theFolder().url); btn.textContent = 'Link copied'; } catch { $('#folderError').textContent = `Copy this link: ${theFolder().url}`; return; }
+    setTimeout(() => (btn.textContent = was), 1800);
+  }
+  $('#folderCopy').addEventListener('click', () => copyFolderLink($('#folderCopy')));
+  $('#folderShare').addEventListener('click', async () => {
+    const f = theFolder();
+    if (!navigator.share) return copyFolderLink($('#folderShare'));
+    try { await navigator.share({ title: f.name, text: 'Some little soundscapes for you', url: f.url }); } catch {}
+  });
+  $('#folderDelete').addEventListener('click', async () => {
+    if ($('#folderDeleteNote').hidden) { $('#folderDeleteNote').hidden = false; $('#folderDelete').textContent = 'Yes, delete this folder'; return; }
+    if (await saveFolder(`/api/folders/${openFolderId}/delete`, {}, '#folderError')) folderDlg.close();
+  });
+  renderMine();
 
   // account
   function openAccount() {
@@ -1479,10 +1671,13 @@
   });
   acDlg.addEventListener('close', () => { $('#acDelete').textContent = 'Delete my account'; });
 
-  fetch('/api/me').then((r) => r.json()).then((m) => {
+  fetch('/api/me').then((r) => r.json()).then(async (m) => {
     googleId = m.google || null;
+    foldersOn = !!m.folders;
+    renderMine();
+    // claim first, so folders can offer everything made on this device
+    if (m.user) await post('/api/claim', { ids: claimIds() }).catch(() => {});
     setUser(m.user);
-    if (m.user) post('/api/claim', { ids: claimIds() }).catch(() => {});
   }).catch(() => {});
   // back from the link in the email
   const sp = new URLSearchParams(location.search);
