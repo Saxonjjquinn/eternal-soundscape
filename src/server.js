@@ -10,12 +10,7 @@ const ffmpegPath = require('./ffmpeg-path');
 const survey = require('./survey');
 const { plusCodeOk } = require('./plus-code');
 const makeAccounts = require('./accounts');
-// the app's flat colour per sound (public/palette.js), for the share video
-const PALETTE = (() => {
-  const sandbox = { window: {} };
-  try { require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'public', 'palette.js'), 'utf8'), sandbox); } catch {}
-  return sandbox.window.LE_PALETTE;
-})();
+const { makeCover } = require('./cover');
 
 const ROOT = path.join(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -197,6 +192,7 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
     const maker = acct.currentUser(req);
     if (maker) { meta.owner = maker.id; if (!meta.preview) acct.addSoundscape(maker, id); } else meta.needsOwner = true;
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
+    await ensureCover(meta).catch((e) => console.error('cover failed', id, e.message));
     dropPreview(req.body.replaces);
     res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${id}`, audioUrl: `/media/${id}.mp3`, downloadUrl: `/media/${id}.mp3?download=1` });
   } catch (e) {
@@ -224,10 +220,15 @@ app.post('/api/soundscapes/:id/keep', express.json(), (req, res) => {
   if (!meta) return res.status(404).json({ error: 'That preview has expired. Please create it again.' });
   meta.preview = false;
   const title = String((req.body && req.body.title) || '').trim().slice(0, 80);
-  if (title) meta.title = title;
+  if (title && title !== meta.title) {
+    meta.title = title;
+    meta.cover = false; // the name is on the cover art and the video
+    fs.rmSync(path.join(STORE, meta.id, `reel-${COVER_V}.mp4`), { force: true });
+  }
   const maker = acct.currentUser(req);
   if (maker && (!meta.owner || meta.owner === maker.id)) { meta.owner = maker.id; delete meta.needsOwner; acct.addSoundscape(maker, meta.id); }
   fs.writeFileSync(path.join(STORE, meta.id, 'meta.json'), JSON.stringify(meta, null, 2));
+  ensureCover(meta).catch((e) => console.error('cover failed', meta.id, e.message));
   res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${meta.id}`, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` });
 });
 
@@ -237,10 +238,37 @@ app.get('/api/soundscapes/:id', (req, res) => {
   res.json({ ...meta, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` });
 });
 
-app.get('/media/:file', (req, res) => {
+// Cover art inside the MP3 (what music apps, Files and chats show): their photo,
+// squared, or the Little Echoes cover. Older soundscapes get it on first request.
+const COVER_V = 2; // bump when the cover design changes: MP3 art and share videos are remade
+const coverJobs = new Map();
+function ensureCover(meta) {
+  if (meta.cover === COVER_V) return Promise.resolve();
+  if (coverJobs.has(meta.id)) return coverJobs.get(meta.id);
+  const dir = path.join(STORE, meta.id);
+  const job = (async () => {
+    const mp3 = path.join(dir, 'soundscape.mp3'), tmp = path.join(dir, 'cover-tmp.mp3'), sq = path.join(dir, 'cover.jpg');
+    const photo = meta.photo && fs.existsSync(path.join(dir, 'photo.jpg'));
+    if (photo) await ff(['-threads', '1', '-i', path.join(dir, 'photo.jpg'), '-frames:v', '1', '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale=800:800", '-q:v', '4', sq]);
+    else await makeCover('square', meta.title, sq);
+    await ff(['-i', mp3, '-i', sq, '-map', '0:a', '-map', '1:v', '-c', 'copy', '-disposition:v', 'attached_pic', '-id3v2_version', '3',
+      '-metadata', `title=${meta.title || 'Little Echoes'}`, '-metadata', 'artist=Little Echoes', '-metadata', 'album=Little Echoes',
+      '-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)', tmp]);
+    fs.renameSync(tmp, mp3);
+    fs.rmSync(sq, { force: true });
+    const fresh = readMeta(meta.id) || meta;
+    fresh.cover = COVER_V; meta.cover = COVER_V;
+    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(fresh, null, 2));
+  })().finally(() => coverJobs.delete(meta.id));
+  coverJobs.set(meta.id, job);
+  return job;
+}
+
+app.get('/media/:file', async (req, res) => {
   const id = req.params.file.replace(/\.mp3$/, '');
   const meta = readMeta(id);
   if (!meta) return res.status(404).send('Not found');
+  await ensureCover(meta).catch((e) => console.error('cover failed', id, e.message));
   const file = path.join(STORE, id, 'soundscape.mp3');
   if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little Echoes to download this.');
   if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp3`);
@@ -255,21 +283,18 @@ const ff = (args) => new Promise((resolve, reject) => execFile(ffmpegPath, ['-y'
 const videoJobs = new Map();
 function makeVideo(meta) {
   const dir = path.join(STORE, meta.id);
-  const out = path.join(dir, 'video.mp4');
+  const out = path.join(dir, `reel-${COVER_V}.mp4`);
   if (fs.existsSync(out)) return Promise.resolve(out);
+  for (const f of fs.readdirSync(dir)) if (/^(video|reel)(-\d+)?\.mp4$/.test(f)) fs.rmSync(path.join(dir, f), { force: true }); // older designs
   if (videoJobs.has(meta.id)) return videoJobs.get(meta.id);
   const job = queue(async () => {
     const seg = path.join(dir, 'video-seg.mp4'), tmp = path.join(dir, 'video-tmp.mp4'), still = path.join(dir, 'video-still.png');
-    const theme = THEMES.find((t) => t.id === meta.theme) || THEMES[0];
-    const hex = (c) => '0x' + String(c).replace('#', '');
     // 720x1280 and one thread keeps memory under ~100 MB on a small server
     // (1080p with default threads used ~370 MB and knocked the site over).
     const W = 720, H = 1280, one = ['-threads', '1'];
     const picture = meta.photo
       ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
-      : PALETTE
-        ? ['-f', 'lavfi', '-i', `color=c=${hex(PALETTE.flatColor(meta.theme))}:s=${W}x${H}:r=1`] // the sound's flat colour, as in the app
-        : ['-f', 'lavfi', '-i', `gradients=s=${W}x${H}:c0=${hex(theme.colors[0])}:c1=${hex(theme.colors[1])}:x0=0:y0=0:x1=${W}:y1=${H}:r=1`];
+      : ['-i', await makeCover('vertical', meta.title, path.join(dir, 'cover-v.jpg'))]; // the Little Echoes cover with their name
     const bg = path.join(dir, 'bg.mp4');
     if (meta.bgVideo && fs.existsSync(bg)) {
       fs.copyFileSync(bg, seg); // their own video loops under the soundscape
@@ -277,6 +302,7 @@ function makeVideo(meta) {
       await ff([...one, ...picture, '-frames:v', '1', still]);
       await ff([...one, '-loop', '1', '-framerate', '30', '-i', still, '-filter_threads', '1', '-vf', 'format=yuv420p', '-t', '2', ...one, '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'stillimage', '-crf', '23', '-g', '60', '-rc-lookahead', '5', '-an', seg]);
       fs.rmSync(still, { force: true });
+      fs.rmSync(path.join(dir, 'cover-v.jpg'), { force: true });
     }
     const secs = Number(meta.seconds) || 60;
     await ff(['-threads', '1', '-stream_loop', '-1', '-i', seg, '-i', path.join(dir, 'soundscape.mp3'), '-map', '0:v', '-map', '1:a', '-t', String(secs), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp]);

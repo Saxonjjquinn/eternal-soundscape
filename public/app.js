@@ -538,7 +538,7 @@
         const n = state.clips.filter((c) => c.name.startsWith('Recording')).length + 1;
         addFiles([new File(chunks, `Recording ${n}.${ext}`, { type: type.replace('video/', 'audio/') })]);
         recorder = null;
-        btn.textContent = 'Record a clip';
+        btn.textContent = 'Record an audio clip now';
         btn.classList.remove('recording');
         status.textContent = '';
       };
