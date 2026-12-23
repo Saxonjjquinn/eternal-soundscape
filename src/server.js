@@ -22,7 +22,7 @@ const WORK = path.join(DATA, 'work');
 [STORE, UPLOADS, WORK].forEach((d) => fs.mkdirSync(d, { recursive: true }));
 const acct = makeAccounts(DATA);
 const folders = makeFolders(DATA);
-const APP_NAME = 'Little Echoes'; // used by the folder page; change it here if the app is renamed
+const APP_NAME = 'LaLa luNi'; // used by the folder page
 
 const app = express();
 app.disable('x-powered-by');
