@@ -83,6 +83,12 @@
           <p class="muted small">Saved on this device. Tap one to play or share it again.</p>
           <ul class="mine-list" id="mineList"></ul>
         </div>
+        <div class="mine" id="folders" hidden>
+          <h2 class="title plain">Folders</h2>
+          <p class="muted small">Group recordings, like "Grandparents", and send one link that plays them all like an album.</p>
+          <ul class="mine-list" id="folderList"></ul>
+          <button type="button" class="btn wide folder-gate" id="newFolderBtn">＋ New folder</button>
+        </div>
         <p class="muted small acct-line" data-signed-in-only hidden></p>
         <div class="subq" hidden>
           <div class="label-row"><span class="vol-label">Volume</span></div>
@@ -132,6 +138,12 @@
             <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
           </div>
           <p class="muted small">Upload an image or video to show behind your recording when you download or share it. A video plays behind the audio when you tap play (we use up to the first 20 seconds, without its sound).</p>
+        </div>
+        <div class="subq" id="saveTo" hidden>
+          <span class="label">Save to folder</span>
+          <div class="chips" id="saveToList" role="group" aria-label="Save to folder"></div>
+          <input class="text" id="saveToNew" maxlength="60" placeholder="e.g. Grandparents" aria-label="New folder name" autocomplete="off" hidden>
+          <p class="muted small">Optional. Send family one link that plays everything in the folder, like an album. <button type="button" class="link-btn" id="saveToLogin">Log in to see your folders</button></p>
         </div>
         <label class="check"><input type="checkbox" id="consent"> I'm a parent or guardian of the children in these recordings and I'm happy to share them with family.</label>
         <details class="finetune">
@@ -198,6 +210,7 @@
       <input id="shareUrl" class="sr-only" readonly aria-label="Shareable link" tabindex="-1">
 
       <ul class="list">
+        <li id="resultFolder" hidden><button type="button" class="folder-gate" id="resultFolderBtn"><b id="resultFolderLabel">Add to a folder</b> <span>→</span></button></li>
         <li><button type="button" id="tweakBtn">Change something <span>→</span></button></li>
         <li><button type="button" id="againBtn">Start a new one <span>→</span></button></li>
         <li><button type="button" id="feedbackNudge">Tell us what you think <span>1 min →</span></button></li>
@@ -258,6 +271,40 @@
         <button class="btn quiet" value="no">No</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- pick folders for one recording -->
+  <dialog id="pickDialog" class="folder-dialog">
+    <div class="dlg-head"><h2>Add to a folder</h2><button type="button" class="icon-btn" data-close aria-label="Close">×</button></div>
+    <p class="muted">Choose where <strong id="pickName"></strong> goes.</p>
+    <div class="folder-checks" id="pickList"></div>
+    <form class="folder-new" id="pickForm">
+      <input class="text" id="pickNew" maxlength="60" placeholder="New folder, e.g. Grandparents" aria-label="New folder name" autocomplete="off">
+      <button class="btn">Add</button>
+    </form>
+    <p class="error" id="pickError" role="alert"></p>
+    <button type="button" class="btn primary wide" data-close>Done</button>
+  </dialog>
+
+  <!-- one folder: name, order, what's in it, share -->
+  <dialog id="folderDialog" class="folder-dialog">
+    <div class="dlg-head"><h2 id="folderHeading">New folder</h2><button type="button" class="icon-btn" data-close aria-label="Close">×</button></div>
+    <form class="folder-new" id="folderForm">
+      <input class="text" id="folderName" maxlength="60" placeholder="e.g. Grandparents" aria-label="Folder name" autocomplete="off">
+      <button class="btn" id="folderSave">Create</button>
+    </form>
+    <p class="error" id="folderError" role="alert"></p>
+    <div id="folderBody" hidden>
+      <button type="button" class="btn primary wide" id="folderShare">Share this folder</button>
+      <div class="two"><button type="button" class="btn" id="folderCopy">Copy link</button><a class="btn" id="folderOpen" target="_blank" rel="noopener">Open</a></div>
+      <p class="muted small">Anyone with the link can play everything in this folder. New recordings you add show up on the same link.</p>
+      <h3>In this folder</h3>
+      <p class="muted small" id="folderEmpty">Nothing yet. Add some from below.</p>
+      <ul class="folder-items" id="folderItems"></ul>
+      <div id="folderMore"><h3>Add more</h3><ul class="folder-items" id="folderAdd"></ul></div>
+      <button type="button" class="link-btn" id="folderDelete">Delete folder</button>
+      <p class="muted small" id="folderDeleteNote" hidden>The folder's link will stop working. Your recordings are kept. Tap again to confirm.</p>
+    </div>
   </dialog>
 
   <dialog id="signinDialog" class="signin-dialog">

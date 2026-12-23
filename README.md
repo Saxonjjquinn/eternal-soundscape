@@ -42,6 +42,10 @@ Settings (environment variables):
 
 Anyone can make and preview a soundscape. Downloading or sharing asks for an email once (a 6-digit code plus a sign-in link, no passwords). Soundscapes made while signed out can't be downloaded or opened from their share link until the maker signs in; listeners never sign up. Data lives on the app's disk (`DATA_DIR`): `users.json` (email, marketing consent, dates, soundscapes), `sessions.json`, `stats.json` (share-link opens and plays). The list of sign-ups is at `/admin/users?key=...` with CSV export (all, or marketing list only). Privacy policy: `public/privacy.html`.
 
+## Folders
+
+Signed-in makers can group soundscapes into folders ("Grandparents") and share one link, `/f/<id>`, that plays them one after another like an album (`public/folder.html`). Folders live in `folders.json` (`src/folders.js`). Each recording has its own random key inside a folder, so the album page doesn't reveal the recording's own share link, and taking it out of the folder stops it playing there. Folders only appear when sign-in proves the email (`RESEND_API_KEY` or `GOOGLE_CLIENT_ID` is set), because otherwise anyone could type someone else's address and see their folders.
+
 ## How the mix works (`src/mixer.js`)
 
 1. Each clip is cut to the chosen part (max 60 s), silence is trimmed from both ends, rumble and hiss are reduced and loudness is evened out.

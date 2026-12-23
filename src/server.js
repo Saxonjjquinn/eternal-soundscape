@@ -10,6 +10,7 @@ const ffmpegPath = require('./ffmpeg-path');
 const survey = require('./survey');
 const { plusCodeOk } = require('./plus-code');
 const makeAccounts = require('./accounts');
+const makeFolders = require('./folders');
 const { makeCover } = require('./cover');
 
 const ROOT = path.join(__dirname, '..');
@@ -20,6 +21,8 @@ const UPLOADS = path.join(DATA, 'uploads');
 const WORK = path.join(DATA, 'work');
 [STORE, UPLOADS, WORK].forEach((d) => fs.mkdirSync(d, { recursive: true }));
 const acct = makeAccounts(DATA);
+const folders = makeFolders(DATA);
+const APP_NAME = 'LaLa luNi'; // used by the folder page
 
 const app = express();
 app.disable('x-powered-by');
@@ -419,7 +422,7 @@ function claim(u, ids) {
   }
 }
 const json = express.json({ limit: '4kb' });
-app.get('/api/me', (req, res) => res.json({ user: me(acct.currentUser(req)), google: process.env.GOOGLE_CLIENT_ID || null }));
+app.get('/api/me', (req, res) => res.json({ user: me(acct.currentUser(req)), google: process.env.GOOGLE_CLIENT_ID || null, folders: foldersOn() }));
 
 app.post('/api/signin/start', json, async (req, res) => {
   const b = req.body || {};
@@ -450,7 +453,7 @@ app.post('/api/signin/code', json, (req, res) => {
   const r = acct.checkCode(email, b.code);
   if (r.error) return setTimeout(() => res.status(400).json({ error: r.error }), 300);
   const u = acct.upsertUser(email, { marketing: r.marketing, via: 'email', verified: true });
-  acct.startSession(res, u);
+  acct.startSession(res, u, true);
   claim(u, b.claim);
   res.json({ user: me(u) });
 });
@@ -460,7 +463,7 @@ app.get('/signin', (req, res) => {
   const r = acct.checkLink(email, String(req.query.t || ''));
   if (!r) return res.redirect('/?signin=expired');
   const u = acct.upsertUser(email, { marketing: r.marketing, via: 'email', verified: true });
-  acct.startSession(res, u);
+  acct.startSession(res, u, true);
   res.redirect('/?signin=ok');
 });
 app.post('/api/signin/google', json, async (req, res) => {
@@ -469,7 +472,7 @@ app.post('/api/signin/google', json, async (req, res) => {
   const email = await acct.verifyGoogle(b.credential).catch(() => null);
   if (!email) return res.status(400).json({ error: 'Google sign-in didn\'t work. Try your email instead.' });
   const u = acct.upsertUser(email, { marketing: b.marketing === true, via: 'google', verified: true });
-  acct.startSession(res, u);
+  acct.startSession(res, u, true);
   claim(u, b.claim);
   res.json({ user: me(u) });
 });
@@ -493,12 +496,95 @@ app.post('/api/account/delete', (req, res) => {
   if (!u) return res.status(401).json({ error: 'Please sign in first.' });
   if (!u.verified) return res.status(400).json({ error: 'Please email us to delete your account.' });
   for (const id of u.soundscapes) { const m = readMeta(id); if (m && m.owner === u.id) fs.rmSync(path.join(STORE, id), { recursive: true, force: true }); }
+  folders.removeAllOf(u.id);
   acct.deleteUser(u);
   res.clearCookie('le_s', { path: '/' });
   res.json({ ok: true });
 });
 // a listener pressed play on a share link
 app.post('/api/played/:id', (req, res) => { if (readMeta(req.params.id)) acct.bump(req.params.id, 'plays'); res.json({ ok: true }); });
+
+// ---------- folders: several soundscapes behind one link, played like an album ----------
+const foldersOn = () => acct.emailReady() || !!process.env.GOOGLE_CLIENT_ID; // needs sign-in that proves the email
+const secondsOf = (m) => Number(m.seconds) || 0;
+const mineMeta = (u, id) => { const m = readMeta(String(id)); return m && !m.preview && m.owner === u.id ? m : null; };
+// what the maker sees: their folders, plus every soundscape they can put in one
+function folderList(req, u) {
+  const row = (m) => ({ id: m.id, title: m.title, photo: !!m.photo, seconds: secondsOf(m) });
+  return {
+    folders: folders.ownedBy(u.id).map((f) => ({ id: f.id, name: f.name, url: `${baseUrl(req)}/f/${f.id}`, items: f.items.map((i) => mineMeta(u, i.id)).filter(Boolean).map(row) })),
+    soundscapes: u.soundscapes.map((id) => mineMeta(u, id)).filter(Boolean).reverse().map(row),
+  };
+}
+const folderRoute = (fn) => (req, res) => {
+  const u = acct.provenUser(req);
+  if (!u) return res.status(401).json({ error: 'Please sign in with your email to use folders.' });
+  try {
+    const made = fn(req, u, req.body || {});
+    res.set('Cache-Control', 'no-store').json({ ...folderList(req, u), ...(made ? { id: made.id } : {}) });
+  } catch (e) {
+    if (!e.friendly) console.error('folder failed:', e.message);
+    res.status(e.status || (e.friendly ? 400 : 500)).json({ error: e.friendly ? e.message : 'Something went wrong. Please try again.' });
+  }
+};
+const oops = (status, msg) => Object.assign(new Error(msg), { friendly: true, status });
+function myFolder(req, u) {
+  const f = folders.get(req.params.id);
+  if (!f || f.owner !== u.id) throw oops(404, 'That folder is no longer there.');
+  return f;
+}
+function mustOwn(u, id) {
+  claim(u, [id]); // made on this device before signing in
+  if (!mineMeta(u, id)) throw oops(400, 'That soundscape can\'t be added. It may have been made with a different email.');
+  return String(id);
+}
+app.get('/api/folders', folderRoute(() => {}));
+app.post('/api/folders', json, folderRoute((req, u, b) => {
+  const id = b.add ? mustOwn(u, b.add) : null;
+  const f = folders.create(u.id, b.name);
+  if (id) folders.add(f, id);
+  return f;
+}));
+app.post('/api/folders/:id', json, folderRoute((req, u, b) => {
+  const f = myFolder(req, u);
+  if (b.name !== undefined) folders.rename(f, b.name);
+  if (b.add) folders.add(f, mustOwn(u, b.add));
+  if (b.remove) folders.take(f, String(b.remove));
+  if (b.up) folders.moveUp(f, String(b.up), (id) => !!mineMeta(u, id));
+}));
+app.post('/api/folders/:id/delete', folderRoute((req, u) => folders.remove(myFolder(req, u))));
+
+// The album page. Only names, lengths and pictures go to listeners.
+const folderTemplate = fs.readFileSync(path.join(PUBLIC, 'folder.html'), 'utf8');
+function folderItem(req) {
+  const f = folders.get(req.params.id);
+  const key = String(req.params.file).replace(/\.(mp3|jpg)$/, '');
+  const item = f && f.items.find((i) => i.key === key);
+  const meta = item && readMeta(item.id);
+  return meta && meta.owner === f.owner ? meta : null;
+}
+app.get('/f/:id', (req, res) => {
+  const f = folders.get(req.params.id);
+  if (!f) return res.status(404).sendFile(path.join(PUBLIC, '404.html'));
+  const tracks = f.items.map((i) => ({ i, m: readMeta(i.id) })).filter(({ m }) => m && m.owner === f.owner)
+    .map(({ i, m }) => ({ key: i.key, title: m.title, seconds: secondsOf(m), sound: m.theme, photo: !!m.photo }));
+  const fill = { APP: APP_NAME, NAME: f.name, COUNT: `${tracks.length} recording${tracks.length === 1 ? '' : 's'}`, OG_IMAGE: `${baseUrl(req)}/og.png`, DATA: JSON.stringify({ id: f.id, name: f.name, app: APP_NAME, tracks }) };
+  res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' });
+  res.type('html').send(folderTemplate.replace(/\{\{(\w+)\}\}/g, (_, k) => escapeHtml(fill[k])));
+});
+// checked every time, so a recording taken out of the folder stops playing
+const FOLDER_CACHE = { headers: { 'Cache-Control': 'private, no-cache', 'X-Robots-Tag': 'noindex' } };
+app.get('/f/:id/audio/:file', (req, res) => {
+  const meta = folderItem(req);
+  if (!meta) return res.status(404).send('Not found');
+  res.sendFile(path.join(STORE, meta.id, 'soundscape.mp3'), FOLDER_CACHE);
+});
+app.get('/f/:id/photo/:file', (req, res) => {
+  const meta = folderItem(req);
+  if (!meta || !meta.photo) return res.status(404).send('Not found');
+  res.sendFile(path.join(STORE, meta.id, 'photo.jpg'), FOLDER_CACHE);
+});
+app.post('/f/:id/played/:file', (req, res) => { const meta = folderItem(req); if (meta) acct.bump(meta.id, 'plays'); res.json({ ok: true }); });
 
 // ---------- Saxon's private list of sign-ups (same key as the feedback results) ----------
 function userRows() {

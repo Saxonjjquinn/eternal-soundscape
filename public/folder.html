@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>{{NAME}} · {{APP}}</title>
+  <meta name="description" content="{{COUNT}} to play, one after another.">
+  <meta property="og:title" content="{{NAME}}">
+  <meta property="og:description" content="{{COUNT}} to play, one after another. Tap to listen.">
+  <meta property="og:image" content="{{OG_IMAGE}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#DED9BF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Archivo:wdth,wght@125,800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #37311F; --bg: #DED9BF; --card: #ECE9DA; --muted: #6B6452; --line: #C9C4AE; --hot: #E4522C; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.4 "Bricolage Grotesque", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    main { max-width: 560px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom)); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--hot); outline-offset: 3px; }
+    .eyebrow, .time, .len { font-family: "DM Mono", ui-monospace, monospace; font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .eyebrow { letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+    h1 { font-family: "Archivo", "Arial Black", Arial, sans-serif; font-stretch: 125%; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-size: clamp(2rem, 9vw, 3.2rem); margin: 0 0 22px; overflow-wrap: anywhere; }
+    .now { border-radius: 30px; background: var(--now, #4889A7) center / cover no-repeat; color: #fff; min-height: min(78vw, 380px); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; isolation: isolate; }
+    .now.pic::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(20, 16, 28, .42); }
+    .now h2 { margin: 0; font-size: 1.5rem; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+    .keys { display: flex; align-items: center; justify-content: center; gap: 22px; }
+    .keys button { border: 0; border-radius: 50%; display: grid; place-items: center; width: 60px; height: 60px; background: rgba(255, 255, 255, .24); color: #fff; }
+    .keys .play { width: 104px; height: 104px; background: #fff; color: var(--ink); }
+    .keys svg { width: 44%; height: 44%; }
+    .seek { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+    .seek input { width: 100%; height: 28px; margin: 0; accent-color: #fff; }
+    .opts { display: flex; gap: 8px; margin: 14px 0 22px; }
+    .opts button { flex: 1; min-height: 50px; border-radius: 999px; border: 1.5px solid var(--ink); background: none; font-weight: 600; }
+    .note { margin: -8px 0 18px; color: var(--hot); }
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .track { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border: 2px solid transparent; border-radius: 18px; background: var(--card); text-align: left; }
+    .track[aria-current="true"] { border-color: var(--ink); }
+    .thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; background: center / cover no-repeat; color: #fff; display: grid; place-items: center; font-weight: 700; }
+    .name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+    .len { color: var(--muted); }
+    .empty { color: var(--muted); }
+    footer { margin-top: 32px; text-align: center; color: var(--muted); font-size: .85rem; }
+    footer a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">{{COUNT}}</p>
+    <h1>{{NAME}}</h1>
+
+    <div id="player" hidden>
+      <section class="now" id="now" aria-label="Now playing">
+        <h2 id="title" aria-live="polite"></h2>
+        <div class="keys">
+          <button type="button" id="prev" aria-label="Previous recording"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h3v14H6zM20 5v14L10 12z"/></svg></button>
+          <button type="button" class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" id="icon"></svg></button>
+          <button type="button" id="next" aria-label="Next recording"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 5h3v14h-3zM4 5v14l10-7z"/></svg></button>
+        </div>
+        <div class="seek"><span class="time" id="pos">0:00</span><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position in this recording"><span class="time" id="dur">0:00</span></div>
+      </section>
+      <div class="opts">
+        <button type="button" id="repeat"></button>
+        <button type="button" id="share">Share</button>
+      </div>
+      <p class="note" id="note" role="alert" hidden></p>
+      <ol id="list"></ol>
+    </div>
+    <p class="empty" id="empty" hidden>Nothing in here yet. Check back soon.</p>
+
+    <footer>Made with <a href="/">{{APP}}</a></footer>
+  </main>
+
+  <audio id="audio" preload="metadata"></audio>
+  <script src="/palette.js"></script>
+  <script id="data" type="application/json">{{DATA}}</script>
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const unescape = document.createElement('textarea');
+      unescape.innerHTML = $('data').textContent; // undo the HTML escaping
+      const d = JSON.parse(unescape.value);
+      const tracks = d.tracks;
+      if (!tracks.length) { $('empty').hidden = false; return; }
+      $('player').hidden = false;
+
+      const base = `/f/${encodeURIComponent(d.id)}`;
+      const audioUrl = (t) => `${base}/audio/${encodeURIComponent(t.key)}.mp3`;
+      const photoUrl = (t) => `${base}/photo/${encodeURIComponent(t.key)}.jpg`;
+      const colour = (t) => window.LE_PALETTE.flatColor(t.sound);
+      const fmt = (s) => { const n = Math.round(s || 0); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+      const PLAY = '<path d="M7 4.5v15l13-7.5z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+
+      // One plain <audio> element: phones keep it going with the screen locked.
+      const audio = $('audio');
+      const failed = new Set();
+      let at = 0, repeatOne = false, seeking = false, counted = null, wakeLock = null;
+
+      const rows = tracks.map((t, i) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'track';
+        const pic = document.createElement('span');
+        pic.className = 'thumb'; pic.style.backgroundColor = colour(t);
+        if (t.photo) pic.style.backgroundImage = `url("${photoUrl(t)}")`; else pic.textContent = i + 1;
+        const name = document.createElement('span'); name.className = 'name'; name.textContent = t.title;
+        const len = document.createElement('span'); len.className = 'len'; len.textContent = fmt(t.seconds);
+        b.append(pic, name, len);
+        b.addEventListener('click', () => { if (i === at && !audio.paused) audio.pause(); else if (i === at) start(); else { load(i); start(); } });
+        li.append(b);
+        $('list').append(li);
+        return b;
+      });
+
+      function load(i) {
+        at = i;
+        const t = tracks[i];
+        audio.src = audioUrl(t);
+        audio.loop = repeatOne;
+        counted = null;
+        $('title').textContent = t.title;
+        $('now').style.setProperty('--now', colour(t));
+        $('now').style.backgroundImage = t.photo ? `url("${photoUrl(t)}")` : '';
+        $('now').classList.toggle('pic', t.photo);
+        rows.forEach((r, n) => r.setAttribute('aria-current', String(n === i)));
+        showTime();
+        if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: d.app, album: d.name, artwork: t.photo ? [{ src: photoUrl(t), type: 'image/jpeg' }] : [] });
+      }
+      function start() {
+        const p = audio.play();
+        if (p) p.catch((e) => { if (e.name === 'NotAllowedError') showPlaying(false); });
+      }
+      function go(step, play) { load((at + step + tracks.length) % tracks.length); if (play) start(); }
+      const total = () => (isFinite(audio.duration) && audio.duration) || tracks[at].seconds || 0;
+      function showTime() {
+        const now = audio.currentTime || 0;
+        $('pos').textContent = fmt(now);
+        $('dur').textContent = fmt(total());
+        if (!seeking) $('seek').value = total() ? now / total() : 0;
+      }
+      async function keepAwake(on) {
+        try {
+          if (on && 'wakeLock' in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => (wakeLock = null));
+          } else if (!on && wakeLock) await wakeLock.release();
+        } catch {}
+      }
+      function showPlaying(on) {
+        $('icon').innerHTML = on ? PAUSE : PLAY;
+        $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+      }
+      function showRepeat() { $('repeat').textContent = repeatOne ? '↻ This one' : '↻ Play all'; }
+
+      $('play').addEventListener('click', () => (audio.paused ? start() : audio.pause()));
+      $('next').addEventListener('click', () => go(1, !audio.paused));
+      $('prev').addEventListener('click', () => { if (audio.currentTime > 4) audio.currentTime = 0; else go(-1, !audio.paused); });
+      $('repeat').addEventListener('click', () => { repeatOne = !repeatOne; audio.loop = repeatOne; showRepeat(); });
+      $('seek').addEventListener('input', () => { seeking = true; $('pos').textContent = fmt($('seek').value * total()); });
+      $('seek').addEventListener('change', () => { audio.currentTime = $('seek').value * total(); seeking = false; });
+
+      audio.addEventListener('timeupdate', showTime);
+      audio.addEventListener('loadedmetadata', showTime);
+      audio.addEventListener('play', () => { showPlaying(true); keepAwake(true); });
+      audio.addEventListener('pause', () => { showPlaying(false); if (!audio.ended) keepAwake(false); });
+      audio.addEventListener('playing', () => {
+        failed.clear();
+        $('note').hidden = true;
+        if (counted !== at) { counted = at; try { navigator.sendBeacon(`${base}/played/${encodeURIComponent(tracks[at].key)}`); } catch {} }
+      });
+      // after the last one it starts again from the first
+      audio.addEventListener('ended', () => go(1, true));
+      // skip one that won't load (it may have been taken out of the folder)
+      audio.addEventListener('error', () => {
+        failed.add(at);
+        if (failed.size < tracks.length) return go(1, true);
+        failed.clear();
+        showPlaying(false); keepAwake(false);
+        $('note').textContent = 'These couldn\'t be played just now. Check your connection, then refresh the page.';
+        $('note').hidden = false;
+      });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && !audio.paused) keepAwake(true); });
+
+      $('share').addEventListener('click', async () => {
+        const url = location.href.split('#')[0];
+        if (navigator.share) { try { await navigator.share({ title: d.name, url }); } catch {} return; }
+        try { await navigator.clipboard.writeText(url); $('share').textContent = 'Link copied'; } catch { $('share').textContent = 'Copy the link from the address bar'; }
+        setTimeout(() => ($('share').textContent = 'Share'), 2200);
+      });
+
+      if ('mediaSession' in navigator) {
+        const on = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch {} };
+        on('play', start); on('pause', () => audio.pause());
+        on('nexttrack', () => go(1, true)); on('previoustrack', () => go(-1, true));
+      }
+      showRepeat(); showPlaying(false); load(0);
+    })();
+  </script>
+</body>
+</html>
