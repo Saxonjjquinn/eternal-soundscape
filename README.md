@@ -33,7 +33,7 @@ Settings (environment variables):
 | `MAX_JOBS` | `2` | How many mixes run at once |
 | `FFMPEG_PATH` | bundled binary | Use a system ffmpeg instead |
 | `RESEND_API_KEY` | none | Sends sign-in codes by email through Resend. Without it, sign-in takes the email without checking it (marked "not verified") |
-| `EMAIL_FROM` | `Little Echoes <onboarding@resend.dev>` | Sender for sign-in emails; must be on a domain verified in Resend |
+| `EMAIL_FROM` | `LaLa luNi <onboarding@resend.dev>` | Sender for sign-in emails; must be on a domain verified in Resend |
 | `EMAIL_REPLY_TO` | none | Where replies to sign-in emails go (privacy requests) |
 | `GOOGLE_CLIENT_ID` | none | Shows "Continue with Google" in the sign-in box |
 | `FEEDBACK_KEY` | built-in passcode | Key for `/feedback/results` and `/admin/users` |
