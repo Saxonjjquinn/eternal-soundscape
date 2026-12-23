@@ -1,4 +1,4 @@
-// Tester unlock for Little Echoes Plus (no payments yet). Plus stays locked
+// Tester unlock for LaLa luNi Plus (no payments yet). Plus stays locked
 // unless someone enters the code Saxon hands out. Only a salted scrypt hash of
 // the code is kept here; set PLUS_CODE on the server to use a different code.
 const crypto = require('crypto');

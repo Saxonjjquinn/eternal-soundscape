@@ -1,4 +1,4 @@
-// Accounts for people who make Little Echoes: passwordless sign-in by an emailed
+// Accounts for people who make LaLa luNi: passwordless sign-in by an emailed
 // code + link (and Google, when GOOGLE_CLIENT_ID is set). Everything lives in
 // small JSON files on the app's own disk (DATA_DIR, /var/data on Render):
 //   users.json     one entry per email: consent, dates, soundscapes made
@@ -115,18 +115,18 @@ module.exports = function accounts(DATA) {
   // ---------- email (Resend) ----------
   const emailReady = () => !!process.env.RESEND_API_KEY;
   async function sendSignInEmail(to, code, url) {
-    const from = process.env.EMAIL_FROM || 'Little Echoes <onboarding@resend.dev>';
+    const from = process.env.EMAIL_FROM || 'LaLa luNi <onboarding@resend.dev>';
     const html = `<div style="font-family:system-ui,sans-serif;max-width:460px;margin:0 auto;padding:24px;color:#2a2433">
-<h2 style="margin:0 0 12px">Your Little Echoes code</h2>
-<p style="margin:0 0 16px">Type this code in Little Echoes to finish signing in:</p>
+<h2 style="margin:0 0 12px">Your LaLa luNi code</h2>
+<p style="margin:0 0 16px">Type this code in LaLa luNi to finish signing in:</p>
 <p style="font-size:32px;letter-spacing:6px;font-weight:700;margin:0 0 20px">${code}</p>
-<p style="margin:0 0 20px">Or tap here: <a href="${url}" style="color:#d4572a">Sign in to Little Echoes</a></p>
+<p style="margin:0 0 20px">Or tap here: <a href="${url}" style="color:#d4572a">Sign in to LaLa luNi</a></p>
 <p style="color:#7a7085;font-size:13px;margin:0">The code works for 15 minutes. If you didn't ask for it, you can ignore this email.</p></div>`;
-    const text = `Your Little Echoes code is ${code}\n\nOr open this link to sign in: ${url}\n\nIt works for 15 minutes. If you didn't ask for it, ignore this email.`;
+    const text = `Your LaLa luNi code is ${code}\n\nOr open this link to sign in: ${url}\n\nIt works for 15 minutes. If you didn't ask for it, ignore this email.`;
     const r = await fetch(process.env.RESEND_API_URL || 'https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: [to], subject: `${code} is your Little Echoes code`, html, text, ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}) }),
+      body: JSON.stringify({ from, to: [to], subject: `${code} is your LaLa luNi code`, html, text, ...(process.env.EMAIL_REPLY_TO ? { reply_to: process.env.EMAIL_REPLY_TO } : {}) }),
     });
     if (!r.ok) throw new Error(`email ${r.status}: ${(await r.text()).slice(0, 300)}`);
   }

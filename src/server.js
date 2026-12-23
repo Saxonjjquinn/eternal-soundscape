@@ -242,8 +242,8 @@ app.get('/api/soundscapes/:id', (req, res) => {
 });
 
 // Cover art inside the MP3 (what music apps, Files and chats show): their photo,
-// squared, or the Little Echoes cover. Older soundscapes get it on first request.
-const COVER_V = 2; // bump when the cover design changes: MP3 art and share videos are remade
+// squared, or the LaLa luNi cover. Older soundscapes get it on first request.
+const COVER_V = 3; // bump when the cover design changes: MP3 art and share videos are remade
 const coverJobs = new Map();
 function ensureCover(meta) {
   if (meta.cover === COVER_V) return Promise.resolve();
@@ -255,7 +255,7 @@ function ensureCover(meta) {
     if (photo) await ff(['-threads', '1', '-i', path.join(dir, 'photo.jpg'), '-frames:v', '1', '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale=800:800", '-q:v', '4', sq]);
     else await makeCover('square', meta.title, sq);
     await ff(['-i', mp3, '-i', sq, '-map', '0:a', '-map', '1:v', '-c', 'copy', '-disposition:v', 'attached_pic', '-id3v2_version', '3',
-      '-metadata', `title=${meta.title || 'Little Echoes'}`, '-metadata', 'artist=Little Echoes', '-metadata', 'album=Little Echoes',
+      '-metadata', `title=${meta.title || 'LaLa luNi'}`, '-metadata', 'artist=LaLa luNi', '-metadata', 'album=LaLa luNi',
       '-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)', tmp]);
     fs.renameSync(tmp, mp3);
     fs.rmSync(sq, { force: true });
@@ -273,7 +273,7 @@ app.get('/media/:file', async (req, res) => {
   if (!meta) return res.status(404).send('Not found');
   await ensureCover(meta).catch((e) => console.error('cover failed', id, e.message));
   const file = path.join(STORE, id, 'soundscape.mp3');
-  if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little Echoes to download this.');
+  if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to LaLa luNi to download this.');
   if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp3`);
   res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); // supports range requests for seeking
 });
@@ -297,7 +297,7 @@ function makeVideo(meta) {
     const W = 720, H = 1280, one = ['-threads', '1'];
     const picture = meta.photo
       ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
-      : ['-i', await makeCover('vertical', meta.title, path.join(dir, 'cover-v.jpg'))]; // the Little Echoes cover with their name
+      : ['-i', await makeCover('vertical', meta.title, path.join(dir, 'cover-v.jpg'))]; // the LaLa luNi cover with their name
     const bg = path.join(dir, 'bg.mp4');
     if (meta.bgVideo && fs.existsSync(bg)) {
       fs.copyFileSync(bg, seg); // their own video loops under the soundscape
@@ -320,7 +320,7 @@ app.get('/video/:file', async (req, res) => {
   const meta = readMeta(req.params.file.replace(/\.mp4$/, ''));
   if (!meta) return res.status(404).send('Not found');
   try {
-    if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little Echoes to download this.');
+    if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to LaLa luNi to download this.');
     const file = await makeVideo(meta);
     if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp4`);
     res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } });
@@ -373,7 +373,7 @@ app.get('/feedback/results.csv', (req, res) => {
   const cols = ['at', ...survey.QUESTIONS.map((q) => q.id)];
   const cell = (v) => `"${String(Array.isArray(v) ? v.join('; ') : v ?? '').replace(/"/g, '""')}"`;
   const rows = [cols.join(','), ...readFeedback().map((r) => cols.map((c) => cell(r[c])).join(','))];
-  res.attachment('little-echoes-feedback.csv').type('text/csv').send(rows.join('\n'));
+  res.attachment('lala-luni-feedback.csv').type('text/csv').send(rows.join('\n'));
 });
 app.get('/feedback/results', (req, res) => {
   if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
@@ -600,7 +600,7 @@ app.get('/admin/users.csv', (req, res) => {
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const onlyMk = 'marketing' in req.query;
   const rows = userRows().filter((r) => !onlyMk || r.marketing === 'yes');
-  res.attachment(onlyMk ? 'little-echoes-marketing-list.csv' : 'little-echoes-users.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
+  res.attachment(onlyMk ? 'lala-luni-marketing-list.csv' : 'lala-luni-users.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
 });
 app.get('/admin/users', (req, res) => {
   if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');

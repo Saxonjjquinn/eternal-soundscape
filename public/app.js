@@ -1008,14 +1008,14 @@
   }
 
   let foldersOn = false; // the server can offer folders (they need sign-in by email)
-  // ---------- your Little Echoes (kept on this device, no account needed) ----------
+  // ---------- your saved soundscapes (kept on this device, no account needed) ----------
   const MINE_KEY = 'le-mine';
   const loadMine = () => { try { const v = JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
   const saveMine = (list) => { try { localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(0, 100))); } catch {} };
   function remember(d) {
     if (!d || !d.id || d.preview) return;
     const list = loadMine().filter((m) => m.id !== d.id);
-    list.unshift({ id: d.id, title: d.title || 'Little Echo', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
+    list.unshift({ id: d.id, title: d.title || 'Soundscape', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
     saveMine(list);
     renderMine();
   }
@@ -1080,7 +1080,7 @@
   $('#deleteDownload').addEventListener('click', async () => {
     if (!delTarget) return;
     const url = `/media/${encodeURIComponent(delTarget.id)}.mp3`;
-    const name = `${(delTarget.title || 'little-echo').replace(/[^\w -]+/g, '').trim() || 'little-echo'}.mp3`;
+    const name = `${(delTarget.title || 'lala-luni').replace(/[^\w -]+/g, '').trim() || 'lala-luni'}.mp3`;
     const btn = $('#deleteDownload');
     btn.disabled = true;
     try {
@@ -1224,7 +1224,7 @@
     $('#videoStatus').textContent = '';
     if (video.id === d.id) return;
     video.id = d.id; video.file = null;
-    const name = `${(d.title || 'little-echoes').replace(/[^\w -]+/g, '').trim() || 'little-echoes'}.mp4`;
+    const name = `${(d.title || 'lala-luni').replace(/[^\w -]+/g, '').trim() || 'lala-luni'}.mp4`;
     video.loading = fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.blob(); })
       .then((b) => { if (video.id === d.id) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
       .catch(() => null);
@@ -1289,7 +1289,7 @@
   function prepareAudio(d) {
     if (audioFile.id === d.id) return;
     audioFile.id = d.id; audioFile.file = null;
-    const name = `${(d.title || 'little-echoes').replace(/[^\w -]+/g, '').trim() || 'little-echoes'}.mp3`;
+    const name = `${(d.title || 'lala-luni').replace(/[^\w -]+/g, '').trim() || 'lala-luni'}.mp3`;
     fetch(d.audioUrl).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === d.id) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
   }
   const isPhone = () => matchMedia('(pointer: coarse)').matches;
@@ -1695,7 +1695,7 @@
   async function openSurvey(afterShare) {
     $('#surveyTitle').textContent = afterShare ? 'Got a minute?' : 'Quick feedback';
     $('#surveyIntro').textContent = afterShare
-      ? 'Thanks for trying Little Echoes! A few taps tell us what to build next. Skip anything you like.'
+      ? 'Thanks for trying LaLa luNi! A few taps tell us what to build next. Skip anything you like.'
       : 'Tap whatever fits. Skip anything you like.';
     $('#surveyForm').hidden = false;
     $('#surveyThanks').hidden = true;
