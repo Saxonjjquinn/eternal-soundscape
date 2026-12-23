@@ -1,6 +1,6 @@
 # Where the music comes from
 
-The pieces were written for Little Echoes (`scripts/make-recorded-music.js`). They are played on these recordings of real instruments. Checked December 2026.
+The pieces were written for LaLa luNi (`scripts/make-recorded-music.js`). They are played on these recordings of real instruments. Checked December 2026.
 
 | Instrument | Recordings | Licence |
 |---|---|---|

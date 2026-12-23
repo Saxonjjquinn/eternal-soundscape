@@ -231,8 +231,8 @@ app.get('/api/soundscapes/:id', (req, res) => {
 });
 
 // Cover art inside the MP3 (what music apps, Files and chats show): their photo,
-// squared, or the Little Echoes cover. Older soundscapes get it on first request.
-const COVER_V = 2; // bump when the cover design changes: MP3 art and share videos are remade
+// squared, or the LaLa luNi cover. Older soundscapes get it on first request.
+const COVER_V = 3; // bump when the cover design changes: MP3 art and share videos are remade
 const coverJobs = new Map();
 function ensureCover(meta) {
   if (meta.cover === COVER_V) return Promise.resolve();
@@ -244,7 +244,7 @@ function ensureCover(meta) {
     if (photo) await ff(['-threads', '1', '-i', path.join(dir, 'photo.jpg'), '-frames:v', '1', '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale=800:800", '-q:v', '4', sq]);
     else await makeCover('square', meta.title, sq);
     await ff(['-i', mp3, '-i', sq, '-map', '0:a', '-map', '1:v', '-c', 'copy', '-disposition:v', 'attached_pic', '-id3v2_version', '3',
-      '-metadata', `title=${meta.title || 'Little Echoes'}`, '-metadata', 'artist=Little Echoes', '-metadata', 'album=Little Echoes',
+      '-metadata', `title=${meta.title || 'LaLa luNi'}`, '-metadata', 'artist=LaLa luNi', '-metadata', 'album=LaLa luNi',
       '-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)', tmp]);
     fs.renameSync(tmp, mp3);
     fs.rmSync(sq, { force: true });
@@ -285,7 +285,7 @@ function makeVideo(meta) {
     const W = 720, H = 1280, one = ['-threads', '1'];
     const picture = meta.photo
       ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
-      : ['-i', await makeCover('vertical', meta.title, path.join(dir, 'cover-v.jpg'))]; // the Little Echoes cover with their name
+      : ['-i', await makeCover('vertical', meta.title, path.join(dir, 'cover-v.jpg'))]; // the LaLa luNi cover with their name
     const bg = path.join(dir, 'bg.mp4');
     if (meta.bgVideo && fs.existsSync(bg)) {
       fs.copyFileSync(bg, seg); // their own video loops under the soundscape
@@ -360,7 +360,7 @@ app.get('/feedback/results.csv', (req, res) => {
   const cols = ['at', ...survey.QUESTIONS.map((q) => q.id)];
   const cell = (v) => `"${String(Array.isArray(v) ? v.join('; ') : v ?? '').replace(/"/g, '""')}"`;
   const rows = [cols.join(','), ...readFeedback().map((r) => cols.map((c) => cell(r[c])).join(','))];
-  res.attachment('little-echoes-feedback.csv').type('text/csv').send(rows.join('\n'));
+  res.attachment('lala-luni-feedback.csv').type('text/csv').send(rows.join('\n'));
 });
 app.get('/feedback/results', (req, res) => {
   if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');

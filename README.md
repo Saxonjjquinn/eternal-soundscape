@@ -1,8 +1,8 @@
-# Little Echoes (prototype)
+# LaLa luNi (prototype)
 
 Parents upload candid recordings of their kids. The app blends them with a soft ambient bed into a soundscape that family can **download as an MP3** or **play from a shareable link** on a tablet, phone or smart display.
 
-*"Little Echoes" is a working name. Change it in `public/index.html`, `public/player.html` and `public/404.html`.*
+*The app name is written "LaLa luNi" (that exact spelling). The Render service and web address still use the old name, `little-echoes`.*
 
 ## The flow
 
@@ -28,7 +28,7 @@ Settings (environment variables):
 | Variable | Default | What it does |
 |---|---|---|
 | `PORT` | `3000` | Port to listen on |
-| `PUBLIC_URL` | taken from the request | Base used in share links, e.g. `https://littleechoes.app` |
+| `PUBLIC_URL` | taken from the request | Base used in share links, e.g. `https://example.com` |
 | `DATA_DIR` | `./data` | Where finished soundscapes are stored |
 | `MAX_JOBS` | `2` | How many mixes run at once |
 | `FFMPEG_PATH` | bundled binary | Use a system ffmpeg instead |
