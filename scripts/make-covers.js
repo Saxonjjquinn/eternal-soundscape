@@ -1,4 +1,4 @@
-// Builds the Little Echoes cover background used when a soundscape has no photo:
+// Builds the LaLa luNi cover background used when a soundscape has no photo:
 // public/cover-vertical.jpg (720x1280, the share video) and
 // public/cover-square.jpg (1000x1000, cover art inside the MP3).
 // Run: node scripts/make-covers.js (needs Playwright + Chromium).
@@ -8,17 +8,18 @@ const { chromium } = require('playwright');
 
 const PUB = path.join(__dirname, '..', 'public');
 const art = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(PUB, 'echo.svg')).toString('base64');
-// Orange, the characters, a stacked Little / Echoes logo, and a clear band in
+const font = 'data:font/ttf;base64,' + fs.readFileSync(path.join(__dirname, '..', 'assets', 'fonts', 'Archivo-ExpandedExtraBold.ttf')).toString('base64');
+// Orange, the characters, a stacked LaLa / luNi logo, and a clear band in
 // the middle where the server writes "I made this '<name>' soundscape..." (src/cover.js, with ffmpeg + libass and assets/fonts).
 const page = (w, h, art_w, top, brand, logo) => `<!doctype html><html><head>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&display=block" rel="stylesheet">
 <style>
+@font-face{font-family:Archivo;src:url(${font})}
 html,body{margin:0;width:${w}px;height:${h}px;background:#ED9B20;color:#37311F;overflow:hidden;position:relative}
 img{position:absolute;left:50%;top:${top}px;width:${art_w}px;transform:translateX(-50%)}
 .brand{position:absolute;left:0;right:0;top:${brand}px;text-align:center}
-h1{margin:0;font:800 ${logo}px/.95 Archivo,sans-serif;font-stretch:125%;letter-spacing:-.03em}
-h1 b{display:block;color:#E4522C;font-weight:800}
-</style></head><body><img id="art" src="${art}"><div class="brand"><h1>Little<b>Echoes</b></h1></div><script>
+h1{margin:0;font:400 ${logo}px/.95 Archivo,sans-serif;letter-spacing:-.03em}
+h1 b{display:block;color:#E4522C;font-weight:400}
+</style></head><body><img id="art" src="${art}"><div class="brand"><h1>LaLa<b>luNi</b></h1></div><script>
 // the orange character would vanish on the orange background: make it cream
 window.recolour = async () => {
   const img = document.getElementById('art'); await img.decode();

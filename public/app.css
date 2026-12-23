@@ -1,4 +1,4 @@
-/* Little Echoes: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
+/* LaLa luNi: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
 :root {
   /* Bauhaus palette (Saxon's reference): cream, mustard, burnt red, dusty blue, charcoal */
   --bg: #DED9BF; /* greyer cream, from Saxon's slider guide */
@@ -14,7 +14,7 @@
   --t-mustard: #EDCE99; --t-red: #E5B19A; --t-blue: #BBC7C9; --t-charcoal: #C5BFB0;
   /* roles (older names kept so the rest of the stylesheet follows) */
   --dusk: var(--charcoal); --lavender: var(--blue); --coral: var(--red); --peachy: var(--mustard);
-  --brand: var(--red); /* Little Echoes brand colour */
+  --brand: var(--red); /* LaLa luNi brand colour */
   --hl: var(--mustard); /* heading highlight blocks */
   --peach: #F3E2BF; /* selected states */
   --head: "Archivo", "Arial Black", Arial, sans-serif; /* wide bold, stand-in for Druk Wide Bold */
@@ -46,7 +46,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 8px; }
 .brand img { width: 46px; height: 34px; object-fit: contain; }
 .brand span { color: var(--brand); }
-.brand .word { display: flex; flex-direction: column; font-weight: inherit; line-height: .9; } /* logo stacked: Little over Echoes */
+.brand .word { display: flex; flex-direction: column; font-weight: inherit; line-height: .9; } /* logo stacked: LaLa over luNi */
 .brand .word span { display: block; }
 .top-right { display: flex; align-items: center; gap: 6px; }
 .chip-btn { border: 1.5px solid #D9C6BA; background: none; border-radius: 999px; padding: 6px 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .05em; font-size: .7rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
@@ -457,7 +457,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .tile-name { font-size: 1.3rem; }
 .ask-sax { margin: 4px 0 10px; font-size: 1rem; color: var(--ink); }
 
-/* ---------- your Little Echoes ---------- */
+/* ---------- your saved soundscapes ---------- */
 .mine { margin-top: 28px; text-align: left; }
 .mine .title { margin: 0 0 2px; }
 .mine-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }

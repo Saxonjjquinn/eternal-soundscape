@@ -1,11 +1,11 @@
 {
-  "name": "little-echoes",
+  "name": "lala-luni",
   "version": "0.1.0",
   "description": "Turn candid recordings of kids into gentle ambient soundscapes to share with family.",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "beds": "node scripts/make-beds.js && node scripts/make-music.js && node scripts/make-moments.js && node scripts/make-recorded-moments.js",
+    "beds": "node scripts/make-beds.js && node scripts/make-music.js && node scripts/make-recorded-music.js && node scripts/make-moments.js && node scripts/make-recorded-moments.js",
     "examples": "node scripts/make-examples.js"
   },
   "dependencies": {

@@ -645,7 +645,9 @@ const outDir = path.join(__dirname, '..', 'public', 'beds');
 fs.mkdirSync(outDir, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'music-'));
 const only = process.argv.slice(2);
+const RECORDED = require('./make-recorded-music').ids; // real instruments now
 for (const [id, fn] of Object.entries(pieces)) {
+  if (RECORDED.includes(id)) continue;
   if (only.length && !only.includes(id)) continue;
   const seed = [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11);
   const t = fn(rng(seed));
