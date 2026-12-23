@@ -12,6 +12,7 @@
     'classical-piano': 'lilac', 'lofi-jazz-house': 'sage', 'sunset-house': 'terracotta', 'lullaby-glow': 'lavender',
     'music-box': 'rose', 'midnight-house': 'sky', 'window-seat': 'stone', 'golden-hour': 'ochre', 'acoustic-porch': 'stone', 'nylon-evening': 'terracotta', 'morning-fingerpick': 'sage', 'guitar-lullaby': 'lavender',
     'lofi-electronic': 'lavender', 'late-night-jazz': 'ochre', 'slow-blues': 'sky',
+    'violin-piano': 'rose', 'evening-strings': 'sky', 'ukulele-morning': 'ochre', 'ukulele-lullaby': 'sage',
     // background sounds
     'gentle-rain': 'sky', 'ocean-waves': 'mint', 'distant-birds': 'butter', 'fan-hum': 'stone',
     'forest-morning': 'sage', 'cosy-fireplace': 'terracotta', 'starry-night': 'lavender',
