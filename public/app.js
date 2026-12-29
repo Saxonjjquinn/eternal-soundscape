@@ -388,6 +388,7 @@
         if (c.url) URL.revokeObjectURL(c.url);
         state.clips.splice(i, 1);
         renderClips();
+        saveDraftSoon();
       });
       if (c.status === 'working') {
         li.insertAdjacentHTML('beforeend', `<span class="busy">${c.isVideo ? 'Taking the sound from your video…' : 'Reading the recording…'}</span>`);
@@ -492,6 +493,7 @@
     c.to = Math.min(c.duration, config.maxClipSeconds);
     c.status = 'ready';
     renderClips();
+    saveDraftSoon();
   }
 
   function addFiles(files) {
@@ -931,6 +933,8 @@
       $('#previewBox').hidden = true;
       $('#previewAudio').removeAttribute('src');
       remember(data);
+      draft.madeFp = draftFp();
+      clearDraft();
       showResult(data);
     } catch (err) {
       showError(err.message);
@@ -1164,6 +1168,7 @@
     $('#progress').hidden = n === 1;
     $('#closeFlow').hidden = true;
     showError('');
+    $('#draftNote').hidden = true;
     window.scrollTo({ top: 0 });
   }
   function openFlow(n) {
@@ -1417,11 +1422,147 @@
   }
   ['#downloadLink', '#copyBtn', '#openLink', '#playerLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
 
+  // ---------- unfinished soundscapes are kept as a draft on this device ----------
+  // Phones often unload a page when you switch to another app, which used to wipe
+  // everything. Now the choices, recordings and photo are kept in this browser's
+  // own storage (IndexedDB) until the soundscape is made, "Start fresh" is tapped,
+  // or 14 days pass. Nothing is uploaded for this: the recordings stay on the device.
+  const DRAFT_DAYS = 14;
+  const DRAFT_MAX_FILE = 150 * 1024 * 1024; // bigger originals aren't kept (decoded clips are small)
+  const DRAFT_KEYS = ['ambience', 'music', 'bgLevel', 'musicLevel', 'voiceLevel', 'vol', 'moments', 'minutes'];
+  const draftSettings = () => JSON.parse(JSON.stringify(Object.fromEntries(DRAFT_KEYS.map((k) => [k, state[k]]))));
+  const DEFAULT_SETTINGS = JSON.stringify(draftSettings());
+  const draft = { on: false, timer: null, madeFp: null, db: null };
+  const rid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  function draftDb() {
+    if (!draft.db) {
+      draft.db = new Promise((res, rej) => {
+        const r = indexedDB.open('le-drafts', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+    return draft.db;
+  }
+  // runs fn(store) in one transaction; resolves with whatever fn's request returned
+  function draftTx(mode, fn) {
+    return draftDb().then((db) => new Promise((res, rej) => {
+      const tx = db.transaction('kv', mode);
+      const req = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => res(req && req.result);
+      tx.onerror = tx.onabort = () => rej(tx.error);
+    }));
+  }
+  const draftFp = () => fingerprint() + '|' + $('#title').value.trim();
+  function saveDraftSoon() {
+    if (!draft.on) return;
+    clearTimeout(draft.timer);
+    draft.timer = setTimeout(saveDraft, 600);
+  }
+  async function saveDraft() {
+    clearTimeout(draft.timer);
+    if (!draft.on || $('#create').hidden) return;
+    if (draft.madeFp && draft.madeFp === draftFp()) return; // already made, nothing new
+    const ready = state.clips.filter((c) => c.status === 'ready');
+    if (!ready.length && !state.photo && !$('#title').value.trim() && JSON.stringify(draftSettings()) === DEFAULT_SETTINGS) return clearDraft();
+    const blobs = [];
+    const rec = { v: 1, savedAt: Date.now(), step: flowStep, title: $('#title').value, plus: state.plus, settings: draftSettings(), clips: [], photo: null };
+    for (const c of ready) {
+      if (!c.draftId && !c.draftSkip) {
+        const blob = c.pcm ? wavBlob(c.pcm, c.rate, c.from, c.to) : c.file;
+        if (blob.size > DRAFT_MAX_FILE) { c.draftSkip = true; continue; }
+        c.draftId = rid();
+        blobs.push([c.draftId, blob]);
+      }
+      if (c.draftId) rec.clips.push({ id: c.draftId, name: c.name, isVideo: !!c.isVideo });
+    }
+    const p = state.photo;
+    if (p && !p.draftSkip) {
+      if (!p.draftId) {
+        if (p.blob.size > DRAFT_MAX_FILE) p.draftSkip = true;
+        else { p.draftId = rid(); blobs.push([p.draftId, p.blob]); }
+      }
+      if (p.draftId) rec.photo = { id: p.draftId, video: !!p.video, name: p.blob.name || '' };
+    }
+    const keep = new Set([...rec.clips.map((c) => 'blob:' + c.id), ...(rec.photo ? ['blob:' + rec.photo.id] : [])]);
+    try {
+      await draftTx('readwrite', (st) => {
+        blobs.forEach(([id, b]) => st.put(b, 'blob:' + id));
+        st.put(rec, 'draft');
+        // tidy away recordings that were removed
+        const keys = st.getAllKeys();
+        keys.onsuccess = () => keys.result.forEach((k) => { if (k !== 'draft' && !keep.has(k)) st.delete(k); });
+      });
+    } catch (err) { report('draft-save', err && err.message); }
+  }
+  function clearDraft() {
+    clearTimeout(draft.timer);
+    return draftTx('readwrite', (st) => st.clear()).catch(() => {});
+  }
+  async function restoreDraft() {
+    let rec;
+    try { rec = await draftTx('readonly', (st) => st.get('draft')); } catch { rec = null; }
+    if (!rec || rec.v !== 1 || Date.now() - rec.savedAt > DRAFT_DAYS * 864e5) { if (rec) clearDraft(); draft.on = true; return; }
+    if (state.clips.length) { draft.on = true; return saveDraftSoon(); } // they already started something new
+    let files = {};
+    try {
+      const ids = [...rec.clips.map((c) => c.id), ...(rec.photo ? [rec.photo.id] : [])];
+      const got = await Promise.all(ids.map((id) => draftTx('readonly', (st) => st.get('blob:' + id))));
+      ids.forEach((id, i) => { if (got[i]) files[id] = got[i]; });
+    } catch { files = {}; }
+    Object.assign(state, rec.settings);
+    $('#title').value = rec.title || '';
+    for (const c of rec.clips) {
+      const b = files[c.id];
+      if (!b) continue;
+      const file = b instanceof File ? b : new File([b], `${c.name}.${(b.type || '').includes('wav') ? 'wav' : 'm4a'}`, { type: b.type });
+      const clip = { file, name: c.name, isVideo: c.isVideo, status: 'working', draftId: c.id };
+      state.clips.push(clip);
+      prepareClip(clip);
+    }
+    const pb = rec.photo && files[rec.photo.id];
+    if (pb) {
+      state.photo = rec.photo.video
+        ? { video: true, blob: pb, url: URL.createObjectURL(pb), size: pb.size, draftId: rec.photo.id }
+        : { blob: pb, url: URL.createObjectURL(pb), src: URL.createObjectURL(pb), size: pb.size, draftId: rec.photo.id };
+    }
+    setPlus(state.plus); // keeps choices valid for the current plan and redraws everything
+    renderPhoto();
+    let step = Math.min(4, Math.max(1, Number(rec.step) || 1));
+    if (!state.clips.length) step = 1;
+    else if (step === 4 && !state.music) step = 3;
+    showStep(step);
+    $('#draftNote').hidden = false;
+    draft.on = true;
+  }
+  function startFresh() {
+    stopAudition(); stopClipPreview();
+    state.clips.forEach((c) => c.url && URL.revokeObjectURL(c.url));
+    state.clips = [];
+    if (state.photo) { URL.revokeObjectURL(state.photo.url); if (state.photo.src) URL.revokeObjectURL(state.photo.src); }
+    state.photo = null;
+    Object.assign(state, JSON.parse(DEFAULT_SETTINGS));
+    $('#title').value = '';
+    preview = null;
+    $('#previewBox').hidden = true;
+    clearDraft();
+    setPlus(state.plus);
+    renderPhoto();
+    showStep(1);
+  }
+  $('#draftFresh').addEventListener('click', startFresh);
+  ['click', 'input', 'change'].forEach((ev) => document.addEventListener(ev, saveDraftSoon, true));
+  // save straight away when the page is hidden (switching apps, locking the phone)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });
+  window.addEventListener('pagehide', () => saveDraft());
+
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;
     setPlus(false);
     // a tester code saved on this device unlocks Plus again, if it still works
-    if (plusCode) checkCode(plusCode).then((ok) => (ok ? setPlus(true) : savePlusCode('')));
+    const plusChecked = plusCode ? checkCode(plusCode).then((ok) => (ok ? setPlus(true) : savePlusCode(''))) : Promise.resolve();
     openFlow(1);
+    plusChecked.then(restoreDraft).catch(() => { draft.on = true; });
   });
 })();
