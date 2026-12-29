@@ -357,10 +357,6 @@
   function renderClips() {
     const max = tier().maxClips;
     const full = state.clips.length >= max;
-    const hint = $('#clipHint');
-    hint.textContent = max === 1
-      ? `Add 1 recording. Upload audio, record in the app, or upload a video and we'll use its sound: kids giggling, playing, singing happy birthday. We use up to ${config.maxClipSeconds} seconds of it.`
-      : `Add up to ${max} recordings. Upload audio, record in the app, or upload a video and we'll use its sound: kids giggling, playing, singing happy birthday. We use up to ${config.maxClipSeconds} seconds from each one.`;
     $('#clipWord').textContent = max === 1 ? 'recording' : 'recordings';
     // the upsell sits outside the upload box, so tapping it doesn't open the file picker
     const ups = $('#clipUpsell');
