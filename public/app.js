@@ -210,7 +210,7 @@
         showError('');
         renderBackground();
         renderMixer();
-        if (flowStep === 2) $('#nextLabel').textContent = state.ambience.length ? NEXT_LABEL[2] : 'Skip to music';
+        setNextLabel();
       }));
     });
     // little moments sit in the same list; they come and go, and don't count towards the sound limit
@@ -220,6 +220,7 @@
         state.moments = on ? state.moments.filter((x) => x !== m.id) : [...state.moments, m.id];
         renderBackground();
         renderMixer();
+        setNextLabel();
       }));
     });
     scatterColours(wrap, 3);
@@ -819,7 +820,7 @@
   function checkReady(forPreview) {
     if (!state.clips.length) return ['Add at least one recording first.', 1];
     if (state.clips.some((c) => c.status !== 'ready')) return ['Hang on, still reading a recording…', 0];
-    if (!state.music) return ['Pick a piece of music to carry on.', 3];
+    if (!state.music) return ['Pick a piece of music to carry on.', 2];
     if (!forPreview && !$('#consent').checked) return ['Please tick the permission box.', 4];
     return '';
   }
@@ -1150,16 +1151,21 @@
 
   // ---------- the 4-step flow ----------
   let flowStep = 1;
-  const NEXT_LABEL = { 1: 'Next: Sounds', 2: 'Next: Music', 3: 'Next: Finish' };
+  const NEXT_LABEL = { 1: 'Next: Music', 2: 'Next: Sounds', 3: 'Next: Finish' };
+  // sounds are optional, so with none chosen the button offers to skip them
+  function setNextLabel() {
+    const skip = flowStep === 3 && !state.ambience.length && !state.moments.length;
+    $('#nextLabel').textContent = skip ? 'Skip to finish' : NEXT_LABEL[flowStep] || 'Next';
+  }
   function showStep(n) {
     flowStep = n;
     document.querySelectorAll('#create .step').forEach((sec) => { sec.hidden = Number(sec.dataset.step) !== n; });
-    if (n === 2) scatterColours($('#bgList'), 3);
-    if (n === 3) scatterColours($('#musicList'), 7);
+    if (n === 2) scatterColours($('#musicList'), 7);
+    if (n === 3) scatterColours($('#bgList'), 3);
     document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('on', i < n));
     $('#nextBtn').hidden = n === 4;
     $('#submitBtn').hidden = n !== 4;
-    $('#nextLabel').textContent = n === 2 && !state.ambience.length && !state.moments.length ? 'Skip to music' : NEXT_LABEL[n] || 'Next';
+    setNextLabel();
     $('#closeFlow').hidden = true;
     showError('');
     window.scrollTo({ top: 0 });
@@ -1196,7 +1202,7 @@
       if (!state.clips.length) return showError('Add at least one recording to carry on.');
       if (state.clips.some((c) => c.status !== 'ready')) return showError('Hang on, still reading a recording…');
     }
-    if (flowStep === 3 && !state.music) return showError('Pick a piece of music to carry on.');
+    if (flowStep === 2 && !state.music) return showError('Pick a piece of music to carry on.');
     stopAudition(); stopClipPreview();
     showStep(flowStep + 1);
   });
