@@ -82,15 +82,14 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .optional { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--muted); }
 
 /* ---------- home ---------- */
-/* one screen, spread top to bottom: Echo, headline, intro, start button */
+/* one screen, spread top to bottom: headline, intro, start button */
 .at-home { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .at-home .top { width: 100%; }
 .at-home main { flex: 1; width: 100%; display: flex; flex-direction: column; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
 .at-home .foot { display: none; }
 .home { flex: 1; display: flex; flex-direction: column; }
 .opener { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; }
-.home .mascot { width: clamp(110px, 24vh, 250px); height: auto; margin-top: 6px; }
-.home h1 { font-size: clamp(2.1rem, min(11.2vw, 7.4vh), 4.6rem); line-height: 1; }
+.home h1 { font-size: clamp(2.1rem, min(12.6vw, 9vh), 5.2rem); line-height: 1; padding-top: clamp(8px, 5vh, 48px); }
 .home .lede { margin: 0; font-size: clamp(1.02rem, 2.3vh, 1.25rem); }
 .start { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: clamp(116px, 20vh, 180px); padding: 16px; border: 0; border-radius: var(--radius); background: var(--card); color: var(--ink); cursor: pointer; }
 .start i { width: 52px; height: 52px; border-radius: 50%; background: var(--charcoal); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 1.5rem; }
@@ -99,7 +98,6 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .home:has(#mine:not([hidden])) .opener { flex: none; min-height: calc(100vh - 146px); min-height: calc(100dvh - 146px); }
 @media (max-height: 640px) {
   .opener { gap: 12px; }
-  .home .mascot { width: 92px; margin-top: 0; }
   .home h1 { font-size: clamp(1.7rem, min(10vw, 7vh), 2.4rem); }
   .home .lede { font-size: 1rem; }
   .start { flex-direction: row; min-height: 76px; padding: 10px 16px; }
