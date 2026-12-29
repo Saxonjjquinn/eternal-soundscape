@@ -1,4 +1,4 @@
-// LaLa luNi flat colour palette: one solid colour per sound.
+// Little HumBub flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
   // bright brand palette: mustard, burnt red, dusty blue, charcoal
