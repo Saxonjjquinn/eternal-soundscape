@@ -273,7 +273,7 @@ app.get('/media/:file', async (req, res) => {
   if (!meta) return res.status(404).send('Not found');
   await ensureCover(meta).catch((e) => console.error('cover failed', id, e.message));
   const file = path.join(STORE, id, 'soundscape.mp3');
-  if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to LaLa luNi to download this.');
+  if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little HumBub to download this.');
   if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp3`);
   res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); // supports range requests for seeking
 });
@@ -320,7 +320,7 @@ app.get('/video/:file', async (req, res) => {
   const meta = readMeta(req.params.file.replace(/\.mp4$/, ''));
   if (!meta) return res.status(404).send('Not found');
   try {
-    if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to LaLa luNi to download this.');
+    if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little HumBub to download this.');
     const file = await makeVideo(meta);
     if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp4`);
     res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } });
@@ -600,7 +600,7 @@ app.get('/admin/users.csv', (req, res) => {
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const onlyMk = 'marketing' in req.query;
   const rows = userRows().filter((r) => !onlyMk || r.marketing === 'yes');
-  res.attachment(onlyMk ? 'lala-luni-marketing-list.csv' : 'lala-luni-users.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
+  res.attachment(onlyMk ? 'little-humbub-marketing-list.csv' : 'little-humbub-users.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
 });
 app.get('/admin/users', (req, res) => {
   if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
