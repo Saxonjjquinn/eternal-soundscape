@@ -527,3 +527,4 @@ button.mine-item { border: 0; text-align: left; cursor: pointer; width: 100%; }
 #saveToNew { margin-top: 10px; }
 #resultFolderLabel { font-weight: inherit; min-width: 0; overflow-wrap: anywhere; }
 #folders { margin-bottom: 18px; }
+.acct-line a { color: inherit; }

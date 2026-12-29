@@ -1351,14 +1351,21 @@
     $('#loginTop').textContent = user ? 'Account' : 'Log in';
     $('#loginTop').setAttribute('aria-label', user ? `Account (${user.email})` : 'Log in');
     document.querySelectorAll('.acct-line').forEach((el) => {
-      el.hidden = !user && el.hasAttribute('data-signed-in-only');
+      // the home line shows only the Privacy link until they sign in (Log in is in the top bar)
+      const homeLine = el.hasAttribute('data-signed-in-only');
+      el.hidden = false;
       el.innerHTML = '';
-      if (user) el.append(`Signed in as ${user.email} · `);
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'link-btn'; b.textContent = user ? 'Account' : 'Sign in';
-      b.addEventListener('click', openAccount);
-      el.append(b);
-      if (!user) el.append(' to download and share');
+      if (user || !homeLine) {
+        if (user) el.append(`Signed in as ${user.email} · `);
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'link-btn'; b.textContent = user ? 'Account' : 'Sign in';
+        b.addEventListener('click', openAccount);
+        el.append(b);
+        el.append(user ? ' · ' : ' to download and share · ');
+      }
+      const priv = document.createElement('a');
+      priv.href = '/privacy'; priv.textContent = 'Privacy';
+      el.append(priv);
     });
     loadFolders();
   }
