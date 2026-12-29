@@ -1162,8 +1162,15 @@
     $('#nextLabel').textContent = n === 2 && !state.ambience.length && !state.moments.length ? 'Skip to music' : NEXT_LABEL[n] || 'Next';
     $('#closeFlow').hidden = true;
     showError('');
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    $('#page').scrollTo({ top: 0, behavior: 'instant' });
   }
+  // iPhones slide the whole window up for the keyboard and don't always slide it back
+  document.addEventListener('focusout', () => setTimeout(() => {
+    const el = document.activeElement;
+    const typing = el && el.matches('input.text, textarea');
+    if (!typing && document.body.classList.contains('in-flow')) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, 100));
   function openFlow(n) {
     $('#home').hidden = true;
     $('#result').hidden = true;
