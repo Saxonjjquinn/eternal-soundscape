@@ -1125,7 +1125,7 @@
     h.textContent = words.slice(0, cut).join(' ') + ' ';
     const rest = document.createElement('span');
     rest.textContent = words.slice(cut).join(' ');
-    h.appendChild(rest);
+    if (rest.textContent) h.appendChild(rest); // one-word names have nothing to highlight
     const momentNames = (Array.isArray(d.moments) ? d.moments : d.moments ? [d.moments] : []).map((m) => (config.moments.find((x) => x.id === (m.id || m)) || {}).name);
     $('#resultParts').textContent = [...ids.map((id) => (themeById(id) || {}).name), ...momentNames].filter(Boolean).join(' · ');
     const secs = Number(d.seconds) || 0;
