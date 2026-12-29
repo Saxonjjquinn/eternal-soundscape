@@ -1,8 +1,8 @@
-# LaLa luNi (prototype)
+# Little HumBub (prototype)
 
 Parents upload candid recordings of their kids. The app blends them with a soft ambient bed into a soundscape that family can **download as an MP3** or **play from a shareable link** on a tablet, phone or smart display.
 
-*The app name is written "LaLa luNi" (that exact spelling). The Render service and web address still use the old name, `little-echoes`.*
+*The app name is written "Little HumBub" (that exact spelling). The Render service and web address still use the old name, `little-echoes`.*
 
 ## The flow
 
