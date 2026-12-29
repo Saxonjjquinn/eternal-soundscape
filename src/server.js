@@ -227,7 +227,7 @@ app.post('/api/soundscapes/:id/keep', express.json(), (req, res) => {
 app.get('/api/soundscapes/:id', (req, res) => {
   const meta = readMeta(req.params.id);
   if (!meta) return res.status(404).json({ error: 'Not found' });
-  res.json({ ...meta, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` });
+  res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${meta.id}`, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` });
 });
 
 // Cover art inside the MP3 (what music apps, Files and chats show): their photo,

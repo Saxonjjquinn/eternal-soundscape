@@ -1026,6 +1026,8 @@
       a.href = m.url;
       a.target = '_blank';
       a.rel = 'noopener';
+      // closing the player lands on this soundscape's share/save screen
+      a.addEventListener('click', () => { setMadeUrl(m.id); showSaved(); });
       const pic = document.createElement('span');
       pic.className = 'mine-pic';
       if (m.photo) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(m.id)}.jpg)`;
@@ -1086,15 +1088,37 @@
     } finally { btn.disabled = false; }
   });
 
-  function showResult(d) {
+  // The share/save screen has its own address (/?made=<id>), so coming back from
+  // the player, or refreshing, shows it again instead of the opening screen.
+  const madeId = () => new URLSearchParams(location.search).get('made');
+  function setMadeUrl(id) {
+    try { history.replaceState(null, '', id ? `/?made=${encodeURIComponent(id)}` : '/'); } catch {}
+  }
+  // Show the share/save screen for the soundscape in the address.
+  async function showSaved() {
+    const id = madeId();
+    if (!id) return;
+    let d = null;
+    try {
+      const r = await fetch(`/api/soundscapes/${encodeURIComponent(id)}`);
+      if (r.ok) d = await r.json();
+    } catch {}
+    if (madeId() !== id) return; // they've moved on while it loaded
+    if (d) showResult(d, true); else goHome();
+  }
+  // saved: opened again from the server, so its recordings aren't here to change
+  function showResult(d, saved = false) {
     closeFlowUi();
+    setMadeUrl(d.id);
+    $('#tweakBtn').parentElement.hidden = saved;
+    document.body.classList.remove('at-home');
     $('#home').hidden = true;
     $('#result').hidden = false;
     $('#closeFlow').hidden = true;
     const ids = [...(d.layers || []).map((l) => l.id)];
     const main = ids.find((id) => (themeById(id) || {}).kind !== 'music') || ids[0] || d.theme;
     $('#resultCard').style.background = flatColor(main);
-    $('#resultBadge').textContent = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    $('#resultBadge').textContent = new Date(d.createdAt || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     const words = (d.title || '').trim().split(/\s+/);
     const cut = Math.max(1, Math.ceil(words.length / 2));
     const h = $('#resultTitle');
@@ -1124,7 +1148,7 @@
       $('#shareLabel').textContent = 'Link copied';
       setTimeout(() => ($('#shareLabel').textContent = 'Share with loved ones or upload'), 1800);
     };
-    setCardMedia();
+    setCardMedia(saved ? d.photo && { url: `/photo/${encodeURIComponent(d.id)}.jpg` } : state.photo);
     $('#social').hidden = true;
     $('#videoToggle').setAttribute('aria-expanded', 'false');
     renderTimeline(d);
@@ -1174,6 +1198,7 @@
     if (!typing && document.body.classList.contains('in-flow')) window.scrollTo({ top: 0, behavior: 'instant' });
   }, 100));
   function openFlow(n) {
+    setMadeUrl(null);
     $('#home').hidden = true;
     $('#result').hidden = true;
     $('#create').hidden = false;
@@ -1189,6 +1214,7 @@
   }
   // back to the opening screen, keeping whatever has been added so far
   function goHome() {
+    setMadeUrl(null);
     closeFlowUi();
     $('#resultAudio').pause();
     $('#result').hidden = true;
@@ -1260,11 +1286,10 @@
   $('#saveVideo').addEventListener('click', (e) => { shareInstead(e, video.file); askAfterShare(); });
 
   // The result card shows their photo, or a still of their video, behind the title.
-  function setCardMedia() {
+  function setCardMedia(p) {
     const card = $('#resultCard');
     card.querySelectorAll('.rc-media').forEach((n) => n.remove());
     card.classList.remove('has-media');
-    const p = state.photo;
     if (!p) return;
     let m;
     if (p.video) {
@@ -1427,9 +1452,13 @@
   }
   ['#downloadLink', '#copyBtn', '#openLink', '#playerLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
 
+  if (madeId()) $('#home').hidden = true; // no flash of the opening screen first
+  // back from the player to a page the browser kept as it was
+  window.addEventListener('pageshow', (e) => { if (e.persisted && $('#result').hidden) showSaved(); });
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;
     setPlus(false);
+    showSaved();
     // a tester code saved on this device unlocks Plus again, if it still works
     if (plusCode) checkCode(plusCode).then((ok) => (ok ? setPlus(true) : savePlusCode('')));
   });

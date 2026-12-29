@@ -129,15 +129,22 @@
       let loopOn = true;
 
       document.getElementById('download').href = d.downloadUrl;
-      // Close (×): shown when they came here from Little HumBub, goes back there
+      // Close (×). When they came here from Little HumBub it goes back to the
+      // share/save screen for this soundscape (the app keeps it in its address as
+      // ?made=<id>), or to whichever other page of ours they came from.
       const closeBtn = document.getElementById('close');
+      // Opened straight from its link, on the device that made it: same place.
+      // Anyone else's × is a plain link to the opening screen.
+      try { if (JSON.parse(localStorage.getItem('le-mine') || '[]').some((m) => m.id === d.id)) closeBtn.href = `/?made=${encodeURIComponent(d.id)}`; } catch {}
       if (document.referrer && new URL(document.referrer).origin === location.origin) {
         closeBtn.hidden = false;
         closeBtn.addEventListener('click', (e) => {
           e.preventDefault();
           if (history.length > 1) return history.back();
           window.close(); // works for a tab that was opened from the app
-          setTimeout(() => { location.href = '/'; }, 300); // if the browser said no
+          const from = new URL(document.referrer);
+          const back = from.pathname === '/' ? `/?made=${encodeURIComponent(d.id)}` : from.href;
+          setTimeout(() => { location.href = back; }, 300); // if the browser said no
         });
       }
       // On phones, Download opens the share sheet (Save to Files and so on, with
