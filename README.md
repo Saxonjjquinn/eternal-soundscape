@@ -1,8 +1,8 @@
-# LaLa luNi (prototype)
+# Little HumBub (prototype)
 
 Parents upload candid recordings of their kids. The app blends them with a soft ambient bed into a soundscape that family can **download as an MP3** or **play from a shareable link** on a tablet, phone or smart display.
 
-*The app name is written "LaLa luNi" (that exact spelling). The Render service and web address still use the old name, `little-echoes`.*
+*The app name is written "Little HumBub" (that exact spelling). The Render service and web address still use the old name, `little-echoes`.*
 
 ## The flow
 
@@ -33,7 +33,7 @@ Settings (environment variables):
 | `MAX_JOBS` | `2` | How many mixes run at once |
 | `FFMPEG_PATH` | bundled binary | Use a system ffmpeg instead |
 | `RESEND_API_KEY` | none | Sends sign-in codes by email through Resend. Without it, sign-in takes the email without checking it (marked "not verified") |
-| `EMAIL_FROM` | `LaLa luNi <onboarding@resend.dev>` | Sender for sign-in emails; must be on a domain verified in Resend |
+| `EMAIL_FROM` | `Little HumBub <onboarding@resend.dev>` | Sender for sign-in emails; must be on a domain verified in Resend |
 | `EMAIL_REPLY_TO` | none | Where replies to sign-in emails go (privacy requests) |
 | `GOOGLE_CLIENT_ID` | none | Shows "Continue with Google" in the sign-in box |
 | `FEEDBACK_KEY` | built-in passcode | Key for `/feedback/results` and `/admin/users` |
