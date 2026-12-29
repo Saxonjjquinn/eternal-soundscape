@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Archivo:wdth,wght@125,800;125,900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
 </head>
-<body>
+<body class="at-home">
   <header class="top">
     <a class="brand" href="/" aria-label="Little HumBub"><img src="/echo.svg" alt=""><b class="word">Little <span>HumBub</span></b></a>
     <div class="top-right">
@@ -35,35 +35,39 @@
 
   <main>
     <!-- ================= home ================= -->
-    <!-- Home with example mixes: kept for a later version, not shown in V1 -->
-    <section class="home" id="home" hidden>
-      <div class="hero">
-        <h1>Little voices, <span>softly filling the room.</span></h1>
-        <p class="lede">Share a few candid recordings of your kids: the giggles, the rambling stories, the small loving moments. We weave them into soft music and gentle ambient sound. Download it, or send a link that plays on any tablet or speaker.</p>
-        <button class="btn primary big arrow" id="startBtn" type="button">Start with a recording <i aria-hidden="true">→</i></button>
-        <ol class="how">
-          <li><b>01</b>Add a clip</li>
-          <li><b>02</b>Pick sounds</li>
-          <li><b>03</b>Send to family</li>
-        </ol>
+    <!-- One screen: headline, intro and the button to step 1. Saved soundscapes, if any, sit underneath -->
+    <section class="home" id="home">
+      <div class="opener">
+        <img class="mascot" src="/echo.svg" alt="">
+        <h1>Little <span>HumBub’s</span> softly filling the room</h1>
+        <p class="lede">Create simple ambient soundscapes of your little ones, woven into soft music and gentle sounds to play at home or send to family.</p>
+        <button class="start" id="startBtn" type="button"><i aria-hidden="true">→</i><b>Let’s create</b></button>
       </div>
-
-      <section class="block" id="combos">
-        <div class="label-row"><h2 class="label">Have a listen</h2><span class="muted small">Pick one you love and just add your recording</span></div>
-        <div class="stack" id="comboList"></div>
-      </section>
+      <div class="mine" id="mine" hidden>
+        <h2 class="title plain">Your saved HumBubs</h2>
+        <p class="muted small">Saved on this device. Tap one to play or share it again.</p>
+        <ul class="mine-list" id="mineList"></ul>
+      </div>
+      <div class="mine" id="folders" hidden>
+        <h2 class="title plain">Folders</h2>
+        <p class="muted small">Group recordings, like "Grandparents", and send one link that plays them all like an album.</p>
+        <ul class="mine-list" id="folderList"></ul>
+        <button type="button" class="btn wide folder-gate" id="newFolderBtn">＋ New folder</button>
+      </div>
+      <p class="muted small acct-line" data-signed-in-only hidden></p>
+    </section>
+    <!-- Example mixes: kept for a later version, not shown in V1 -->
+    <section class="block" id="combos" hidden>
+      <div class="label-row"><h2 class="label">Have a listen</h2><span class="muted small">Pick one you love and just add your recording</span></div>
+      <div class="stack" id="comboList"></div>
     </section>
 
     <!-- ================= create (4 steps) ================= -->
-    <form id="create" class="flow" novalidate>
+    <form id="create" class="flow" novalidate hidden>
       <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
       <section class="step" data-step="1">
-        <div class="intro">
-          <img class="mascot" src="/echo.svg" alt="">
-          <h1>Little <span>voices</span>, softly filling the room.</h1>
-          <p class="lede">Add a few candid recordings of your kids. We weave them into soft music and gentle sound to play at home or send to family.</p>
-        </div>
+        <p class="label">Step 1 of 4</p>
         <label class="drop" id="drop">
           <input type="file" id="fileInput" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm,.mp4,.mov,.caf" multiple hidden>
           <span class="drop-icon" aria-hidden="true">＋</span>
@@ -78,18 +82,6 @@
           <span class="muted small" id="recordStatus"></span>
         </div>
         <ul class="clips" id="clipList"></ul>
-        <div class="mine" id="mine" hidden>
-          <h2 class="title plain">Your soundscapes</h2>
-          <p class="muted small">Saved on this device. Tap one to play or share it again.</p>
-          <ul class="mine-list" id="mineList"></ul>
-        </div>
-        <div class="mine" id="folders" hidden>
-          <h2 class="title plain">Folders</h2>
-          <p class="muted small">Group recordings, like "Grandparents", and send one link that plays them all like an album.</p>
-          <ul class="mine-list" id="folderList"></ul>
-          <button type="button" class="btn wide folder-gate" id="newFolderBtn">＋ New folder</button>
-        </div>
-        <p class="muted small acct-line" data-signed-in-only hidden></p>
         <div class="subq" hidden>
           <div class="label-row"><span class="vol-label">Volume</span></div>
           <div class="levels" id="voiceLevel" role="radiogroup" aria-label="Recording volume"></div>
