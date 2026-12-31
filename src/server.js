@@ -345,7 +345,7 @@ app.get('/media/:file', async (req, res) => {
   if (!meta) return res.status(404).send('Not found');
   await ensureCover(meta).catch((e) => console.error('cover failed', id, e.message));
   const file = path.join(STORE, id, 'soundscape.mp3');
-  if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little HumBub to download this.');
+  if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little HumBub’s to download this.');
   if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp3`);
   res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); // supports range requests for seeking
 });
@@ -393,7 +393,7 @@ app.get('/video/:file', async (req, res) => {
   const meta = readMeta(req.params.file.replace(/\.mp4$/, ''));
   if (!meta) return res.status(404).send('Not found');
   try {
-    if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little HumBub to download this.');
+    if ('download' in req.query && !shareable(meta)) return res.status(403).send('Sign in to Little HumBub’s to download this.');
     const file = await makeVideo(meta);
     if ('download' in req.query) res.attachment(`${slug(meta.title)}.mp4`);
     res.sendFile(file, { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } });
