@@ -1,14 +1,15 @@
 // Little HumBub flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
-  // Saxon's palette: peach, bright orange, deep yellow, deep green
-  const S = '#F5B78E', O = '#FA4500', Y = '#F2A900', G = '#1D661D';
+  // Saxon's palette, from their reference picture: pink, lilac, light yellow-green, mauve
+  // Pink is left out here: it is the Share button's colour, right under the finished card.
+  const L = '#A9A5C9', Y = '#D6D2A3', V = '#967A6F';
   const P = {
-    lavender: S, stone: Y, terracotta: O, butter: Y,
-    sage: G, rose: S, lilac: S, ochre: Y, sky: O, mint: G,
+    lavender: L, stone: V, terracotta: L, butter: Y,
+    sage: Y, rose: L, lilac: L, ochre: Y, sky: V, mint: L,
   };
   // Text that reads well on each colour
-  const textOn = (c) => (c === G ? '#FFFFFF' : c === O ? '#0A1409' : '#183117');
+  const textOn = (c) => (c === V ? '#0B140B' : '#1A2C19');
   const BY_ID = {
     // music
     'classical-piano': 'lilac', 'lofi-jazz-house': 'sage', 'sunset-house': 'terracotta', 'lullaby-glow': 'lavender',

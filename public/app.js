@@ -4,7 +4,7 @@
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const LENGTHS = ['auto', 1, 2, 3]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
-  const CLIP_COLORS = ['#FA4500', '#F2A900', '#F5B78E', '#1D661D']; // the app palette
+  const CLIP_COLORS = ['#F2CBC6', '#D6D2A3', '#A9A5C9', '#967A6F']; // the app palette
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
@@ -164,10 +164,9 @@
   }
   // on the free plan, the unlocked sounds come first
   const freeFirst = (x, y) => (state.plus ? 0 : (y.free ? 1 : 0) - (x.free ? 1 : 0));
-  // Scatter the five palette colours over a tile grid, poster-style: random, but never
+  // Scatter the four palette colours over a tile grid, poster-style: random, but never
   // the same as the tile to the left or the one above.
-  const TILE_COLOURS = ['c-peach', 'c-navy', 'c-orange', 'c-green', 'c-yellow'];
-  const DARK_TILES = ['c-navy', 'c-green']; // never side by side: they would blur together
+  const TILE_COLOURS = ['c-pink', 'c-lilac', 'c-lime', 'c-mauve'];
   function scatterColours(wrap, seed) {
     const tiles = [...wrap.children];
     const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);
@@ -177,9 +176,8 @@
     tiles.forEach((el, i) => {
       const left = i % cols ? picked[i - 1] : null;
       const up = i >= cols ? picked[i - cols] : null;
-      const upTwo = i >= cols * 2 ? picked[i - cols * 2] : null; // so all five colours show up early
-      const options = TILE_COLOURS.filter((c) => c !== left && c !== up && c !== upTwo
-        && !(DARK_TILES.includes(c) && (DARK_TILES.includes(left) || DARK_TILES.includes(up))));
+      const upTwo = i >= cols * 2 ? picked[i - cols * 2] : null; // so all four colours show up early
+      const options = TILE_COLOURS.filter((c) => c !== left && c !== up && c !== upTwo);
       const c = options[Math.floor(rand() * options.length)];
       picked.push(c);
       TILE_COLOURS.forEach((k) => el.classList.remove(k));
