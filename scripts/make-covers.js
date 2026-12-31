@@ -1,4 +1,4 @@
-// Builds the Little HumBub cover background used when a soundscape has no photo:
+// Builds the Little HumBub’s cover background used when a soundscape has no photo:
 // public/cover-vertical.jpg (720x1280, the share video) and
 // public/cover-square.jpg (1000x1000, cover art inside the MP3).
 // Run: node scripts/make-covers.js (needs Playwright + Chromium).
@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const PUB = path.join(__dirname, '..', 'public');
 const art = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(PUB, 'echo.svg')).toString('base64');
 const font = 'data:font/ttf;base64,' + fs.readFileSync(path.join(__dirname, '..', 'assets', 'fonts', 'Archivo-ExpandedExtraBold.ttf')).toString('base64');
-// Orange, the characters, a stacked Little / HumBub logo, and a clear band in
+// Orange, the characters, a stacked Little / HumBub’s logo, and a clear band in
 // the middle where the server writes "I made this '<name>' soundscape..." (src/cover.js, with ffmpeg + libass and assets/fonts).
 const page = (w, h, art_w, top, brand, logo) => `<!doctype html><html><head>
 <style>
@@ -19,7 +19,7 @@ img{position:absolute;left:50%;top:${top}px;width:${art_w}px;transform:translate
 .brand{position:absolute;left:0;right:0;top:${brand}px;text-align:center}
 h1{margin:0;font:400 ${logo}px/.95 Archivo,sans-serif;letter-spacing:-.03em}
 h1 b{display:block;color:#E4522C;font-weight:400}
-</style></head><body><img id="art" src="${art}"><div class="brand"><h1>Little<b>HumBub</b></h1></div><script>
+</style></head><body><img id="art" src="${art}"><div class="brand"><h1>Little<b>HumBub’s</b></h1></div><script>
 // the orange character would vanish on the orange background: make it cream
 window.recolour = async () => {
   const img = document.getElementById('art'); await img.decode();

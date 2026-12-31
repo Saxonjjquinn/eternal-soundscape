@@ -1,4 +1,4 @@
-/* Little HumBub: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
+/* Little HumBub’s: flat colours, bold rounded shapes, no gradients or shadows. Echo (public/echo.svg) is our own character. */
 :root {
   color-scheme: light;
   /* Saxon's palette (31 Dec 2026), sampled from their stacked-shapes picture: its off-white, slightly warmer, and its six colours */
@@ -48,7 +48,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 8px; }
 .brand img { width: 54px; height: 40px; object-fit: contain; }
 .brand span { color: var(--brand); }
-.brand .word { display: flex; flex-direction: column; font-weight: inherit; line-height: .9; } /* logo stacked: Little over HumBub */
+.brand .word { display: flex; flex-direction: column; font-weight: inherit; line-height: .9; } /* logo stacked: Little over HumBub’s */
 .brand .word span { display: block; }
 .top-right { display: flex; align-items: center; gap: 6px; }
 .chip-btn { border: 1.5px solid var(--line); background: none; border-radius: 999px; padding: 6px 11px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .05em; font-size: .7rem; font-weight: 500; cursor: pointer; white-space: nowrap; }
@@ -457,6 +457,19 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* result page: the faded timeline bars looked like inactive sliders */
 .timeline, .timeline:not([hidden]) { display: none; }
 .brand { font-size: 1.05rem; letter-spacing: -0.02em; }
+/* keep the logo and both top buttons on one line on phones */
+@media (max-width: 400px) {
+  .top { gap: 6px; }
+  .brand { gap: 6px; font-size: 1rem; }
+  .brand img { width: 48px; height: 36px; }
+  .top .chip-btn { padding: 6px 9px; font-size: .68rem; }
+}
+@media (max-width: 370px) {
+  .brand { gap: 5px; font-size: .8rem; }
+  .brand img { width: 36px; height: 28px; }
+  .top-right { gap: 4px; }
+  .top .chip-btn { padding: 5px 7px; font-size: .62rem; }
+}
 .three .btn { white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 .mix-row { grid-template-columns: 5.6em minmax(0, 1fr); }
 .mix-name { font-size: 1.05rem; overflow: visible; text-overflow: clip; white-space: nowrap; }
