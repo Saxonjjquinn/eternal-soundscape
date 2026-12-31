@@ -1,12 +1,14 @@
 // Little HumBub flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
-  // Saxon's palette: soft salmon, bright orange, marigold, sage, dusty blue (all take dark text)
-  const S = '#F4BFA6', O = '#FA4500', M = '#F6B23C', G = '#A9C08F', B = '#8FBAC4';
+  // Saxon's palette: peach, bright orange, deep yellow, deep green
+  const S = '#F5B78E', O = '#FA4500', Y = '#F2A900', G = '#1D661D';
   const P = {
-    lavender: B, stone: S, terracotta: O, butter: M,
-    sage: G, rose: S, lilac: S, ochre: M, sky: B, mint: G,
+    lavender: S, stone: Y, terracotta: O, butter: Y,
+    sage: G, rose: S, lilac: S, ochre: Y, sky: O, mint: G,
   };
+  // Text that reads well on each colour
+  const textOn = (c) => (c === G ? '#FFFFFF' : c === O ? '#0A1409' : '#183117');
   const BY_ID = {
     // music
     'classical-piano': 'lilac', 'lofi-jazz-house': 'sage', 'sunset-house': 'terracotta', 'lullaby-glow': 'lavender',
@@ -32,5 +34,5 @@
     const first = (words[0] || '?')[0], last = words.length > 1 ? words[words.length - 1][0] : '';
     return (first + last).toUpperCase();
   }
-  window.LE_PALETTE = { colors: P, flatColor, soundLetter };
+  window.LE_PALETTE = { colors: P, flatColor, textOn, soundLetter };
 })();
