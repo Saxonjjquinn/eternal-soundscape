@@ -8,13 +8,13 @@
   <meta property="og:title" content="{{TITLE}}">
   <meta property="og:description" content="A {{THEME_NAME}} soundscape made with Little HumBub. Tap to listen.">
   {{OG_IMAGE}}
-  <meta name="theme-color" content="{{C1}}">
+  <meta name="theme-color" content="#183117">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Archivo:wdth,wght@125,800;125,900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
   <style>
-    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #4889A7; --ink: #37311F; --bg: #DED9BF; }
+    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #F4BFA6; --ink: #FBF1E1; --dark: #183117; --bg: #183117; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
@@ -27,7 +27,7 @@
     .eyebrow { opacity: .7; letter-spacing: .07em; text-transform: uppercase; font-family: 'DM Mono', monospace; font-size: .72rem; font-weight: 500; margin: 0 0 10px; }
     h1 { font-family: "Archivo", "Arial Black", Arial, sans-serif; font-stretch: 125%; font-weight: 800; letter-spacing: -0.03em; font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0 0 30px; line-height: 1; max-width: 14em; }
     .orb-wrap { position: relative; width: min(66vw, 320px); aspect-ratio: 1; margin-bottom: 26px; }
-    .orb { position: absolute; inset: 4%; border-radius: 50%; background: color-mix(in srgb, var(--flat) 45%, #fff); transition: transform 1s ease; }
+    .orb { position: absolute; inset: 4%; border-radius: 50%; background: var(--flat); transition: transform 1s ease; }
     .has-photo .orb { background: var(--flat); }
     .orb-wrap::before { content: none; }
     .playing .orb { animation: breathe 7s ease-in-out infinite; }
@@ -35,10 +35,10 @@
     @media (prefers-reduced-motion: reduce) { .playing .orb { animation: none; } }
     .big-play {
       position: absolute; inset: 0; margin: auto; width: 34%; height: 34%; border-radius: 28%; border: none; cursor: pointer;
-      background: #fff; color: var(--ink); display: grid; place-items: center;
+      background: #FBF1E1; color: var(--dark); display: grid; place-items: center;
     }
     .big-play svg { width: 38%; height: 38%; }
-    .big-play:focus-visible, .ctl:focus-visible { outline: 3px solid #E4522C; outline-offset: 4px; }
+    .big-play:focus-visible, .ctl:focus-visible { outline: 3px solid #F6B23C; outline-offset: 4px; }
     .time { font-variant-numeric: tabular-nums; font-weight: 600; margin-bottom: 10px; }
     .bar { width: min(90vw, 420px); height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; margin-bottom: 26px; }
     .bar span { display: block; height: 100%; width: 0; background: currentColor; }
@@ -47,15 +47,15 @@
       min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; background: none;
       color: inherit; font: inherit; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
     }
-    .ctl[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
+    .ctl[aria-pressed="true"] { background: #FBF1E1; color: var(--dark); border-color: #FBF1E1; }
     .vol { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; font-weight: 600; }
     .vol input { width: 110px; accent-color: var(--ink); }
     footer { margin-top: 34px; opacity: .6; font-size: .85rem; font-weight: 600; }
     footer a { color: inherit; }
     /* a family photo or video behind everything, softly darkened so the text stays readable */
     .has-photo { background: #1b1724; color: #fff; }
-    .has-photo .ctl[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
-    .has-photo .big-play { background: #fff; color: var(--ink); }
+    .has-photo .ctl[aria-pressed="true"] { background: #FBF1E1; color: var(--dark); border-color: #FBF1E1; }
+    .has-photo .big-play { background: #FBF1E1; color: var(--dark); }
     .has-photo .vol input { accent-color: #fff; }
     .has-photo::before {
       content: ''; position: fixed; inset: 0; z-index: -1;
@@ -68,8 +68,8 @@
     .close { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: inherit; text-decoration: none; font-size: 1.4rem; line-height: 1; border: 1.5px solid currentColor; }
     .has-photo .orb, .has-video .orb { opacity: .5; }
     .has-video { background: #1b1724; color: #fff; }
-    .has-video .ctl[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
-    .has-video .big-play { background: #fff; color: var(--ink); }
+    .has-video .ctl[aria-pressed="true"] { background: #FBF1E1; color: var(--dark); border-color: #FBF1E1; }
+    .has-video .big-play { background: #FBF1E1; color: var(--dark); }
     .has-photo h1, .has-photo .eyebrow, .has-photo .time { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
   </style>
 </head>
@@ -112,10 +112,6 @@
         const main = ids.find((id) => !/piano|house|glow|box|seat|hour|electronic|jazz|blues/.test(id)) || ids[0] || d.theme;
         const flat = window.LE_PALETTE.flatColor(main);
         document.documentElement.style.setProperty('--flat', flat);
-        if (!document.body.classList.contains('has-photo') && !document.body.classList.contains('has-video')) {
-          document.body.style.background = flat;
-          const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = flat;
-        }
       } catch {}
       const audio = document.getElementById('audio');
       const play = document.getElementById('play');
