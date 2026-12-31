@@ -4,7 +4,7 @@
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const LENGTHS = ['auto', 1, 2, 3]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
-  const CLIP_COLORS = ['#E4522C', '#4889A7', '#ED9B20', '#37311F', '#E4522C', '#4889A7', '#ED9B20', '#37311F']; // Bauhaus palette
+  const CLIP_COLORS = ['#D63A32', '#293E93', '#FBE44F', '#408D6F', '#E8A5B8', '#852D2B']; // the app palette
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
@@ -20,7 +20,7 @@
   const noiseTrim = (id) => ((config.themes.find((t) => t.id === id) || {}).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
   // simple line lock icon; takes the text colour (white on dark tiles, charcoal on mustard)
   const LOCK = '<svg class="lock-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  const { flatColor } = window.LE_PALETTE;
+  const { flatColor, textOn } = window.LE_PALETTE;
   const LEVEL_NAMES = { 0.25: 'Very soft', 0.5: 'Soft', 0.75: 'Medium', 1: 'Full' };
 
   // ---------- listening to sounds (the ▶ on each card, and volume changes) ----------
@@ -164,27 +164,15 @@
   }
   // on the free plan, the unlocked sounds come first
   const freeFirst = (x, y) => (state.plus ? 0 : (y.free ? 1 : 0) - (x.free ? 1 : 0));
-  // Scatter the four palette colours over a tile grid, poster-style: random, but never
-  // the same as the tile to the left or the one above.
-  const TILE_COLOURS = ['c-mustard', 'c-red', 'c-blue', 'c-charcoal'];
-  function scatterColours(wrap, seed) {
-    const tiles = [...wrap.children];
-    const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);
-    let r = seed;
-    const rand = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
-    const picked = [];
-    tiles.forEach((el, i) => {
-      const left = i % cols ? picked[i - 1] : null;
-      const up = i >= cols ? picked[i - cols] : null;
-      const options = TILE_COLOURS.filter((c) => c !== left && c !== up);
-      const c = options[Math.floor(rand() * options.length)];
-      picked.push(c);
-      TILE_COLOURS.forEach((k) => el.classList.remove(k));
-      el.classList.add(c);
+  // The palette colours take turns down the list, in an order that keeps blue and
+  // maroon (too alike when they touch) apart.
+  const TILE_COLOURS = ['c-pink', 'c-blue', 'c-yellow', 'c-red', 'c-green', 'c-maroon'];
+  function colourTiles(wrap) {
+    [...wrap.children].forEach((el, i) => {
+      el.classList.remove(...TILE_COLOURS);
+      el.classList.add(TILE_COLOURS[i % TILE_COLOURS.length]);
     });
   }
-  let colourTimer;
-  addEventListener('resize', () => { clearTimeout(colourTimer); colourTimer = setTimeout(() => { scatterColours($('#bgList'), 3); scatterColours($('#musicList'), 7); }, 150); });
   function renderBackground() {
     const max = tier().maxLayers;
     $('#soundTitle').innerHTML = state.plus ? 'Add some <span>sounds</span>' : 'Add a <span>sound</span>';
@@ -210,7 +198,7 @@
         showError('');
         renderBackground();
         renderMixer();
-        if (flowStep === 2) $('#nextLabel').textContent = state.ambience.length ? NEXT_LABEL[2] : 'Skip to music';
+        setNextLabel();
       }));
     });
     // little moments sit in the same list; they come and go, and don't count towards the sound limit
@@ -220,9 +208,10 @@
         state.moments = on ? state.moments.filter((x) => x !== m.id) : [...state.moments, m.id];
         renderBackground();
         renderMixer();
+        setNextLabel();
       }));
     });
-    scatterColours(wrap, 3);
+    colourTiles(wrap);
   }
   function renderMusic() {
     $('#musicHint').textContent = 'Choose one piece of music. Tap a different one to swap.';
@@ -237,7 +226,7 @@
         renderMixer();
       }));
     });
-    scatterColours(wrap, 7);
+    colourTiles(wrap);
   }
 
   // ---------- volume choices ----------
@@ -357,10 +346,6 @@
   function renderClips() {
     const max = tier().maxClips;
     const full = state.clips.length >= max;
-    const hint = $('#clipHint');
-    hint.textContent = max === 1
-      ? `Add 1 recording. Upload audio, record in the app, or upload a video and we'll use its sound: kids giggling, playing, singing happy birthday. We use up to ${config.maxClipSeconds} seconds of it.`
-      : `Add up to ${max} recordings. Upload audio, record in the app, or upload a video and we'll use its sound: kids giggling, playing, singing happy birthday. We use up to ${config.maxClipSeconds} seconds from each one.`;
     $('#clipWord').textContent = max === 1 ? 'recording' : 'recordings';
     // the upsell sits outside the upload box, so tapping it doesn't open the file picker
     const ups = $('#clipUpsell');
@@ -615,17 +600,10 @@
   }
 
   // ---------- photo for the share page ----------
-  function renderPhoto() {
-    const p = state.photo;
-    const vid = !!(p && p.video);
-    $('#photoThumb').hidden = !p || vid;
-    $('#videoThumb').hidden = !vid;
-    $('#photoRemove').hidden = !p;
-    $('#photoLabel').textContent = p ? (vid ? 'Change video' : 'Change photo') : '＋ Add a photo or video';
-    if (p && !vid) $('#photoThumb').src = p.url;
-    const vt = $('#videoThumb');
-    if (vid) { if (vt.src !== p.url) vt.src = p.url; vt.play().catch(() => {}); } else if (vt.src) { vt.removeAttribute('src'); vt.load(); }
-  }
+  // Added on the finished screen. state.photo keeps it for "Change something",
+  // so a remade soundscape has the same photo or video.
+  let made = null; // the soundscape on the finished screen
+  let madeHere = false; // made just now, rather than opened again from the saved list
   // Crop: the photo sits in a phone-shaped frame; pinch (or scroll) to zoom and
   // drag to move it, and exactly what's inside the frame is saved.
   const OUT_W = 900, OUT_H = 1950; // a phone screen's shape
@@ -747,44 +725,160 @@
     for (let i = 3; i < data.length; i += 4 * 997) if (data[i] !== 0) return false;
     return true;
   }
-  async function choosePhoto(srcUrl) {
-    try {
-      const use = await openCrop(srcUrl);
-      if (!use) return;
-      const blob = await cropToBlob();
-      if (state.photo) URL.revokeObjectURL(state.photo.url);
-      if (state.photo && state.photo.src !== srcUrl) URL.revokeObjectURL(state.photo.src);
-      state.photo = { blob, url: URL.createObjectURL(blob), size: blob.size, src: srcUrl };
-      showError('');
-    } catch {
-      showError('That photo couldn\'t be opened. Try a JPEG or PNG.');
-    }
-    renderPhoto();
-    updatePreviewNote();
+  const CANT_OPEN = 'That photo couldn\'t be opened. Try a JPEG or PNG, or a smaller photo.';
+  const lookDialog = $('#lookDialog');
+  let trying = null; // chosen but not saved yet: { blob, url, src, video, size }
+  const freeLook = (p) => { if (p) [p.url, p.src].forEach((u) => u && URL.revokeObjectURL(u)); };
+  function lookError(msg) {
+    $('#lookError').textContent = $('#lookDlgError').textContent = msg || '';
+    if (msg) report('look-error', msg);
   }
-  $('#photoInput').addEventListener('change', (e) => {
+  function renderLook() {
+    const mine = !!(made && made.editKey);
+    $('#photoPick').hidden = !mine;
+    $('#photoLabel').textContent = made.photo ? 'Change photo or video' : '＋ Add a photo or video';
+    setCardMedia(made.photoUrl || artUrl(made.art), !made.photoUrl);
+  }
+  const pickPhoto = () => { lookError(''); $('#photoInput').click(); };
+  $('#photoPick').addEventListener('click', pickPhoto);
+  $('#lookChange').addEventListener('click', pickPhoto);
+  $('#lookBtn').addEventListener('click', () => { lookError(''); openLook(); });
+  $('#photoInput').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    if (/^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name)) return chooseVideo(file);
-    workingCopy(file).then(choosePhoto, () => showError('That photo couldn\'t be opened. Try a JPEG or PNG, or a smaller photo.'));
+    if (/^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name)) {
+      if (file.size > MAX_BG_VIDEO) return lookError('That video is too big. Try a shorter clip (a few seconds is plenty).');
+      return tryLook({ video: true, blob: file, url: URL.createObjectURL(file), size: file.size });
+    }
+    let src = null;
+    try {
+      src = await workingCopy(file);
+      if (!(await openCrop(src))) return URL.revokeObjectURL(src);
+      const blob = await cropToBlob();
+      tryLook({ blob, url: URL.createObjectURL(blob), size: blob.size, src });
+    } catch {
+      if (src) URL.revokeObjectURL(src);
+      lookError(CANT_OPEN);
+    }
   });
   const MAX_BG_VIDEO = 200 * 1024 * 1024;
-  function chooseVideo(file) {
-    if (file.size > MAX_BG_VIDEO) { showError('That video is too big. Try a shorter clip (a few seconds is plenty).'); return; }
-    if (state.photo) { URL.revokeObjectURL(state.photo.url); if (state.photo.src) URL.revokeObjectURL(state.photo.src); }
-    state.photo = { video: true, blob: file, url: URL.createObjectURL(file), size: file.size };
-    showError('');
-    renderPhoto();
-    updatePreviewNote();
+  function tryLook(p) {
+    freeLook(trying);
+    trying = p;
+    openLook();
   }
-  // tap the little preview to adjust the crop again
-  $('#photoThumb').addEventListener('click', () => { if (state.photo && !state.photo.video) choosePhoto(state.photo.src); });
-  $('#photoRemove').addEventListener('click', () => {
-    if (state.photo) { URL.revokeObjectURL(state.photo.url); if (state.photo.src) URL.revokeObjectURL(state.photo.src); }
-    state.photo = null;
-    renderPhoto();
+
+  // Preview: the real listening page in a small phone, or the video as it's
+  // shared. A new photo is only tried on here; nothing changes until "Use this".
+  let lookTab = 'link';
+  function openLook() {
+    $('#resultAudio').pause();
+    $('#lookTitle').textContent = trying ? 'How it will look' : 'Preview';
+    $('#lookUse').hidden = !trying;
+    $('#lookUse').textContent = trying && trying.video ? 'Use this video' : 'Use this photo';
+    $('#lookChange').textContent = trying ? 'Choose another' : 'Change';
+    $('#lookRemove').hidden = !!trying;
+    $('#lookActions').hidden = !trying && !(made.editKey && made.photo);
+    if (!lookDialog.open) lookDialog.showModal();
+    showLook('link');
+  }
+  function showLook(tab) {
+    lookTab = tab;
+    const box = $('#lookFrame'), note = $('#lookNote'), look = trying;
+    [['#lookTabLink', 'link'], ['#lookTabVideo', 'video']].forEach(([sel, t]) => {
+      $(sel).classList.toggle('on', t === tab);
+      $(sel).setAttribute('aria-pressed', String(t === tab));
+    });
+    box.innerHTML = '';
+    box.classList.toggle('video', tab === 'video');
+    const cantShow = () => { note.textContent = 'This video can\'t be shown here before it\'s added, but you can still use it.'; };
+    if (tab === 'link') {
+      note.textContent = 'What family see when they open your link. Tap play to try it.';
+      const page = document.createElement('iframe');
+      page.title = 'Preview of the listening page';
+      page.style.transform = `scale(${box.clientWidth / 390})`;
+      page.addEventListener('load', () => {
+        if (!look || !page.contentWindow.tryLook) return;
+        page.contentWindow.tryLook(look);
+        const v = page.contentDocument.querySelector('.bgvid');
+        if (v) v.addEventListener('error', cantShow);
+      });
+      page.src = `/s/${encodeURIComponent(made.id)}${made.editKey ? `?k=${encodeURIComponent(made.editKey)}` : ''}`;
+      box.append(page);
+      return;
+    }
+    note.textContent = 'The video you can send or post.';
+    if (look && !look.video) {
+      const img = document.createElement('img');
+      img.alt = 'Your photo, as the picture in the video';
+      img.src = look.url;
+      box.append(img);
+      return;
+    }
+    const v = document.createElement('video');
+    v.playsInline = v.loop = true;
+    if (look) {
+      v.muted = v.autoplay = true;
+      v.onerror = cantShow;
+    } else {
+      v.controls = true;
+      note.textContent = 'Getting the video ready…';
+      v.onloadeddata = () => { note.textContent = 'The video you can send or post. Tap play to try it.'; };
+      v.onerror = () => { note.textContent = 'The video couldn\'t be made just now. Close this and try again.'; };
+    }
+    v.src = `${look ? look.url : made.videoUrl}#t=0.1`;
+    box.append(v);
+  }
+  $('#lookTabLink').addEventListener('click', () => showLook('link'));
+  $('#lookTabVideo').addEventListener('click', () => showLook('video'));
+  window.addEventListener('resize', () => {
+    const page = $('#lookFrame iframe');
+    if (page) page.style.transform = `scale(${$('#lookFrame').clientWidth / 390})`;
   });
+  let savingLook = false;
+  $('#lookClose').addEventListener('click', () => { if (!savingLook) lookDialog.close(); });
+  lookDialog.addEventListener('cancel', (e) => { if (savingLook && e.target === lookDialog) e.preventDefault(); });
+  lookDialog.addEventListener('close', () => {
+    $('#lookFrame').innerHTML = ''; // stops anything playing
+    freeLook(trying);
+    trying = null;
+  });
+
+  // Save (or remove) the photo or video on the finished soundscape. Its link stays the same.
+  async function saveLook(look, btn) {
+    const fd = new FormData();
+    if (!look) fd.append('remove', '1');
+    else if (look.video) fd.append('bgvideo', look.blob, look.blob.name || 'video.mp4');
+    else fd.append('photo', look.blob, 'photo.jpg');
+    const buttons = ['#lookUse', '#lookChange', '#lookRemove', '#lookClose'].map($);
+    const label = btn.textContent;
+    savingLook = true;
+    lookError('');
+    buttons.forEach((b) => (b.disabled = true));
+    btn.textContent = look ? 'Adding…' : 'Removing…';
+    try {
+      const res = await fetch(`/api/soundscapes/${encodeURIComponent(made.id)}/look`, { method: 'POST', headers: { 'X-Edit-Key': made.editKey }, body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'That didn\'t save. Please try again.');
+      Object.assign(made, data);
+      if (madeHere) { freeLook(state.photo); state.photo = look; if (look) trying = null; } // kept for "Change something"
+      remember(made);
+      renderLook();
+      prepareVideo(made);
+      prepareAudio(made);
+      return true;
+    } catch (err) {
+      lookError(err instanceof TypeError ? 'That didn\'t save. Check your connection and try again.' : err.message);
+      return false;
+    } finally {
+      savingLook = false;
+      buttons.forEach((b) => (b.disabled = false));
+      btn.textContent = label;
+    }
+  }
+  $('#lookUse').addEventListener('click', async () => { if (await saveLook(trying, $('#lookUse'))) lookDialog.close(); });
+  $('#lookRemove').addEventListener('click', async () => { if (await saveLook(null, $('#lookRemove'))) lookDialog.close(); });
 
   // ---------- submit ----------
   // A tiny silent WAV, played inside a tap to unlock an <audio> element for later.
@@ -819,7 +913,7 @@
   function checkReady(forPreview) {
     if (!state.clips.length) return ['Add at least one recording first.', 1];
     if (state.clips.some((c) => c.status !== 'ready')) return ['Hang on, still reading a recording…', 0];
-    if (!state.music) return ['Pick a piece of music to carry on.', 3];
+    if (!state.music) return ['Pick a piece of music to carry on.', 2];
     if (!forPreview && !$('#consent').checked) return ['Please tick the permission box.', 4];
     return '';
   }
@@ -923,7 +1017,9 @@
       let data;
       if (preview && preview.fp === fingerprint()) {
         // nothing changed since the preview, so keep it as it is
+        const { editKey } = preview.data;
         data = await send(`/api/soundscapes/${preview.id}/keep`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: $('#title').value.trim() }) }, 'Saving your soundscape…');
+        data.editKey = editKey;
       } else {
         data = await send('/api/soundscapes', { method: 'POST', body: buildForm(false) }, 'Weaving your soundscape…');
       }
@@ -1013,7 +1109,7 @@
   function remember(d) {
     if (!d || !d.id || d.preview) return;
     const list = loadMine().filter((m) => m.id !== d.id);
-    list.unshift({ id: d.id, title: d.title || 'Soundscape', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
+    list.unshift({ id: d.id, title: d.title || 'Soundscape', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, art: d.art || null, look: d.look || 0, key: d.editKey, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
     saveMine(list);
     renderMine();
   }
@@ -1029,9 +1125,12 @@
       a.href = m.url;
       a.target = '_blank';
       a.rel = 'noopener';
+      // closing the player lands on this soundscape's share/save screen
+      a.addEventListener('click', () => { setMadeUrl(m.id); showSaved(); });
       const pic = document.createElement('span');
       pic.className = 'mine-pic';
-      if (m.photo) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(m.id)}.jpg)`;
+      if (m.photo) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(m.id)}.jpg${m.look ? `?v=${m.look}` : ''})`;
+      else if (m.art) pic.style.backgroundImage = `url(${artUrl(m.art)})`;
       else pic.textContent = '♪';
       const txt = document.createElement('span');
       txt.className = 'mine-txt';
@@ -1070,7 +1169,7 @@
   });
   $('#deleteDownload').addEventListener('click', async () => {
     if (!delTarget) return;
-    const url = `/media/${encodeURIComponent(delTarget.id)}.mp3`;
+    const url = `/media/${encodeURIComponent(delTarget.id)}.mp3?v=${delTarget.look || 0}`;
     const name = `${(delTarget.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
     const btn = $('#deleteDownload');
     btn.disabled = true;
@@ -1082,31 +1181,54 @@
         await navigator.share({ files: [file] }).catch(() => {});
       } else {
         const a = document.createElement('a');
-        a.href = `${url}?download=1`; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        a.href = `${url}&download=1`; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       }
     } catch {
-      location.href = `${url}?download=1`;
+      location.href = `${url}&download=1`;
     } finally { btn.disabled = false; }
   });
 
   let currentResult = null;
-  function showResult(d) {
+  // The share/save screen has its own address (/?made=<id>), so coming back from
+  // the player, or refreshing, shows it again instead of the opening screen.
+  const madeId = () => new URLSearchParams(location.search).get('made');
+  function setMadeUrl(id) {
+    try { history.replaceState(null, '', id ? `/?made=${encodeURIComponent(id)}` : '/'); } catch {}
+  }
+  // Show the share/save screen for the soundscape in the address.
+  async function showSaved() {
+    const id = madeId();
+    if (!id) return;
+    let d = null;
+    try {
+      const r = await fetch(`/api/soundscapes/${encodeURIComponent(id)}`);
+      if (r.ok) d = await r.json();
+    } catch {}
+    if (madeId() !== id) return; // they've moved on while it loaded
+    if (d) showResult(d, true); else goHome();
+  }
+  // saved: opened again from the server, so its recordings aren't here to change
+  function showResult(d, saved = false) {
     currentResult = d;
     closeFlowUi();
+    setMadeUrl(d.id);
+    $('#tweakBtn').parentElement.hidden = saved;
+    document.body.classList.remove('at-home');
     $('#home').hidden = true;
     $('#result').hidden = false;
     $('#closeFlow').hidden = true;
     const ids = [...(d.layers || []).map((l) => l.id)];
     const main = ids.find((id) => (themeById(id) || {}).kind !== 'music') || ids[0] || d.theme;
     $('#resultCard').style.background = flatColor(main);
-    $('#resultBadge').textContent = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    $('#resultCard').style.setProperty('--card-text', textOn(flatColor(main)));
+    $('#resultBadge').textContent = new Date(d.createdAt || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     const words = (d.title || '').trim().split(/\s+/);
     const cut = Math.max(1, Math.ceil(words.length / 2));
     const h = $('#resultTitle');
     h.textContent = words.slice(0, cut).join(' ') + ' ';
     const rest = document.createElement('span');
     rest.textContent = words.slice(cut).join(' ');
-    h.appendChild(rest);
+    if (rest.textContent) h.appendChild(rest); // one-word names have nothing to highlight
     const momentNames = (Array.isArray(d.moments) ? d.moments : d.moments ? [d.moments] : []).map((m) => (config.moments.find((x) => x.id === (m.id || m)) || {}).name);
     $('#resultParts').textContent = [...ids.map((id) => (themeById(id) || {}).name), ...momentNames].filter(Boolean).join(' · ');
     const secs = Number(d.seconds) || 0;
@@ -1114,7 +1236,6 @@
     const audio = $('#resultAudio');
     audio.src = d.audioUrl;
     $('#resultPlay').innerHTML = PLAY;
-    $('#downloadLink').href = d.downloadUrl;
     $('#openLink').href = d.listenUrl;
     $('#playerLink').href = d.listenUrl;
     $('#shareUrl').value = d.listenUrl;
@@ -1129,7 +1250,11 @@
       $('#shareLabel').textContent = 'Link copied';
       setTimeout(() => ($('#shareLabel').textContent = 'Share with loved ones or upload'), 1800);
     };
-    setCardMedia();
+    made = d;
+    madeHere = !saved;
+    if (!d.editKey) d.editKey = (loadMine().find((m) => m.id === d.id) || {}).key;
+    lookError('');
+    renderLook();
     $('#social').hidden = true;
     $('#videoToggle').setAttribute('aria-expanded', 'false');
     renderTimeline(d);
@@ -1152,21 +1277,34 @@
 
   // ---------- the 4-step flow ----------
   let flowStep = 1;
-  const NEXT_LABEL = { 1: 'Next: Sounds', 2: 'Next: Music', 3: 'Next: Finish' };
+  const NEXT_LABEL = { 1: 'Next: Music', 2: 'Next: Sounds', 3: 'Next: Finish' };
+  // sounds are optional, so with none chosen the button offers to skip them
+  function setNextLabel() {
+    const skip = flowStep === 3 && !state.ambience.length && !state.moments.length;
+    $('#nextLabel').textContent = skip ? 'Skip to finish' : NEXT_LABEL[flowStep] || 'Next';
+  }
   function showStep(n) {
     flowStep = n;
     document.querySelectorAll('#create .step').forEach((sec) => { sec.hidden = Number(sec.dataset.step) !== n; });
-    if (n === 2) scatterColours($('#bgList'), 3);
-    if (n === 3) scatterColours($('#musicList'), 7);
+    if (n === 2) colourTiles($('#musicList'));
+    if (n === 3) colourTiles($('#bgList'));
     document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('on', i < n));
     $('#nextBtn').hidden = n === 4;
     $('#submitBtn').hidden = n !== 4;
-    $('#nextLabel').textContent = n === 2 && !state.ambience.length && !state.moments.length ? 'Skip to music' : NEXT_LABEL[n] || 'Next';
+    setNextLabel();
     $('#closeFlow').hidden = true;
     showError('');
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    $('#page').scrollTo({ top: 0, behavior: 'instant' });
   }
+  // iPhones slide the whole window up for the keyboard and don't always slide it back
+  document.addEventListener('focusout', () => setTimeout(() => {
+    const el = document.activeElement;
+    const typing = el && el.matches('input.text, textarea');
+    if (!typing && document.body.classList.contains('in-flow')) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, 100));
   function openFlow(n) {
+    setMadeUrl(null);
     $('#home').hidden = true;
     $('#result').hidden = true;
     $('#create').hidden = false;
@@ -1182,6 +1320,7 @@
   }
   // back to the opening screen, keeping whatever has been added so far
   function goHome() {
+    setMadeUrl(null);
     closeFlowUi();
     $('#resultAudio').pause();
     $('#result').hidden = true;
@@ -1198,7 +1337,7 @@
       if (!state.clips.length) return showError('Add at least one recording to carry on.');
       if (state.clips.some((c) => c.status !== 'ready')) return showError('Hang on, still reading a recording…');
     }
-    if (flowStep === 3 && !state.music) return showError('Pick a piece of music to carry on.');
+    if (flowStep === 2 && !state.music) return showError('Pick a piece of music to carry on.');
     stopAudition(); stopClipPreview();
     showStep(flowStep + 1);
   });
@@ -1209,15 +1348,15 @@
   // after a tap).
   const video = { id: null, file: null, loading: null };
   function prepareVideo(d) {
-    const url = `/video/${d.id}.mp4`;
-    $('#videoLink').href = `${url}?download=1`;
-    $('#saveVideo').href = `${url}?download=1`;
+    const url = d.videoUrl;
+    $('#videoLink').href = d.videoDownloadUrl;
+    $('#saveVideo').href = d.videoDownloadUrl;
     $('#videoStatus').textContent = '';
-    if (video.id === d.id) return;
-    video.id = d.id; video.file = null;
+    if (video.id === url) return;
+    video.id = url; video.file = null; // the address changes with the photo
     const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp4`;
     video.loading = fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.blob(); })
-      .then((b) => { if (video.id === d.id) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
+      .then((b) => { if (video.id === url) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
       .catch(() => null);
   }
   async function shareVideo(app) {
@@ -1253,24 +1392,17 @@
   $('#saveVideo').addEventListener('click', (e) => { shareInstead(e, video.file); askAfterShare(); });
 
   // The result card shows their photo, or a still of their video, behind the title.
-  function setCardMedia() {
+  // Without one, it's the picture drawn for their music.
+  function artUrl(id) { return id ? `/music-art/${encodeURIComponent(id)}-square.svg` : null; } // hoisted: the saved list is drawn first
+  function setCardMedia(url, isArt) {
     const card = $('#resultCard');
     card.querySelectorAll('.rc-media').forEach((n) => n.remove());
-    card.classList.remove('has-media');
-    const p = state.photo;
-    if (!p) return;
-    let m;
-    if (p.video) {
-      m = document.createElement('video');
-      m.muted = true; m.playsInline = true; m.preload = 'auto';
-      m.src = p.url + '#t=0.1';
-    } else {
-      m = document.createElement('img');
-      m.alt = ''; m.src = p.url;
-    }
-    m.className = 'rc-media';
+    card.classList.toggle('has-media', !!url);
+    card.classList.toggle('has-art', !!url && isArt);
+    if (!url) return;
+    const m = document.createElement('img');
+    m.alt = ''; m.src = url; m.className = 'rc-media';
     card.prepend(m);
-    card.classList.add('has-media');
   }
 
   // Download: on phones open the share sheet with the file (Save to Files,
@@ -1278,10 +1410,12 @@
   // phone to a full-screen file preview with no way back.
   const audioFile = { id: null, file: null };
   function prepareAudio(d) {
-    if (audioFile.id === d.id) return;
-    audioFile.id = d.id; audioFile.file = null;
+    const url = d.audioUrl;
+    $('#downloadLink').href = d.downloadUrl;
+    if (audioFile.id === url) return;
+    audioFile.id = url; audioFile.file = null;
     const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
-    fetch(d.audioUrl).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === d.id) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
+    fetch(url).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === url) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
   }
   const isPhone = () => matchMedia('(pointer: coarse)').matches;
   function shareInstead(e, file) {
@@ -1310,9 +1444,8 @@
     state.clips.forEach((c) => c.url && URL.revokeObjectURL(c.url));
     state.clips = [];
     $('#title').value = '';
-    if (state.photo) URL.revokeObjectURL(state.photo.url);
+    freeLook(state.photo);
     state.photo = null;
-    renderPhoto();
     renderClips();
     openFlow(1);
   });
@@ -1602,9 +1735,13 @@
   }
   ['#downloadLink', '#copyBtn', '#openLink', '#playerLink'].forEach((sel) => $(sel).addEventListener('click', askAfterShare));
 
+  if (madeId()) $('#home').hidden = true; // no flash of the opening screen first
+  // back from the player to a page the browser kept as it was
+  window.addEventListener('pageshow', (e) => { if (e.persisted && $('#result').hidden) showSaved(); });
   fetch('/api/config').then((r) => r.json()).then((c) => {
     config = c;
     setPlus(false);
+    showSaved();
     // a tester code saved on this device unlocks Plus again, if it still works
     if (plusCode) checkCode(plusCode).then((ok) => (ok ? setPlus(true) : savePlusCode('')));
   });

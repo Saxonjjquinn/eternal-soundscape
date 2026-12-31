@@ -37,6 +37,29 @@ function readMeta(id) {
   try { return JSON.parse(fs.readFileSync(path.join(STORE, id, 'meta.json'), 'utf8')); } catch { return null; }
 }
 
+// Photos, videos and MP3s are cached for good, so their addresses change with the photo.
+// They change with COVER_V too, because the cover art is inside the MP3 and the video.
+const ver = (meta) => `?v=${COVER_V}.${meta.look || 0}`;
+// The music whose picture (public/music-art) stands in while there's no photo.
+const MUSIC_ART = new Set(THEMES.filter((t) => t.kind === 'music' && fs.existsSync(path.join(PUBLIC, 'music-art', `${t.id}-tall.jpg`))).map((t) => t.id));
+const artOf = (meta) => (meta.photo ? null : ((meta.layers || []).find((l) => MUSIC_ART.has(l.id)) || {}).id || null);
+// What browsers get to see of a soundscape. Never the edit key: anyone with the
+// share link can load this, and only the maker may change the photo.
+function forClient(req, meta) {
+  const { editKey, ...rest } = meta;
+  const v = ver(meta);
+  return {
+    ...rest,
+    listenUrl: `${baseUrl(req)}/s/${meta.id}`,
+    audioUrl: `/media/${meta.id}.mp3${v}`,
+    downloadUrl: `/media/${meta.id}.mp3?download=1${v.replace('?', '&')}`,
+    videoUrl: `/video/${meta.id}.mp4${v}`,
+    videoDownloadUrl: `/video/${meta.id}.mp4?download=1${v.replace('?', '&')}`,
+    art: artOf(meta),
+    photoUrl: meta.photo ? `/photo/${meta.id}.jpg${v}` : null,
+  };
+}
+
 // One or two mixes at a time keeps a small server responsive.
 const MAX_JOBS = Number(process.env.MAX_JOBS || 2);
 let running = 0;
@@ -162,28 +185,17 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
       fs.rmSync(workDir, { recursive: true, force: true });
     }
     timeline.unused = files.length - new Set(timeline.voices.map((v) => v.clip)).size;
-    // optional photo for the share page: re-encode it (strips anything odd, and location data) at a sensible size
-    let photo = false;
-    if (photoFile) {
-      photo = await new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-i', photoFile.path, '-frames:v', '1', '-vf', "scale='min(1600,iw)':-2", '-q:v', '4', '-map_metadata', '-1', path.join(dir, 'photo.jpg')], (err) => resolve(!err)));
-    }
-    // optional silent background video: first 20 s, phone-shaped 720x1280,
-    // no sound, one thread (small server). Its first frame doubles as the photo.
-    let bgVideo = false;
+    // optional photo, or silent background video whose first frame doubles as the photo
+    let photo = false, bgVideo = false;
+    if (photoFile) photo = await savePhoto(photoFile.path, path.join(dir, 'photo.jpg'));
     if (bgFile && !photo) {
-      const out = path.join(dir, 'bg.mp4');
-      bgVideo = await queue(() => new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-threads', '1', '-i', bgFile.path, '-t', '20', '-an', '-sn', '-map_metadata', '-1',
-        '-filter_threads', '1', '-vf', 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,format=yuv420p',
-        '-threads', '1', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-g', '60', '-rc-lookahead', '10', '-movflags', '+faststart', out], (err) => resolve(!err))));
-      if (bgVideo) {
-        photo = await new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-i', out, '-frames:v', '1', '-q:v', '4', path.join(dir, 'photo.jpg')], (err) => resolve(!err)));
-      } else {
-        fs.rmSync(out, { force: true });
-        throw new Error('Invalid data: background video');
-      }
+      await saveBgVideo(bgFile.path, path.join(dir, 'bg.mp4'));
+      bgVideo = true;
+      photo = await savePhoto(path.join(dir, 'bg.mp4'), path.join(dir, 'photo.jpg'));
     }
     const meta = {
-      photo, bgVideo,
+      photo, bgVideo, look: 0,
+      editKey: newId(), // only the device that made it gets this; it lets them change the photo later
       id, title, theme: layers[0].theme.id, layers: layers.map((l) => ({ id: l.theme.id, volume: l.volume })), bedLevel, moments: momentSets.map((m) => m.id),
       minutes: auto ? 'auto' : minutes, seconds: timeline.total, clips: files.length, tier: tierName, preview: req.body.preview === '1', createdAt: new Date().toISOString(), mixMs: Date.now() - started, timeline,
     };
@@ -194,7 +206,7 @@ app.post('/api/soundscapes', upload.fields([{ name: 'clips', maxCount: TIERS.plu
     fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
     await ensureCover(meta).catch((e) => console.error('cover failed', id, e.message));
     dropPreview(req.body.replaces);
-    res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${id}`, audioUrl: `/media/${id}.mp3`, downloadUrl: `/media/${id}.mp3?download=1` });
+    res.json({ ...forClient(req, meta), editKey: meta.editKey });
   } catch (e) {
     console.error('mix failed:', e.message);
     logProblem({ where: 'server-mix', msg: e.message.slice(0, 500), detail: e.detail, clips: files.map((f) => ({ type: f.mimetype, size: f.size, name: path.extname(f.originalname) })) });
@@ -223,24 +235,86 @@ app.post('/api/soundscapes/:id/keep', express.json(), (req, res) => {
   if (title && title !== meta.title) {
     meta.title = title;
     meta.cover = false; // the name is on the cover art and the video
-    fs.rmSync(path.join(STORE, meta.id, `reel-${COVER_V}.mp4`), { force: true });
+    fs.rmSync(path.join(STORE, meta.id, reelName(meta)), { force: true });
   }
   const maker = acct.currentUser(req);
   if (maker && (!meta.owner || meta.owner === maker.id)) { meta.owner = maker.id; delete meta.needsOwner; acct.addSoundscape(maker, meta.id); }
   fs.writeFileSync(path.join(STORE, meta.id, 'meta.json'), JSON.stringify(meta, null, 2));
   ensureCover(meta).catch((e) => console.error('cover failed', meta.id, e.message));
-  res.json({ ...meta, listenUrl: `${baseUrl(req)}/s/${meta.id}`, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` });
+  res.json(forClient(req, meta));
 });
 
 app.get('/api/soundscapes/:id', (req, res) => {
   const meta = readMeta(req.params.id);
   if (!meta) return res.status(404).json({ error: 'Not found' });
-  res.json({ ...meta, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` });
+  res.json(forClient(req, meta));
+});
+
+// ---------- photo or video behind a soundscape ----------
+// Re-encoded at a sensible size, which strips anything odd and location data.
+// Also takes the first frame of a video. Resolves to whether it worked.
+function savePhoto(from, to) {
+  return new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-i', from, '-frames:v', '1', '-vf', "scale='min(1600,iw)':-2", '-q:v', '4', '-map_metadata', '-1', to], (err) => resolve(!err)));
+}
+// First 20 s, phone-shaped 720x1280, no sound, one thread (small server).
+async function saveBgVideo(from, to) {
+  const ok = await queue(() => new Promise((resolve) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', '-threads', '1', '-i', from, '-t', '20', '-an', '-sn', '-map_metadata', '-1',
+    '-filter_threads', '1', '-vf', 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,format=yuv420p',
+    '-threads', '1', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-g', '60', '-rc-lookahead', '10', '-movflags', '+faststart', to], (err) => resolve(!err))));
+  if (!ok) {
+    fs.rmSync(to, { force: true });
+    throw new Error('Invalid data: background video');
+  }
+}
+
+// Add, change or remove the photo or video of a finished soundscape. The link
+// stays the same; the MP3 cover and the share video are remade to match.
+function ownerOnly(req, res, next) {
+  const meta = readMeta(req.params.id);
+  if (!meta) return res.status(404).json({ error: 'That soundscape could not be found.' });
+  const sha = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
+  if (!meta.editKey || !crypto.timingSafeEqual(sha(req.get('x-edit-key')), sha(meta.editKey))) {
+    return res.status(403).json({ error: 'Only the device that made this soundscape can change its photo.' });
+  }
+  next();
+}
+app.post('/api/soundscapes/:id/look', ownerOnly, upload.fields([{ name: 'photo', maxCount: 1 }, { name: 'bgvideo', maxCount: 1 }]), async (req, res) => {
+  const id = req.params.id, dir = path.join(STORE, id);
+  const photoFile = req.files && req.files.photo && req.files.photo[0];
+  const bgFile = req.files && req.files.bgvideo && req.files.bgvideo[0];
+  const tmp = path.join(dir, `look-${newId()}`), newPhoto = `${tmp}.jpg`, newVideo = `${tmp}.mp4`;
+  try {
+    if (!photoFile && !bgFile && !(req.body && req.body.remove === '1')) throw new Error('Choose a photo or video first.');
+    if (bgFile) await saveBgVideo(bgFile.path, newVideo);
+    if ((photoFile || bgFile) && !(await savePhoto(bgFile ? newVideo : photoFile.path, newPhoto))) throw new Error('Invalid data: photo');
+    // let a cover or video that's being made with the old photo finish, so it can't land after the swap
+    while (coverJobs.has(id) || videoJobs.has(id)) await Promise.allSettled([coverJobs.get(id), videoJobs.get(id)]);
+    const meta = readMeta(id);
+    if (!meta) throw new Error('That soundscape could not be found.');
+    for (const [made, name] of [[newPhoto, 'photo.jpg'], [newVideo, 'bg.mp4']]) {
+      if (fs.existsSync(made)) fs.renameSync(made, path.join(dir, name));
+      else fs.rmSync(path.join(dir, name), { force: true });
+    }
+    meta.photo = !!(photoFile || bgFile);
+    meta.bgVideo = !!bgFile;
+    meta.look = (meta.look || 0) + 1;
+    meta.cover = false;
+    fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
+    await ensureCover(meta).catch((e) => console.error('cover failed', id, e.message));
+    res.json(forClient(req, meta));
+  } catch (e) {
+    console.error('photo change failed:', id, e.message);
+    logProblem({ where: 'server-look', msg: e.message.slice(0, 500) });
+    const unread = /Invalid data|could not find codec|does not contain any stream|moov atom/i.test(e.message);
+    res.status(400).json({ error: unread ? "We couldn't read that file. Try a JPEG or PNG photo, or an MP4 video." : e.message.split('\n')[0].slice(0, 200) });
+  } finally {
+    [newPhoto, newVideo, photoFile && photoFile.path, bgFile && bgFile.path].filter(Boolean).forEach((f) => fs.rm(f, { force: true }, () => {}));
+  }
 });
 
 // Cover art inside the MP3 (what music apps, Files and chats show): their photo,
-// squared, or the Little HumBub cover. Older soundscapes get it on first request.
-const COVER_V = 4; // bump when the cover design changes: MP3 art and share videos are remade
+// squared, or the picture for their music, or the Little HumBub cover. Older soundscapes get it on first request.
+const COVER_V = 6; // bump when the cover design changes: MP3 art and share videos are remade
 const coverJobs = new Map();
 function ensureCover(meta) {
   if (meta.cover === COVER_V) return Promise.resolve();
@@ -250,6 +324,7 @@ function ensureCover(meta) {
     const mp3 = path.join(dir, 'soundscape.mp3'), tmp = path.join(dir, 'cover-tmp.mp3'), sq = path.join(dir, 'cover.jpg');
     const photo = meta.photo && fs.existsSync(path.join(dir, 'photo.jpg'));
     if (photo) await ff(['-threads', '1', '-i', path.join(dir, 'photo.jpg'), '-frames:v', '1', '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale=800:800", '-q:v', '4', sq]);
+    else if (artOf(meta)) fs.copyFileSync(path.join(PUBLIC, 'music-art', `${artOf(meta)}-square.jpg`), sq);
     else await makeCover('square', meta.title, sq);
     await ff(['-i', mp3, '-i', sq, '-map', '0:a', '-map', '1:v', '-c', 'copy', '-disposition:v', 'attached_pic', '-id3v2_version', '3',
       '-metadata', `title=${meta.title || 'Little HumBub'}`, '-metadata', 'artist=Little HumBub', '-metadata', 'album=Little HumBub',
@@ -281,11 +356,12 @@ app.get('/media/:file', async (req, res) => {
 // re-encoding, so even a 3 minute video takes a few seconds on a small server.
 const ff = (args) => new Promise((resolve, reject) => execFile(ffmpegPath, ['-y', '-loglevel', 'error', ...args], (err, so, se) => (err ? reject(new Error(se || err.message)) : resolve())));
 const videoJobs = new Map();
+const reelName = (meta) => `reel-${COVER_V}${meta.look ? `-${meta.look}` : ''}.mp4`;
 function makeVideo(meta) {
   const dir = path.join(STORE, meta.id);
-  const out = path.join(dir, `reel-${COVER_V}.mp4`);
+  const out = path.join(dir, reelName(meta));
   if (fs.existsSync(out)) return Promise.resolve(out);
-  for (const f of fs.readdirSync(dir)) if (/^(video|reel)(-\d+)?\.mp4$/.test(f)) fs.rmSync(path.join(dir, f), { force: true }); // older designs
+  for (const f of fs.readdirSync(dir)) if (/^(video|reel)(-\d+)*\.mp4$/.test(f)) fs.rmSync(path.join(dir, f), { force: true }); // older designs and photos
   if (videoJobs.has(meta.id)) return videoJobs.get(meta.id);
   const job = queue(async () => {
     const seg = path.join(dir, 'video-seg.mp4'), tmp = path.join(dir, 'video-tmp.mp4'), still = path.join(dir, 'video-still.png');
@@ -294,7 +370,7 @@ function makeVideo(meta) {
     const W = 720, H = 1280, one = ['-threads', '1'];
     const picture = meta.photo
       ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
-      : ['-i', await makeCover('vertical', meta.title, path.join(dir, 'cover-v.jpg'))]; // the Little HumBub cover with their name
+      : ['-i', await makeCover(artOf(meta) ? 'art' : 'vertical', meta.title, path.join(dir, 'cover-v.jpg'), artOf(meta))]; // the music's picture with their name
     const bg = path.join(dir, 'bg.mp4');
     if (meta.bgVideo && fs.existsSync(bg)) {
       fs.copyFileSync(bg, seg); // their own video loops under the soundscape
@@ -549,8 +625,11 @@ app.get('/photo/:file', (req, res) => {
 app.get('/s/:id', (req, res) => {
   const meta = readMeta(req.params.id);
   if (!meta) return res.status(404).sendFile(path.join(PUBLIC, '404.html'));
-  if (!shareable(meta)) return res.status(403).sendFile(path.join(PUBLIC, 'not-shared.html'));
-  if (!/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|discord|telegram/i.test(req.get('user-agent') || '')) acct.bump(meta.id, 'opens');
+  // the maker's own preview (?k=<edit key>) works before they've signed in, and isn't counted
+  const keySha = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
+  const makerPreview = !!(req.query.k && meta.editKey && crypto.timingSafeEqual(keySha(req.query.k), keySha(meta.editKey)));
+  if (!shareable(meta) && !makerPreview) return res.status(403).sendFile(path.join(PUBLIC, 'not-shared.html'));
+  if (!makerPreview && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|discord|telegram/i.test(req.get('user-agent') || '')) acct.bump(meta.id, 'opens');
   const theme = THEMES.find((t) => t.id === meta.theme) || THEMES[0];
   const layerNames = (meta.layers || [{ id: meta.theme }]).map((l) => (THEMES.find((t) => t.id === l.id) || theme).name).join(' · ');
   const html = playerTemplate
@@ -558,11 +637,12 @@ app.get('/s/:id', (req, res) => {
     .replaceAll('{{THEME_NAME}}', escapeHtml(layerNames))
     .replaceAll('{{C1}}', theme.colors[0])
     .replaceAll('{{C2}}', theme.colors[1])
-    .replaceAll('{{BODY_CLASS}}', [meta.photo && 'has-photo', meta.bgVideo && 'has-video'].filter(Boolean).join(' '))
-    .replaceAll('{{BG_VIDEO}}', meta.bgVideo ? `<video class="bgvid" src="/bgvideo/${meta.id}.mp4" poster="/photo/${meta.id}.jpg" muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>` : '')
-    .replaceAll('{{PHOTO_URL}}', meta.photo ? `/photo/${meta.id}.jpg` : '')
-    .replaceAll('{{OG_IMAGE}}', `<meta property="og:image" content="${escapeHtml(meta.photo ? `${baseUrl(req)}/photo/${meta.id}.jpg` : `${baseUrl(req)}/og.png`)}"><meta name="twitter:card" content="summary_large_image">`)
-    .replaceAll('{{DATA}}', escapeHtml(JSON.stringify({ ...meta, themeName: layerNames, colors: theme.colors, audioUrl: `/media/${meta.id}.mp3`, downloadUrl: `/media/${meta.id}.mp3?download=1` })));
+    .replaceAll('{{BODY_CLASS}}', [(meta.photo || artOf(meta)) && 'has-photo', artOf(meta) && 'has-art', meta.bgVideo && 'has-video'].filter(Boolean).join(' '))
+    .replaceAll('{{BG_VIDEO}}', meta.bgVideo ? `<video class="bgvid" src="/bgvideo/${meta.id}.mp4${ver(meta)}" poster="/photo/${meta.id}.jpg${ver(meta)}" muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>` : '')
+    .replaceAll('{{ART}}', artOf(meta) || '')
+    .replaceAll('{{PHOTO_URL}}', meta.photo ? `/photo/${meta.id}.jpg${ver(meta)}` : '')
+    .replaceAll('{{OG_IMAGE}}', `<meta property="og:image" content="${escapeHtml(meta.photo ? `${baseUrl(req)}/photo/${meta.id}.jpg${ver(meta)}` : `${baseUrl(req)}/og.png`)}"><meta name="twitter:card" content="summary_large_image">`)
+    .replaceAll('{{DATA}}', escapeHtml(JSON.stringify({ ...forClient(req, meta), themeName: layerNames, colors: theme.colors })));
   res.type('html').send(html);
 });
 
