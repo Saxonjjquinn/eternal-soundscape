@@ -115,15 +115,6 @@
           <span class="label">Name</span>
           <input class="text" id="title" maxlength="80" placeholder="e.g. Mia's rainy afternoon">
         </div>
-        <div class="subq">
-          <div class="photo-row">
-            <label class="btn" id="photoPick"><input type="file" id="photoInput" accept="image/*,video/*" hidden><span id="photoLabel">＋ Add a photo or video</span></label>
-            <img id="photoThumb" alt="Your photo" hidden>
-            <video id="videoThumb" muted playsinline loop autoplay hidden></video>
-            <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
-          </div>
-          <p class="muted small">Upload an image or video to show behind your recording when you download or share it. A video plays behind the audio when you tap play (we use up to the first 20 seconds, without its sound).</p>
-        </div>
         <label class="check"><input type="checkbox" id="consent"> I'm a parent or guardian of the children in these recordings and I'm happy to share them with family.</label>
         <details class="finetune">
           <summary>Fine-tune each sound</summary>
@@ -154,6 +145,14 @@
       </div>
       <audio id="resultAudio" loop preload="metadata" hidden></audio>
       <div class="timeline" id="timeline" aria-label="Timeline of your soundscape" hidden></div>
+
+      <!-- photo or video: goes on the card, the page family open, the video and the MP3 cover -->
+      <input type="file" id="photoInput" accept="image/*,video/*" hidden>
+      <div class="look-row">
+        <button type="button" class="btn" id="photoPick"><span id="photoLabel">＋ Add a photo or video</span></button>
+        <button type="button" class="btn" id="lookBtn">Preview</button>
+      </div>
+      <p class="error" id="lookError" role="alert"></p>
 
       <button class="btn primary big arrow wide" type="button" id="shareBtn"><span id="shareLabel">Share with loved ones or upload</span> <i aria-hidden="true">↗</i></button>
       <div class="three">
@@ -217,9 +216,25 @@
       <div class="crop-zoom"><button type="button" class="icon-btn lg" id="cropZoomOut" aria-label="Zoom out">－</button><button type="button" class="icon-btn lg" id="cropZoomIn" aria-label="Zoom in">＋</button></div>
       <div class="two">
         <button class="btn quiet" value="cancel">Cancel</button>
-        <button class="btn primary" value="use">Use this</button>
+        <button class="btn primary" value="use">Preview it</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="lookDialog" class="look-dialog" aria-labelledby="lookTitle">
+    <div class="dlg-head"><h2 id="lookTitle">Preview</h2><button type="button" class="icon-btn" id="lookClose" aria-label="Close">×</button></div>
+    <div class="look-tabs" role="group" aria-label="What to preview">
+      <button type="button" class="chip-btn" id="lookTabLink">Link</button>
+      <button type="button" class="chip-btn" id="lookTabVideo">Video</button>
+    </div>
+    <div class="look-frame" id="lookFrame"></div>
+    <p class="muted small center" id="lookNote" role="status"></p>
+    <p class="error" id="lookDlgError" role="alert"></p>
+    <div class="two" id="lookActions">
+      <button type="button" class="btn" id="lookChange">Change</button>
+      <button type="button" class="btn primary" id="lookUse">Use this</button>
+      <button type="button" class="btn" id="lookRemove">Remove</button>
+    </div>
   </dialog>
 
   <dialog id="surveyDialog" class="survey-dialog">
