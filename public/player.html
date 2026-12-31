@@ -8,13 +8,13 @@
   <meta property="og:title" content="{{TITLE}}">
   <meta property="og:description" content="A {{THEME_NAME}} soundscape made with Little HumBub. Tap to listen.">
   {{OG_IMAGE}}
-  <meta name="theme-color" content="#1A2C19">
+  <meta name="theme-color" content="#F4EBDB">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Archivo:wdth,wght@125,800;125,900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
   <style>
-    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #F2CBC6; --ink: #F9F8F6; --dark: #1A2C19; --bg: #1A2C19; }
+    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #FBE44F; --ink: #852D2B; --dark: #852D2B; --bg: #F4EBDB; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
@@ -24,7 +24,7 @@
       padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
       text-align: center; -webkit-font-smoothing: antialiased; overflow-x: hidden;
     }
-    .eyebrow { opacity: .7; letter-spacing: .07em; text-transform: uppercase; font-family: 'DM Mono', monospace; font-size: .72rem; font-weight: 500; margin: 0 0 10px; }
+    .eyebrow { opacity: .9; letter-spacing: .07em; text-transform: uppercase; font-family: 'DM Mono', monospace; font-size: .72rem; font-weight: 500; margin: 0 0 10px; }
     h1 { font-family: "Archivo", "Arial Black", Arial, sans-serif; font-stretch: 125%; font-weight: 800; letter-spacing: -0.03em; font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0 0 30px; line-height: 1; max-width: 14em; }
     .orb-wrap { position: relative; width: min(66vw, 320px); aspect-ratio: 1; margin-bottom: 26px; }
     .orb { position: absolute; inset: 4%; border-radius: 50%; background: var(--flat); transition: transform 1s ease; }
@@ -38,7 +38,7 @@
       background: #FFFFFF; color: var(--dark); display: grid; place-items: center;
     }
     .big-play svg { width: 38%; height: 38%; }
-    .big-play:focus-visible, .ctl:focus-visible { outline: 3px solid #D6D2A3; outline-offset: 4px; }
+    .big-play:focus-visible, .ctl:focus-visible { outline: 3px solid #293E93; outline-offset: 4px; }
     .time { font-variant-numeric: tabular-nums; font-weight: 600; margin-bottom: 10px; }
     .bar { width: min(90vw, 420px); height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; margin-bottom: 26px; }
     .bar span { display: block; height: 100%; width: 0; background: currentColor; }
@@ -47,10 +47,10 @@
       min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; background: none;
       color: inherit; font: inherit; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
     }
-    .ctl[aria-pressed="true"] { background: #FFFFFF; color: var(--dark); border-color: #FFFFFF; }
+    .ctl[aria-pressed="true"] { background: #293E93; color: #FFFFFF; border-color: #293E93; }
     .vol { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid currentColor; font-weight: 600; }
     .vol input { width: 110px; accent-color: var(--ink); }
-    footer { margin-top: 34px; opacity: .6; font-size: .85rem; font-weight: 600; }
+    footer { margin-top: 34px; opacity: .85; font-size: .85rem; font-weight: 600; }
     footer a { color: inherit; }
     /* a family photo or video behind everything, softly darkened so the text stays readable */
     .has-photo { background: #1b1724; color: #fff; }
