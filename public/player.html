@@ -61,6 +61,23 @@
       content: ''; position: fixed; inset: 0; z-index: -1;
       background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)), var(--photo) center / cover no-repeat;
     }
+    /* no photo: the picture drawn for their music, drawn wider for tablets and TVs on their side */
+    .has-art { --photo: url('/music-art/{{ART}}-tall.svg'); }
+    @media (min-aspect-ratio: 1/1) { .has-art { --photo: url('/music-art/{{ART}}-wide.svg'); } }
+    /* the drawings stay bright, so words over them sit on their own light shapes */
+    .has-art { background: var(--bg); color: var(--ink); }
+    .has-art::before { background: var(--photo) center / cover no-repeat; }
+    .has-art .orb { background: #FFFFFF; opacity: .35; }
+    .has-photo.has-art h1, .has-photo.has-art .eyebrow, .has-photo.has-art .time { text-shadow: none; }
+    .has-art h1 { background: var(--bg); border-radius: 22px; padding: 10px 20px 14px; }
+    .has-art .eyebrow { background: var(--bg); border-radius: 14px; padding: 4px 12px; opacity: 1; }
+    .has-art .close { background: var(--bg); border-color: var(--bg); }
+    .has-art .time, .has-art footer { background: var(--bg); border-radius: 999px; padding: 5px 14px; opacity: 1; }
+    .has-art .bar { height: 8px; border-radius: 4px; background: var(--bg); }
+    .has-art .ctl, .has-art .vol { background: var(--bg); border-color: var(--bg); }
+    .has-art .ctl[aria-pressed="true"] { background: #293E93; color: #FFFFFF; }
+    .has-art .big-play { background: #FFFFFF; }
+    .has-art .vol input { accent-color: var(--ink); }
     .bgvid { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
     .bgvid { pointer-events: none; }
     .bgvid::-webkit-media-controls, .bgvid::-webkit-media-controls-start-playback-button, .bgvid::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
@@ -295,6 +312,7 @@
         window.tryLook = (look) => {
           document.querySelectorAll('.bgvid').forEach((v) => v.remove());
           document.body.classList.add('has-photo');
+          document.body.classList.remove('has-art');
           document.body.classList.toggle('has-video', !!look.video);
           document.documentElement.style.setProperty('--photo', look.video ? 'none' : `url("${look.url}")`);
           if (!look.video) return;

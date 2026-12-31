@@ -344,6 +344,12 @@ dialog .icon-btn:focus-visible { outline: none; border-color: var(--ink); }
 .result-card.has-media::before { content: ""; position: absolute; inset: 0; background: rgba(40, 14, 13, .42); z-index: -1; }
 .result-card.has-media, .result-card.has-media .rc-top .mono, .result-card.has-media .num { color: #fff; }
 .result-card.has-media h2 span { background: var(--hl); color: var(--on-hl); }
+/* no photo: the picture drawn for their music, kept bright, with the words on light labels */
+.result-card.has-art::before { content: none; }
+.result-card.has-art, .result-card.has-art .rc-top .mono, .result-card.has-art .num { color: var(--ink); }
+.result-card.has-art h2 { display: inline; background: var(--page); border-radius: 12px; padding: 2px 10px; line-height: 1.35; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.result-card.has-art .rc-parts, .result-card.has-art .rc-top .mono, .result-card.has-art .num { background: var(--page); border-radius: 999px; padding: 4px 12px; }
+.result-card.has-art .rc-parts { width: fit-content; border-radius: 14px; opacity: 1; }
 dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
 /* volume heading: same size and weight as the Next button text */
 .vol-label { font-size: 1.06rem; font-weight: 600; color: var(--ink); }
