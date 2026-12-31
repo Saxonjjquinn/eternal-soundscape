@@ -737,7 +737,7 @@
     const mine = !!(made && made.editKey);
     $('#photoPick').hidden = !mine;
     $('#photoLabel').textContent = made.photo ? 'Change photo or video' : '＋ Add a photo or video';
-    setCardMedia(made.photoUrl);
+    setCardMedia(made.photoUrl || artUrl(made.art), !made.photoUrl);
   }
   const pickPhoto = () => { lookError(''); $('#photoInput').click(); };
   $('#photoPick').addEventListener('click', pickPhoto);
@@ -1109,7 +1109,7 @@
   function remember(d) {
     if (!d || !d.id || d.preview) return;
     const list = loadMine().filter((m) => m.id !== d.id);
-    list.unshift({ id: d.id, title: d.title || 'Soundscape', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, look: d.look || 0, key: d.editKey, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
+    list.unshift({ id: d.id, title: d.title || 'Soundscape', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, art: d.art || null, look: d.look || 0, key: d.editKey, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
     saveMine(list);
     renderMine();
   }
@@ -1130,6 +1130,7 @@
       const pic = document.createElement('span');
       pic.className = 'mine-pic';
       if (m.photo) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(m.id)}.jpg${m.look ? `?v=${m.look}` : ''})`;
+      else if (m.art) pic.style.backgroundImage = `url(${artUrl(m.art)})`;
       else pic.textContent = '♪';
       const txt = document.createElement('span');
       txt.className = 'mine-txt';
@@ -1389,10 +1390,13 @@
   $('#saveVideo').addEventListener('click', (e) => { shareInstead(e, video.file); askAfterShare(); });
 
   // The result card shows their photo, or a still of their video, behind the title.
-  function setCardMedia(url) {
+  // Without one, it's the picture drawn for their music.
+  function artUrl(id) { return id ? `/music-art/${encodeURIComponent(id)}-square.svg` : null; } // hoisted: the saved list is drawn first
+  function setCardMedia(url, isArt) {
     const card = $('#resultCard');
     card.querySelectorAll('.rc-media').forEach((n) => n.remove());
     card.classList.toggle('has-media', !!url);
+    card.classList.toggle('has-art', !!url && isArt);
     if (!url) return;
     const m = document.createElement('img');
     m.alt = ''; m.src = url; m.className = 'rc-media';

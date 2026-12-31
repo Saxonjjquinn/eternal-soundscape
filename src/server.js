@@ -36,7 +36,11 @@ function readMeta(id) {
 }
 
 // Photos, videos and MP3s are cached for good, so their addresses change with the photo.
-const ver = (meta) => (meta.look ? `?v=${meta.look}` : '');
+// They change with COVER_V too, because the cover art is inside the MP3 and the video.
+const ver = (meta) => `?v=${COVER_V}.${meta.look || 0}`;
+// The music whose picture (public/music-art) stands in while there's no photo.
+const MUSIC_ART = new Set(THEMES.filter((t) => t.kind === 'music' && fs.existsSync(path.join(PUBLIC, 'music-art', `${t.id}-tall.jpg`))).map((t) => t.id));
+const artOf = (meta) => (meta.photo ? null : ((meta.layers || []).find((l) => MUSIC_ART.has(l.id)) || {}).id || null);
 // What browsers get to see of a soundscape. Never the edit key: anyone with the
 // share link can load this, and only the maker may change the photo.
 function forClient(req, meta) {
@@ -49,6 +53,7 @@ function forClient(req, meta) {
     downloadUrl: `/media/${meta.id}.mp3?download=1${v.replace('?', '&')}`,
     videoUrl: `/video/${meta.id}.mp4${v}`,
     videoDownloadUrl: `/video/${meta.id}.mp4?download=1${v.replace('?', '&')}`,
+    art: artOf(meta),
     photoUrl: meta.photo ? `/photo/${meta.id}.jpg${v}` : null,
   };
 }
@@ -300,8 +305,8 @@ app.post('/api/soundscapes/:id/look', ownerOnly, upload.fields([{ name: 'photo',
 });
 
 // Cover art inside the MP3 (what music apps, Files and chats show): their photo,
-// squared, or the Little HumBub cover. Older soundscapes get it on first request.
-const COVER_V = 4; // bump when the cover design changes: MP3 art and share videos are remade
+// squared, or the picture for their music, or the Little HumBub cover. Older soundscapes get it on first request.
+const COVER_V = 5; // bump when the cover design changes: MP3 art and share videos are remade
 const coverJobs = new Map();
 function ensureCover(meta) {
   if (meta.cover === COVER_V) return Promise.resolve();
@@ -311,6 +316,7 @@ function ensureCover(meta) {
     const mp3 = path.join(dir, 'soundscape.mp3'), tmp = path.join(dir, 'cover-tmp.mp3'), sq = path.join(dir, 'cover.jpg');
     const photo = meta.photo && fs.existsSync(path.join(dir, 'photo.jpg'));
     if (photo) await ff(['-threads', '1', '-i', path.join(dir, 'photo.jpg'), '-frames:v', '1', '-vf', "crop='min(iw,ih)':'min(iw,ih)',scale=800:800", '-q:v', '4', sq]);
+    else if (artOf(meta)) fs.copyFileSync(path.join(PUBLIC, 'music-art', `${artOf(meta)}-square.jpg`), sq);
     else await makeCover('square', meta.title, sq);
     await ff(['-i', mp3, '-i', sq, '-map', '0:a', '-map', '1:v', '-c', 'copy', '-disposition:v', 'attached_pic', '-id3v2_version', '3',
       '-metadata', `title=${meta.title || 'Little HumBub'}`, '-metadata', 'artist=Little HumBub', '-metadata', 'album=Little HumBub',
@@ -355,7 +361,7 @@ function makeVideo(meta) {
     const W = 720, H = 1280, one = ['-threads', '1'];
     const picture = meta.photo
       ? ['-i', path.join(dir, 'photo.jpg'), '-vf', `scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}`]
-      : ['-i', await makeCover('vertical', meta.title, path.join(dir, 'cover-v.jpg'))]; // the Little HumBub cover with their name
+      : ['-i', await makeCover(artOf(meta) ? 'art' : 'vertical', meta.title, path.join(dir, 'cover-v.jpg'), artOf(meta))]; // the music's picture with their name
     const bg = path.join(dir, 'bg.mp4');
     if (meta.bgVideo && fs.existsSync(bg)) {
       fs.copyFileSync(bg, seg); // their own video loops under the soundscape
@@ -487,8 +493,9 @@ app.get('/s/:id', (req, res) => {
     .replaceAll('{{THEME_NAME}}', escapeHtml(layerNames))
     .replaceAll('{{C1}}', theme.colors[0])
     .replaceAll('{{C2}}', theme.colors[1])
-    .replaceAll('{{BODY_CLASS}}', [meta.photo && 'has-photo', meta.bgVideo && 'has-video'].filter(Boolean).join(' '))
+    .replaceAll('{{BODY_CLASS}}', [(meta.photo || artOf(meta)) && 'has-photo', artOf(meta) && 'has-art', meta.bgVideo && 'has-video'].filter(Boolean).join(' '))
     .replaceAll('{{BG_VIDEO}}', meta.bgVideo ? `<video class="bgvid" src="/bgvideo/${meta.id}.mp4${ver(meta)}" poster="/photo/${meta.id}.jpg${ver(meta)}" muted loop playsinline webkit-playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>` : '')
+    .replaceAll('{{ART}}', artOf(meta) || '')
     .replaceAll('{{PHOTO_URL}}', meta.photo ? `/photo/${meta.id}.jpg${ver(meta)}` : '')
     .replaceAll('{{OG_IMAGE}}', `<meta property="og:image" content="${escapeHtml(meta.photo ? `${baseUrl(req)}/photo/${meta.id}.jpg${ver(meta)}` : `${baseUrl(req)}/og.png`)}"><meta name="twitter:card" content="summary_large_image">`)
     .replaceAll('{{DATA}}', escapeHtml(JSON.stringify({ ...forClient(req, meta), themeName: layerNames, colors: theme.colors })));
