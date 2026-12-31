@@ -4,7 +4,7 @@
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const LENGTHS = ['auto', 1, 2, 3]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
-  const CLIP_COLORS = ['#E4522C', '#4889A7', '#ED9B20', '#37311F', '#E4522C', '#4889A7', '#ED9B20', '#37311F']; // Bauhaus palette
+  const CLIP_COLORS = ['#FA4500', '#8FBAC4', '#F6B23C', '#A9C08F', '#F4BFA6']; // the app palette
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
@@ -164,9 +164,9 @@
   }
   // on the free plan, the unlocked sounds come first
   const freeFirst = (x, y) => (state.plus ? 0 : (y.free ? 1 : 0) - (x.free ? 1 : 0));
-  // Scatter the four palette colours over a tile grid, poster-style: random, but never
+  // Scatter the five palette colours over a tile grid, poster-style: random, but never
   // the same as the tile to the left or the one above.
-  const TILE_COLOURS = ['c-mustard', 'c-red', 'c-blue', 'c-charcoal'];
+  const TILE_COLOURS = ['c-salmon', 'c-orange', 'c-sage', 'c-marigold', 'c-blue'];
   function scatterColours(wrap, seed) {
     const tiles = [...wrap.children];
     const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);

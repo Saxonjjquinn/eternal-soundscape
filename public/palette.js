@@ -1,11 +1,11 @@
 // Little HumBub flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
-  // bright brand palette: mustard, burnt red, dusty blue, charcoal
-  const M = '#ED9B20', R = '#E4522C', B = '#4889A7', C = '#37311F';
+  // Saxon's palette: soft salmon, bright orange, marigold, sage, dusty blue (all take dark text)
+  const S = '#F4BFA6', O = '#FA4500', M = '#F6B23C', G = '#A9C08F', B = '#8FBAC4';
   const P = {
-    lavender: B, stone: C, terracotta: R, butter: M,
-    sage: C, rose: R, lilac: B, ochre: M, sky: B, mint: C,
+    lavender: B, stone: S, terracotta: O, butter: M,
+    sage: G, rose: S, lilac: S, ochre: M, sky: B, mint: G,
   };
   const BY_ID = {
     // music
