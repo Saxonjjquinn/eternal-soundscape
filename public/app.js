@@ -600,17 +600,10 @@
   }
 
   // ---------- photo for the share page ----------
-  function renderPhoto() {
-    const p = state.photo;
-    const vid = !!(p && p.video);
-    $('#photoThumb').hidden = !p || vid;
-    $('#videoThumb').hidden = !vid;
-    $('#photoRemove').hidden = !p;
-    $('#photoLabel').textContent = p ? (vid ? 'Change video' : 'Change photo') : '＋ Add a photo or video';
-    if (p && !vid) $('#photoThumb').src = p.url;
-    const vt = $('#videoThumb');
-    if (vid) { if (vt.src !== p.url) vt.src = p.url; vt.play().catch(() => {}); } else if (vt.src) { vt.removeAttribute('src'); vt.load(); }
-  }
+  // Added on the finished screen. state.photo keeps it for "Change something",
+  // so a remade soundscape has the same photo or video.
+  let made = null; // the soundscape on the finished screen
+  let madeHere = false; // made just now, rather than opened again from the saved list
   // Crop: the photo sits in a phone-shaped frame; pinch (or scroll) to zoom and
   // drag to move it, and exactly what's inside the frame is saved.
   const OUT_W = 900, OUT_H = 1950; // a phone screen's shape
@@ -732,44 +725,160 @@
     for (let i = 3; i < data.length; i += 4 * 997) if (data[i] !== 0) return false;
     return true;
   }
-  async function choosePhoto(srcUrl) {
-    try {
-      const use = await openCrop(srcUrl);
-      if (!use) return;
-      const blob = await cropToBlob();
-      if (state.photo) URL.revokeObjectURL(state.photo.url);
-      if (state.photo && state.photo.src !== srcUrl) URL.revokeObjectURL(state.photo.src);
-      state.photo = { blob, url: URL.createObjectURL(blob), size: blob.size, src: srcUrl };
-      showError('');
-    } catch {
-      showError('That photo couldn\'t be opened. Try a JPEG or PNG.');
-    }
-    renderPhoto();
-    updatePreviewNote();
+  const CANT_OPEN = 'That photo couldn\'t be opened. Try a JPEG or PNG, or a smaller photo.';
+  const lookDialog = $('#lookDialog');
+  let trying = null; // chosen but not saved yet: { blob, url, src, video, size }
+  const freeLook = (p) => { if (p) [p.url, p.src].forEach((u) => u && URL.revokeObjectURL(u)); };
+  function lookError(msg) {
+    $('#lookError').textContent = $('#lookDlgError').textContent = msg || '';
+    if (msg) report('look-error', msg);
   }
-  $('#photoInput').addEventListener('change', (e) => {
+  function renderLook() {
+    const mine = !!(made && made.editKey);
+    $('#photoPick').hidden = !mine;
+    $('#photoLabel').textContent = made.photo ? 'Change photo or video' : '＋ Add a photo or video';
+    setCardMedia(made.photoUrl);
+  }
+  const pickPhoto = () => { lookError(''); $('#photoInput').click(); };
+  $('#photoPick').addEventListener('click', pickPhoto);
+  $('#lookChange').addEventListener('click', pickPhoto);
+  $('#lookBtn').addEventListener('click', () => { lookError(''); openLook(); });
+  $('#photoInput').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    if (/^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name)) return chooseVideo(file);
-    workingCopy(file).then(choosePhoto, () => showError('That photo couldn\'t be opened. Try a JPEG or PNG, or a smaller photo.'));
+    if (/^video\//.test(file.type) || /\.(mov|mp4|m4v|webm)$/i.test(file.name)) {
+      if (file.size > MAX_BG_VIDEO) return lookError('That video is too big. Try a shorter clip (a few seconds is plenty).');
+      return tryLook({ video: true, blob: file, url: URL.createObjectURL(file), size: file.size });
+    }
+    let src = null;
+    try {
+      src = await workingCopy(file);
+      if (!(await openCrop(src))) return URL.revokeObjectURL(src);
+      const blob = await cropToBlob();
+      tryLook({ blob, url: URL.createObjectURL(blob), size: blob.size, src });
+    } catch {
+      if (src) URL.revokeObjectURL(src);
+      lookError(CANT_OPEN);
+    }
   });
   const MAX_BG_VIDEO = 200 * 1024 * 1024;
-  function chooseVideo(file) {
-    if (file.size > MAX_BG_VIDEO) { showError('That video is too big. Try a shorter clip (a few seconds is plenty).'); return; }
-    if (state.photo) { URL.revokeObjectURL(state.photo.url); if (state.photo.src) URL.revokeObjectURL(state.photo.src); }
-    state.photo = { video: true, blob: file, url: URL.createObjectURL(file), size: file.size };
-    showError('');
-    renderPhoto();
-    updatePreviewNote();
+  function tryLook(p) {
+    freeLook(trying);
+    trying = p;
+    openLook();
   }
-  // tap the little preview to adjust the crop again
-  $('#photoThumb').addEventListener('click', () => { if (state.photo && !state.photo.video) choosePhoto(state.photo.src); });
-  $('#photoRemove').addEventListener('click', () => {
-    if (state.photo) { URL.revokeObjectURL(state.photo.url); if (state.photo.src) URL.revokeObjectURL(state.photo.src); }
-    state.photo = null;
-    renderPhoto();
+
+  // Preview: the real listening page in a small phone, or the video as it's
+  // shared. A new photo is only tried on here; nothing changes until "Use this".
+  let lookTab = 'link';
+  function openLook() {
+    $('#resultAudio').pause();
+    $('#lookTitle').textContent = trying ? 'How it will look' : 'Preview';
+    $('#lookUse').hidden = !trying;
+    $('#lookUse').textContent = trying && trying.video ? 'Use this video' : 'Use this photo';
+    $('#lookChange').textContent = trying ? 'Choose another' : 'Change';
+    $('#lookRemove').hidden = !!trying;
+    $('#lookActions').hidden = !trying && !(made.editKey && made.photo);
+    if (!lookDialog.open) lookDialog.showModal();
+    showLook('link');
+  }
+  function showLook(tab) {
+    lookTab = tab;
+    const box = $('#lookFrame'), note = $('#lookNote'), look = trying;
+    [['#lookTabLink', 'link'], ['#lookTabVideo', 'video']].forEach(([sel, t]) => {
+      $(sel).classList.toggle('on', t === tab);
+      $(sel).setAttribute('aria-pressed', String(t === tab));
+    });
+    box.innerHTML = '';
+    box.classList.toggle('video', tab === 'video');
+    const cantShow = () => { note.textContent = 'This video can\'t be shown here before it\'s added, but you can still use it.'; };
+    if (tab === 'link') {
+      note.textContent = 'What family see when they open your link. Tap play to try it.';
+      const page = document.createElement('iframe');
+      page.title = 'Preview of the listening page';
+      page.style.transform = `scale(${box.clientWidth / 390})`;
+      page.addEventListener('load', () => {
+        if (!look || !page.contentWindow.tryLook) return;
+        page.contentWindow.tryLook(look);
+        const v = page.contentDocument.querySelector('.bgvid');
+        if (v) v.addEventListener('error', cantShow);
+      });
+      page.src = `/s/${encodeURIComponent(made.id)}`;
+      box.append(page);
+      return;
+    }
+    note.textContent = 'The video you can send or post.';
+    if (look && !look.video) {
+      const img = document.createElement('img');
+      img.alt = 'Your photo, as the picture in the video';
+      img.src = look.url;
+      box.append(img);
+      return;
+    }
+    const v = document.createElement('video');
+    v.playsInline = v.loop = true;
+    if (look) {
+      v.muted = v.autoplay = true;
+      v.onerror = cantShow;
+    } else {
+      v.controls = true;
+      note.textContent = 'Getting the video ready…';
+      v.onloadeddata = () => { note.textContent = 'The video you can send or post. Tap play to try it.'; };
+      v.onerror = () => { note.textContent = 'The video couldn\'t be made just now. Close this and try again.'; };
+    }
+    v.src = `${look ? look.url : made.videoUrl}#t=0.1`;
+    box.append(v);
+  }
+  $('#lookTabLink').addEventListener('click', () => showLook('link'));
+  $('#lookTabVideo').addEventListener('click', () => showLook('video'));
+  window.addEventListener('resize', () => {
+    const page = $('#lookFrame iframe');
+    if (page) page.style.transform = `scale(${$('#lookFrame').clientWidth / 390})`;
   });
+  let savingLook = false;
+  $('#lookClose').addEventListener('click', () => { if (!savingLook) lookDialog.close(); });
+  lookDialog.addEventListener('cancel', (e) => { if (savingLook && e.target === lookDialog) e.preventDefault(); });
+  lookDialog.addEventListener('close', () => {
+    $('#lookFrame').innerHTML = ''; // stops anything playing
+    freeLook(trying);
+    trying = null;
+  });
+
+  // Save (or remove) the photo or video on the finished soundscape. Its link stays the same.
+  async function saveLook(look, btn) {
+    const fd = new FormData();
+    if (!look) fd.append('remove', '1');
+    else if (look.video) fd.append('bgvideo', look.blob, look.blob.name || 'video.mp4');
+    else fd.append('photo', look.blob, 'photo.jpg');
+    const buttons = ['#lookUse', '#lookChange', '#lookRemove', '#lookClose'].map($);
+    const label = btn.textContent;
+    savingLook = true;
+    lookError('');
+    buttons.forEach((b) => (b.disabled = true));
+    btn.textContent = look ? 'Adding…' : 'Removing…';
+    try {
+      const res = await fetch(`/api/soundscapes/${encodeURIComponent(made.id)}/look`, { method: 'POST', headers: { 'X-Edit-Key': made.editKey }, body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'That didn\'t save. Please try again.');
+      Object.assign(made, data);
+      if (madeHere) { freeLook(state.photo); state.photo = look; if (look) trying = null; } // kept for "Change something"
+      remember(made);
+      renderLook();
+      prepareVideo(made);
+      prepareAudio(made);
+      return true;
+    } catch (err) {
+      lookError(err instanceof TypeError ? 'That didn\'t save. Check your connection and try again.' : err.message);
+      return false;
+    } finally {
+      savingLook = false;
+      buttons.forEach((b) => (b.disabled = false));
+      btn.textContent = label;
+    }
+  }
+  $('#lookUse').addEventListener('click', async () => { if (await saveLook(trying, $('#lookUse'))) lookDialog.close(); });
+  $('#lookRemove').addEventListener('click', async () => { if (await saveLook(null, $('#lookRemove'))) lookDialog.close(); });
 
   // ---------- submit ----------
   // A tiny silent WAV, played inside a tap to unlock an <audio> element for later.
@@ -908,7 +1017,9 @@
       let data;
       if (preview && preview.fp === fingerprint()) {
         // nothing changed since the preview, so keep it as it is
+        const { editKey } = preview.data;
         data = await send(`/api/soundscapes/${preview.id}/keep`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: $('#title').value.trim() }) }, 'Saving your soundscape…');
+        data.editKey = editKey;
       } else {
         data = await send('/api/soundscapes', { method: 'POST', body: buildForm(false) }, 'Weaving your soundscape…');
       }
@@ -998,7 +1109,7 @@
   function remember(d) {
     if (!d || !d.id || d.preview) return;
     const list = loadMine().filter((m) => m.id !== d.id);
-    list.unshift({ id: d.id, title: d.title || 'Soundscape', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
+    list.unshift({ id: d.id, title: d.title || 'Soundscape', url: d.listenUrl || `/s/${d.id}`, photo: !!d.photo, look: d.look || 0, key: d.editKey, seconds: d.seconds || 0, at: d.createdAt || new Date().toISOString() });
     saveMine(list);
     renderMine();
   }
@@ -1018,7 +1129,7 @@
       a.addEventListener('click', () => { setMadeUrl(m.id); showSaved(); });
       const pic = document.createElement('span');
       pic.className = 'mine-pic';
-      if (m.photo) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(m.id)}.jpg)`;
+      if (m.photo) pic.style.backgroundImage = `url(/photo/${encodeURIComponent(m.id)}.jpg${m.look ? `?v=${m.look}` : ''})`;
       else pic.textContent = '♪';
       const txt = document.createElement('span');
       txt.className = 'mine-txt';
@@ -1057,7 +1168,7 @@
   });
   $('#deleteDownload').addEventListener('click', async () => {
     if (!delTarget) return;
-    const url = `/media/${encodeURIComponent(delTarget.id)}.mp3`;
+    const url = `/media/${encodeURIComponent(delTarget.id)}.mp3?v=${delTarget.look || 0}`;
     const name = `${(delTarget.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
     const btn = $('#deleteDownload');
     btn.disabled = true;
@@ -1069,10 +1180,10 @@
         await navigator.share({ files: [file] }).catch(() => {});
       } else {
         const a = document.createElement('a');
-        a.href = `${url}?download=1`; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        a.href = `${url}&download=1`; a.download = name; document.body.appendChild(a); a.click(); a.remove();
       }
     } catch {
-      location.href = `${url}?download=1`;
+      location.href = `${url}&download=1`;
     } finally { btn.disabled = false; }
   });
 
@@ -1122,7 +1233,6 @@
     const audio = $('#resultAudio');
     audio.src = d.audioUrl;
     $('#resultPlay').innerHTML = PLAY;
-    $('#downloadLink').href = d.downloadUrl;
     $('#openLink').href = d.listenUrl;
     $('#playerLink').href = d.listenUrl;
     $('#shareUrl').value = d.listenUrl;
@@ -1137,7 +1247,11 @@
       $('#shareLabel').textContent = 'Link copied';
       setTimeout(() => ($('#shareLabel').textContent = 'Share with loved ones or upload'), 1800);
     };
-    setCardMedia(saved ? d.photo && { url: `/photo/${encodeURIComponent(d.id)}.jpg` } : state.photo);
+    made = d;
+    madeHere = !saved;
+    if (!d.editKey) d.editKey = (loadMine().find((m) => m.id === d.id) || {}).key;
+    lookError('');
+    renderLook();
     $('#social').hidden = true;
     $('#videoToggle').setAttribute('aria-expanded', 'false');
     renderTimeline(d);
@@ -1231,15 +1345,15 @@
   // after a tap).
   const video = { id: null, file: null, loading: null };
   function prepareVideo(d) {
-    const url = `/video/${d.id}.mp4`;
-    $('#videoLink').href = `${url}?download=1`;
-    $('#saveVideo').href = `${url}?download=1`;
+    const url = d.videoUrl;
+    $('#videoLink').href = d.videoDownloadUrl;
+    $('#saveVideo').href = d.videoDownloadUrl;
     $('#videoStatus').textContent = '';
-    if (video.id === d.id) return;
-    video.id = d.id; video.file = null;
+    if (video.id === url) return;
+    video.id = url; video.file = null; // the address changes with the photo
     const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp4`;
     video.loading = fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.blob(); })
-      .then((b) => { if (video.id === d.id) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
+      .then((b) => { if (video.id === url) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
       .catch(() => null);
   }
   async function shareVideo(app) {
@@ -1275,23 +1389,14 @@
   $('#saveVideo').addEventListener('click', (e) => { shareInstead(e, video.file); askAfterShare(); });
 
   // The result card shows their photo, or a still of their video, behind the title.
-  function setCardMedia(p) {
+  function setCardMedia(url) {
     const card = $('#resultCard');
     card.querySelectorAll('.rc-media').forEach((n) => n.remove());
-    card.classList.remove('has-media');
-    if (!p) return;
-    let m;
-    if (p.video) {
-      m = document.createElement('video');
-      m.muted = true; m.playsInline = true; m.preload = 'auto';
-      m.src = p.url + '#t=0.1';
-    } else {
-      m = document.createElement('img');
-      m.alt = ''; m.src = p.url;
-    }
-    m.className = 'rc-media';
+    card.classList.toggle('has-media', !!url);
+    if (!url) return;
+    const m = document.createElement('img');
+    m.alt = ''; m.src = url; m.className = 'rc-media';
     card.prepend(m);
-    card.classList.add('has-media');
   }
 
   // Download: on phones open the share sheet with the file (Save to Files,
@@ -1299,10 +1404,12 @@
   // phone to a full-screen file preview with no way back.
   const audioFile = { id: null, file: null };
   function prepareAudio(d) {
-    if (audioFile.id === d.id) return;
-    audioFile.id = d.id; audioFile.file = null;
+    const url = d.audioUrl;
+    $('#downloadLink').href = d.downloadUrl;
+    if (audioFile.id === url) return;
+    audioFile.id = url; audioFile.file = null;
     const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
-    fetch(d.audioUrl).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === d.id) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
+    fetch(url).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === url) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
   }
   const isPhone = () => matchMedia('(pointer: coarse)').matches;
   function shareInstead(e, file) {
@@ -1331,9 +1438,8 @@
     state.clips.forEach((c) => c.url && URL.revokeObjectURL(c.url));
     state.clips = [];
     $('#title').value = '';
-    if (state.photo) URL.revokeObjectURL(state.photo.url);
+    freeLook(state.photo);
     state.photo = null;
-    renderPhoto();
     renderClips();
     openFlow(1);
   });
