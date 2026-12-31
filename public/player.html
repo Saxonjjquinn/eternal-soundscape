@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Archivo:wdth,wght@125,800;125,900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
   <style>
-    :root { --c1: {{C1}}; --c2: {{C2}}; --flat: #FBE44F; --ink: #852D2B; --dark: #852D2B; --bg: #F4EBDB; }
+    :root { --photo: url('{{PHOTO_URL}}'); --c1: {{C1}}; --c2: {{C2}}; --flat: #FBE44F; --ink: #852D2B; --dark: #852D2B; --bg: #F4EBDB; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
     body {
@@ -59,7 +59,7 @@
     .has-photo .vol input { accent-color: #fff; }
     .has-photo::before {
       content: ''; position: fixed; inset: 0; z-index: -1;
-      background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)), url('{{PHOTO_URL}}') center / cover no-repeat;
+      background: linear-gradient(180deg, rgba(20,16,28,.45), rgba(20,16,28,.2) 40%, rgba(20,16,28,.7)), var(--photo) center / cover no-repeat;
     }
     .bgvid { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
     .bgvid { pointer-events: none; }
@@ -71,6 +71,9 @@
     .has-video .ctl[aria-pressed="true"] { background: #FFFFFF; color: var(--dark); border-color: #FFFFFF; }
     .has-video .big-play { background: #FFFFFF; color: var(--dark); }
     .has-photo h1, .has-photo .eyebrow, .has-photo .time { text-shadow: 0 2px 12px rgba(0,0,0,.45); }
+    /* shown inside the app's Preview: only the play button works */
+    .in-preview .close { display: none; }
+    .in-preview a, .in-preview .ctl, .in-preview .vol { pointer-events: none; }
   </style>
 </head>
 <body class="{{BODY_CLASS}}">
@@ -279,10 +282,28 @@
       }
       // Their background video moves only while the soundscape plays. Started
       // right inside the tap, because phones (Low Power Mode) block it otherwise.
-      const bgv = document.querySelector('.bgvid');
-      if (bgv) {
+      play.addEventListener('click', () => {
+        const bgv = document.querySelector('.bgvid');
+        if (!bgv) return;
         bgv.muted = true;
-        play.addEventListener('click', () => { if (!document.body.classList.contains('playing')) bgv.play().catch(() => {}); else bgv.pause(); });
+        if (!document.body.classList.contains('playing')) bgv.play().catch(() => {}); else bgv.pause();
+      });
+      // The app's Preview shows this very page in a small frame, and can try a
+      // photo or video on it before it's saved.
+      if (window.parent !== window) {
+        document.body.classList.add('in-preview');
+        window.tryLook = (look) => {
+          document.querySelectorAll('.bgvid').forEach((v) => v.remove());
+          document.body.classList.add('has-photo');
+          document.body.classList.toggle('has-video', !!look.video);
+          document.documentElement.style.setProperty('--photo', look.video ? 'none' : `url("${look.url}")`);
+          if (!look.video) return;
+          const v = document.createElement('video');
+          v.className = 'bgvid';
+          v.muted = v.loop = v.playsInline = true;
+          v.src = `${look.url}#t=0.1`;
+          document.body.prepend(v);
+        };
       }
       play.addEventListener('click', toggle);
       loopBtn.addEventListener('click', () => {
