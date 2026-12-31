@@ -4,7 +4,7 @@
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const LENGTHS = ['auto', 1, 2, 3]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
-  const CLIP_COLORS = ['#FA4500', '#8FBAC4', '#F6B23C', '#A9C08F', '#F4BFA6']; // the app palette
+  const CLIP_COLORS = ['#FA4500', '#F2A900', '#F5B78E', '#1D661D']; // the app palette
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
@@ -20,7 +20,7 @@
   const noiseTrim = (id) => ((config.themes.find((t) => t.id === id) || {}).noise ? 0.55 : 1); // steady noise sits lower, as in the mix
   // simple line lock icon; takes the text colour (white on dark tiles, charcoal on mustard)
   const LOCK = '<svg class="lock-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-  const { flatColor } = window.LE_PALETTE;
+  const { flatColor, textOn } = window.LE_PALETTE;
   const LEVEL_NAMES = { 0.25: 'Very soft', 0.5: 'Soft', 0.75: 'Medium', 1: 'Full' };
 
   // ---------- listening to sounds (the ▶ on each card, and volume changes) ----------
@@ -166,7 +166,8 @@
   const freeFirst = (x, y) => (state.plus ? 0 : (y.free ? 1 : 0) - (x.free ? 1 : 0));
   // Scatter the five palette colours over a tile grid, poster-style: random, but never
   // the same as the tile to the left or the one above.
-  const TILE_COLOURS = ['c-salmon', 'c-orange', 'c-sage', 'c-marigold', 'c-blue'];
+  const TILE_COLOURS = ['c-peach', 'c-navy', 'c-orange', 'c-green', 'c-yellow'];
+  const DARK_TILES = ['c-navy', 'c-green']; // never side by side: they would blur together
   function scatterColours(wrap, seed) {
     const tiles = [...wrap.children];
     const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);
@@ -176,7 +177,9 @@
     tiles.forEach((el, i) => {
       const left = i % cols ? picked[i - 1] : null;
       const up = i >= cols ? picked[i - cols] : null;
-      const options = TILE_COLOURS.filter((c) => c !== left && c !== up);
+      const upTwo = i >= cols * 2 ? picked[i - cols * 2] : null; // so all five colours show up early
+      const options = TILE_COLOURS.filter((c) => c !== left && c !== up && c !== upTwo
+        && !(DARK_TILES.includes(c) && (DARK_TILES.includes(left) || DARK_TILES.includes(up))));
       const c = options[Math.floor(rand() * options.length)];
       picked.push(c);
       TILE_COLOURS.forEach((k) => el.classList.remove(k));
@@ -1118,6 +1121,7 @@
     const ids = [...(d.layers || []).map((l) => l.id)];
     const main = ids.find((id) => (themeById(id) || {}).kind !== 'music') || ids[0] || d.theme;
     $('#resultCard').style.background = flatColor(main);
+    $('#resultCard').style.setProperty('--card-text', textOn(flatColor(main)));
     $('#resultBadge').textContent = new Date(d.createdAt || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     const words = (d.title || '').trim().split(/\s+/);
     const cut = Math.max(1, Math.ceil(words.length / 2));
