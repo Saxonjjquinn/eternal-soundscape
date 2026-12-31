@@ -306,7 +306,7 @@ app.post('/api/soundscapes/:id/look', ownerOnly, upload.fields([{ name: 'photo',
 
 // Cover art inside the MP3 (what music apps, Files and chats show): their photo,
 // squared, or the picture for their music, or the Little HumBub cover. Older soundscapes get it on first request.
-const COVER_V = 5; // bump when the cover design changes: MP3 art and share videos are remade
+const COVER_V = 6; // bump when the cover design changes: MP3 art and share videos are remade
 const coverJobs = new Map();
 function ensureCover(meta) {
   if (meta.cover === COVER_V) return Promise.resolve();
