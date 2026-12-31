@@ -4,7 +4,7 @@
   const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
   const LENGTHS = ['auto', 1, 2, 3]; // 'auto' = as long as the recordings
   const LEVELS = [0.25, 0.5, 0.75, 1];
-  const CLIP_COLORS = ['#F2CBC6', '#D6D2A3', '#A9A5C9', '#967A6F']; // the app palette
+  const CLIP_COLORS = ['#D63A32', '#293E93', '#FBE44F', '#408D6F', '#E8A5B8', '#852D2B']; // the app palette
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const curve = (level) => Math.pow(level, 1.6); // so each volume step is clearly audible, and 25% is really soft
 
@@ -164,28 +164,15 @@
   }
   // on the free plan, the unlocked sounds come first
   const freeFirst = (x, y) => (state.plus ? 0 : (y.free ? 1 : 0) - (x.free ? 1 : 0));
-  // Scatter the four palette colours over a tile grid, poster-style: random, but never
-  // the same as the tile to the left or the one above.
-  const TILE_COLOURS = ['c-pink', 'c-lilac', 'c-lime', 'c-mauve'];
-  function scatterColours(wrap, seed) {
-    const tiles = [...wrap.children];
-    const cols = Math.max(1, getComputedStyle(wrap).gridTemplateColumns.split(' ').filter(Boolean).length);
-    let r = seed;
-    const rand = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
-    const picked = [];
-    tiles.forEach((el, i) => {
-      const left = i % cols ? picked[i - 1] : null;
-      const up = i >= cols ? picked[i - cols] : null;
-      const upTwo = i >= cols * 2 ? picked[i - cols * 2] : null; // so all four colours show up early
-      const options = TILE_COLOURS.filter((c) => c !== left && c !== up && c !== upTwo);
-      const c = options[Math.floor(rand() * options.length)];
-      picked.push(c);
-      TILE_COLOURS.forEach((k) => el.classList.remove(k));
-      el.classList.add(c);
+  // The palette colours take turns down the list, in an order that keeps blue and
+  // maroon (too alike when they touch) apart.
+  const TILE_COLOURS = ['c-pink', 'c-blue', 'c-yellow', 'c-red', 'c-green', 'c-maroon'];
+  function colourTiles(wrap) {
+    [...wrap.children].forEach((el, i) => {
+      el.classList.remove(...TILE_COLOURS);
+      el.classList.add(TILE_COLOURS[i % TILE_COLOURS.length]);
     });
   }
-  let colourTimer;
-  addEventListener('resize', () => { clearTimeout(colourTimer); colourTimer = setTimeout(() => { scatterColours($('#bgList'), 3); scatterColours($('#musicList'), 7); }, 150); });
   function renderBackground() {
     const max = tier().maxLayers;
     $('#soundTitle').innerHTML = state.plus ? 'Add some <span>sounds</span>' : 'Add a <span>sound</span>';
@@ -224,7 +211,7 @@
         setNextLabel();
       }));
     });
-    scatterColours(wrap, 3);
+    colourTiles(wrap);
   }
   function renderMusic() {
     $('#musicHint').textContent = 'Choose one piece of music. Tap a different one to swap.';
@@ -239,7 +226,7 @@
         renderMixer();
       }));
     });
-    scatterColours(wrap, 7);
+    colourTiles(wrap);
   }
 
   // ---------- volume choices ----------
@@ -1182,8 +1169,8 @@
   function showStep(n) {
     flowStep = n;
     document.querySelectorAll('#create .step').forEach((sec) => { sec.hidden = Number(sec.dataset.step) !== n; });
-    if (n === 2) scatterColours($('#musicList'), 7);
-    if (n === 3) scatterColours($('#bgList'), 3);
+    if (n === 2) colourTiles($('#musicList'));
+    if (n === 3) colourTiles($('#bgList'));
     document.querySelectorAll('#progress i').forEach((bar, i) => bar.classList.toggle('on', i < n));
     $('#nextBtn').hidden = n === 4;
     $('#submitBtn').hidden = n !== 4;
