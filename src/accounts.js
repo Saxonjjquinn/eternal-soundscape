@@ -51,9 +51,10 @@ module.exports = function accounts(DATA) {
 
   // ---------- sessions (cookie le_s = random token; only its hash is stored) ----------
   const SESSION_DAYS = 365;
-  function startSession(res, u) {
+  // `proven`: they showed the email is theirs (code, link or Google) this time
+  function startSession(res, u, proven) {
     const token = crypto.randomBytes(24).toString('base64url');
-    db.sessions[sha(token)] = { user: u.id, at: now() };
+    db.sessions[sha(token)] = { user: u.id, at: now(), proven: !!proven };
     persist('sessions');
     res.cookie('le_s', token, { httpOnly: true, sameSite: 'lax', secure: res.req.secure, maxAge: SESSION_DAYS * 864e5, path: '/' });
   }
@@ -65,6 +66,13 @@ module.exports = function accounts(DATA) {
     const t = readCookie(req, 'le_s');
     const s = t && db.sessions[sha(t)];
     return s ? getUser(s.user) : null;
+  }
+  // Only for people who proved the email is theirs. While no email service is set
+  // up, anyone can type any address, so that must not open someone's library.
+  function provenUser(req) {
+    const t = readCookie(req, 'le_s');
+    const s = t && db.sessions[sha(t)];
+    return s && s.proven ? getUser(s.user) : null;
   }
   function endSession(req, res) {
     const t = readCookie(req, 'le_s');
@@ -144,5 +152,5 @@ module.exports = function accounts(DATA) {
   const statsFor = (id) => db.stats[id] || { opens: 0, plays: 0 };
   const allUsers = () => Object.values(db.users).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  return { cleanEmail, emailOk, upsertUser, getUser, setMarketing, deleteUser, addSoundscape, startSession, currentUser, endSession, limited, newChallenge, checkCode, checkLink, emailReady, sendSignInEmail, verifyGoogle, bump, statsFor, allUsers };
+  return { cleanEmail, emailOk, upsertUser, getUser, setMarketing, deleteUser, addSoundscape, startSession, currentUser, provenUser, endSession, limited, newChallenge, checkCode, checkLink, emailReady, sendSignInEmail, verifyGoogle, bump, statsFor, allUsers };
 };

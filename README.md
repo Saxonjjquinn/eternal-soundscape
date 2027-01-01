@@ -9,7 +9,7 @@ Parents upload candid recordings of their kids. The app blends them with a soft 
 1. **Listen to examples**: the home page plays sample soundscapes (or theme previews until you add real examples).
 2. **Choose your sounds**: layer up to 2 sounds (free) or 3 (Plus), each with its own volume, and hear them together before you create. Gentle Rain, Ocean Waves, Lullaby Glow and Music Box are free. Forest Morning, Cosy Fireplace, Starry Night and Soft Wind are Plus.
 3. **Little moments** (optional): wind chimes, a music-box phrase or a singing bowl, placed now and then in the quiet stretches between voices.
-4. **Add recordings**: voice memos, phone videos (only the sound is used) or record in the browser. Pick which part of each recording to use (up to 60 s). 2 recordings free, up to 8 on Plus.
+4. **Add recordings**: voice memos, phone videos (only the sound is used) or record in the browser. Pick which part of each recording to use (up to 60 s). 2 recordings free, up to 8 on Plus. "Reduce noise" on a recording takes out fans, traffic and hum; it runs in the browser (`public/clean.js`, RNNoise), so nothing extra is sent anywhere.
 5. **Choose a length**: match the recordings (default), or 1, 2 or 3 minutes.
 6. **Name it** and tick the parent/guardian permission box.
 7. **Create**: you get a player, a timeline showing where each voice, sound and moment lands, a Download button, and a link like `/s/AbC123xyz_-Q` that opens a full-screen player with a big play button, looping on by default and the screen kept awake while it plays.
@@ -41,6 +41,10 @@ Settings (environment variables):
 ## Accounts
 
 Anyone can make and preview a soundscape. Downloading or sharing asks for an email once (a 6-digit code plus a sign-in link, no passwords). Soundscapes made while signed out can't be downloaded or opened from their share link until the maker signs in; listeners never sign up. Data lives on the app's disk (`DATA_DIR`): `users.json` (email, marketing consent, dates, soundscapes), `sessions.json`, `stats.json` (share-link opens and plays). The list of sign-ups is at `/admin/users?key=...` with CSV export (all, or marketing list only). Privacy policy: `public/privacy.html`.
+
+## Folders
+
+Signed-in makers can group soundscapes into folders ("Grandparents") and share one link, `/f/<id>`, that plays them one after another like an album (`public/folder.html`). Folders live in `folders.json` (`src/folders.js`). Each recording has its own random key inside a folder, so the album page doesn't reveal the recording's own share link, and taking it out of the folder stops it playing there. Folders only appear when sign-in proves the email (`RESEND_API_KEY` or `GOOGLE_CLIENT_ID` is set), because otherwise anyone could type someone else's address and see their folders.
 
 ## How the mix works (`src/mixer.js`)
 
