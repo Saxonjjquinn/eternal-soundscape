@@ -418,7 +418,7 @@
       h.addEventListener('pointermove', (e) => {
         if (grab && e.pointerId === grab.id) move(which, grab.t + ((e.clientX - grab.x) / track.clientWidth) * c.duration);
       });
-      const drop = (e) => { if (grab && e.pointerId === grab.id) { grab = null; renderLengths(); } };
+      const drop = (e) => { if (grab && e.pointerId === grab.id) { grab = null; renderLengths(); recleanIfMoved(c); } };
       h.addEventListener('pointerup', drop);
       h.addEventListener('pointercancel', drop);
       if (which === 'keep') return;
@@ -477,13 +477,20 @@
         if (trimmer) li.appendChild(trimmer.el);
         const part = document.createElement('div');
         part.className = 'part';
-        part.innerHTML = '<button type="button" class="btn ghost">▶ Play</button>';
+        part.innerHTML = '<button type="button" class="btn ghost">▶ Play</button><button type="button" class="btn ghost clean"></button>';
+        const cb = part.querySelector('.clean');
+        cb.hidden = !c.pcm; // recordings only the server can read aren't cleaned
+        cb.disabled = !!c.cleaning;
+        cb.textContent = c.cleaning ? 'Cleaning up…' : c.clean ? '✓ Noise reduced' : 'Reduce noise';
+        cb.setAttribute('aria-pressed', String(!!c.clean));
+        cb.addEventListener('click', () => toggleClean(c));
         const pb = part.querySelector('button');
         pb.addEventListener('click', () => {
           if (clipPreview && clipPreview.btn === pb) return stopClipPreview();
           stopClipPreview(); stopAudition();
+          if (recleanIfMoved(c)) return;
           // A decoded recording plays as just the kept part, so it stops exactly where the cut is.
-          const url = c.pcm ? URL.createObjectURL(wavBlob(c.pcm, c.rate, c.from, c.to)) : c.url;
+          const url = c.pcm ? URL.createObjectURL(clipWav(c)) : c.url;
           const offset = c.pcm ? c.from : 0;
           const audio = new Audio(url);
           let raf = 0;
@@ -509,6 +516,59 @@
     });
     renderLengths();
     renderMixer();
+  }
+
+  // ---------- reducing background noise ----------
+  // Done on this device (clean.js), for the part of the recording we use. The
+  // original is kept, so it can be switched off again or compared by ear.
+  const cleanFits = (c) => !!c.cleaned && c.from >= c.cleaned.from && c.to <= c.cleaned.to;
+  // The kept part of a recording as a WAV, with the noise reduced if that's on.
+  function clipWav(c) {
+    const copy = c.clean && cleanFits(c) ? c.cleaned : { pcm: c.pcm, from: 0 };
+    return wavBlob(copy.pcm, c.rate, c.from - copy.from, c.to - copy.from);
+  }
+  async function makeClean(c) {
+    while (!cleanFits(c)) { // again if the handles moved meanwhile
+      // all of it, so it can be trimmed freely afterwards, unless it's a long one
+      const whole = c.duration <= 180;
+      const from = whole ? 0 : c.from, to = whole ? c.duration : c.to;
+      const { cleanVoice } = await import('/clean.js');
+      const { pcm, lostDb } = await cleanVoice(c.pcm.slice(Math.floor(from * c.rate), Math.ceil(to * c.rate)), c.rate);
+      if (lostDb > 12) throw Object.assign(new Error('too much lost'), { lost: true });
+      c.cleaned = { from, to, pcm };
+    }
+  }
+  async function toggleClean(c) {
+    if (c.cleaning) return;
+    stopClipPreview();
+    c.note = '';
+    if (c.clean) { c.clean = false; return renderClips(); }
+    c.cleaning = true;
+    renderClips();
+    try {
+      await makeClean(c);
+      c.clean = true;
+      c.note = 'Have a listen. To go back to the original, tap “Noise reduced”.';
+    } catch (err) {
+      if (!err.lost) report('clean', err && err.message, c);
+      c.note = err.lost ? 'That took away too much of the voice, so we kept the original.' : 'We couldn\'t reduce the noise in this one, so we kept the original.';
+    }
+    c.cleaning = false;
+    renderClips();
+  }
+  // In a long recording, the chosen part can move to somewhere not cleaned yet.
+  function recleanIfMoved(c) {
+    if (!c.clean || c.cleaning || cleanFits(c)) return false;
+    c.clean = false;
+    toggleClean(c);
+    return true;
+  }
+  // The same, just before the soundscape is made.
+  async function refreshClean() {
+    for (const c of state.clips) {
+      if (!c.clean || cleanFits(c)) continue;
+      try { await makeClean(c); } catch { c.clean = false; c.note = 'We couldn\'t reduce the noise in this part, so we used the original.'; renderClips(); }
+    }
   }
 
   // Decode in the browser where we can: it lets us play the recording in the
@@ -1010,7 +1070,7 @@
   // What the soundscape is made from (not the title), so we know if a preview is still current.
   function fingerprint() {
     return JSON.stringify([state.ambience, state.music, state.bgLevel, state.musicLevel, state.voiceLevel, state.vol, state.moments, state.minutes, state.photo && state.photo.size,
-      state.clips.map((c) => [c.name, c.from, c.to, c.file.size])]);
+      state.clips.map((c) => [c.name, c.from, c.to, c.file.size, !!c.clean])]);
   }
   let preview = null; // { id, fp, data }
 
@@ -1018,6 +1078,7 @@
   function checkReady(forPreview) {
     if (!state.clips.length) return ['Add at least one recording first.', 1];
     if (state.clips.some((c) => c.status !== 'ready')) return ['Hang on, still reading a recording…', 0];
+    if (state.clips.some((c) => c.cleaning)) return ['Hang on, still reducing the noise…', 0];
     if (!state.music) return ['Pick a piece of music to carry on.', 2];
     if (!forPreview && !$('#consent').checked) return ['Please tick the permission box.', 4];
     return '';
@@ -1051,7 +1112,7 @@
     state.clips.forEach((c) => {
       if (c.pcm) {
         // already decoded: send just the chosen part as a small WAV
-        fd.append('clips', new File([wavBlob(c.pcm, c.rate, c.from, c.to)], `${c.name}.wav`, { type: 'audio/wav' }));
+        fd.append('clips', new File([clipWav(c)], `${c.name}.wav`, { type: 'audio/wav' }));
         info.push({ name: c.name });
       } else {
         fd.append('clips', c.file, c.file.name);
@@ -1089,6 +1150,7 @@
     // then it's allowed to play the preview when it arrives.
     primeAudio($('#previewAudio'));
     try {
+      await refreshClean();
       const data = await send('/api/soundscapes', { method: 'POST', body: buildForm(true) }, 'Making your preview…');
       preview = { id: data.id, fp, data };
       $('#previewBox').hidden = false;
@@ -1126,6 +1188,7 @@
         data = await send(`/api/soundscapes/${preview.id}/keep`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: $('#title').value.trim() }) }, 'Saving your soundscape…');
         data.editKey = editKey;
       } else {
+        await refreshClean();
         data = await send('/api/soundscapes', { method: 'POST', body: buildForm(false) }, 'Weaving your soundscape…');
       }
       preview = null;
@@ -1439,6 +1502,7 @@
     if (flowStep === 1) {
       if (!state.clips.length) return showError('Add at least one recording to carry on.');
       if (state.clips.some((c) => c.status !== 'ready')) return showError('Hang on, still reading a recording…');
+      if (state.clips.some((c) => c.cleaning)) return showError('Hang on, still reducing the noise…');
     }
     if (flowStep === 2 && !state.music) return showError('Pick a piece of music to carry on.');
     stopAudition(); stopClipPreview();
@@ -1544,7 +1608,7 @@
 
   $('#againBtn').addEventListener('click', () => {
     $('#resultAudio').pause();
-    state.clips.forEach((c) => c.url && URL.revokeObjectURL(c.url));
+    state.clips.forEach((c) => { if (c.url) URL.revokeObjectURL(c.url); });
     state.clips = [];
     $('#title').value = '';
     freeLook(state.photo);
