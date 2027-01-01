@@ -340,7 +340,99 @@
   // ---------- recordings ----------
   let clipPreview = null;
   function stopClipPreview() {
-    if (clipPreview) { clipPreview.audio.pause(); clipPreview.btn.textContent = '▶ Play'; clipPreview = null; }
+    if (!clipPreview) return;
+    const { audio, btn, done } = clipPreview;
+    clipPreview = null;
+    audio.pause(); btn.textContent = '▶ Play'; done();
+  }
+
+  // ---------- trimming a recording ----------
+  // The waveform with a handle at each end: drag a handle to cut, or drag the
+  // middle to slide the kept part along. Only c.from and c.to change, so the
+  // whole recording stays here and the cut can always be undone.
+  const MIN_PART = 1; // seconds; the mixer turns away anything much shorter
+  const canTrim = (c) => c.duration > MIN_PART * 1.5 && !c.guessed;
+  const fmtPart = (s) => { const t = Math.round(s * 10); return `${Math.floor(t / 600)}:${String(Math.floor(t / 10) % 60).padStart(2, '0')}.${t % 10}`; };
+  const WAVE_BARS = 90;
+  function wavePath(c) {
+    if (!c.wave) {
+      const peaks = Array(WAVE_BARS).fill(0);
+      if (c.pcm) {
+        for (let b = 0; b < WAVE_BARS; b++) {
+          const end = Math.floor(((b + 1) * c.pcm.length) / WAVE_BARS);
+          for (let i = Math.floor((b * c.pcm.length) / WAVE_BARS); i < end; i += 4) { const v = Math.abs(c.pcm[i]); if (v > peaks[b]) peaks[b] = v; }
+        }
+      }
+      const top = Math.max(...peaks) || 1;
+      c.wave = peaks.map((v, b) => { const h = 2 + 40 * Math.sqrt(v / top); return `M${b + 0.5} ${(50 - h).toFixed(1)}V${(50 + h).toFixed(1)}`; }).join('');
+    }
+    return `<svg viewBox="0 0 ${WAVE_BARS} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${c.wave}"/></svg>`;
+  }
+  function makeTrimmer(c) {
+    const el = document.createElement('div');
+    el.className = 'trim';
+    el.innerHTML = `<p class="small trim-help">${c.duration > config.maxClipSeconds ? 'Drag the ends to keep the part you want, or slide the middle along.' : 'Drag the ends to keep just the part you want.'}</p>
+      <div class="trim-track"><div class="trim-wave">${wavePath(c)}</div><div class="trim-wave on">${wavePath(c)}</div>
+        <div class="trim-keep"></div><div class="trim-head" hidden></div>
+        <button type="button" class="trim-end from" role="slider" aria-label="Start of the part to keep"></button><button type="button" class="trim-end to" role="slider" aria-label="End of the part to keep"></button></div>
+      <p class="small trim-note"></p>`;
+    const q = (sel) => el.querySelector(sel);
+    const track = q('.trim-track'), head = q('.trim-head');
+    const max = Math.min(config.maxClipSeconds, c.duration);
+    const show = () => {
+      el.style.setProperty('--from', c.from / c.duration);
+      el.style.setProperty('--to', c.to / c.duration);
+      const all = c.to - c.from >= c.duration - 0.05;
+      const len = Math.round((c.to - c.from) * 10) / 10;
+      q('.trim-note').textContent = all ? 'Using all of it' : `Using ${fmtPart(c.from)} to ${fmtPart(c.to)} (${len} second${len === 1 ? '' : 's'}${len >= config.maxClipSeconds ? ', the most we can use' : ''})`;
+      [['.from', c.from], ['.to', c.to]].forEach(([sel, v]) => {
+        const h = q(sel);
+        h.setAttribute('aria-valuemin', 0); h.setAttribute('aria-valuemax', c.duration.toFixed(1));
+        h.setAttribute('aria-valuenow', v.toFixed(1)); h.setAttribute('aria-valuetext', fmtPart(v));
+      });
+    };
+    // Moving one end past the shortest or longest part pushes the other end along.
+    const move = (which, t) => {
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      if (which === 'from') {
+        c.from = clamp(t, 0, c.duration - MIN_PART);
+        c.to = clamp(c.to, c.from + MIN_PART, Math.min(c.duration, c.from + max));
+      } else if (which === 'to') {
+        c.to = clamp(t, MIN_PART, c.duration);
+        c.from = clamp(c.from, Math.max(0, c.to - max), c.to - MIN_PART);
+      } else {
+        const len = c.to - c.from;
+        c.from = clamp(t, 0, c.duration - len);
+        c.to = c.from + len;
+      }
+      show();
+    };
+    [['from', q('.from')], ['to', q('.to')], ['keep', q('.trim-keep')]].forEach(([which, h]) => {
+      let grab = null; // { id, x, t }
+      h.addEventListener('pointerdown', (e) => {
+        if (grab || e.button) return;
+        stopClipPreview();
+        h.setPointerCapture(e.pointerId);
+        grab = { id: e.pointerId, x: e.clientX, t: which === 'to' ? c.to : c.from };
+      });
+      h.addEventListener('pointermove', (e) => {
+        if (grab && e.pointerId === grab.id) move(which, grab.t + ((e.clientX - grab.x) / track.clientWidth) * c.duration);
+      });
+      const drop = (e) => { if (grab && e.pointerId === grab.id) { grab = null; renderLengths(); } };
+      h.addEventListener('pointerup', drop);
+      h.addEventListener('pointercancel', drop);
+      if (which === 'keep') return;
+      h.addEventListener('keydown', (e) => {
+        const dir = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+        if (!dir) return;
+        e.preventDefault();
+        stopClipPreview();
+        move(which, (which === 'to' ? c.to : c.from) + dir * (e.shiftKey ? 1 : 0.1));
+        renderLengths();
+      });
+    });
+    show();
+    return { el, playhead: (t) => { head.hidden = t == null; if (t != null) el.style.setProperty('--at', Math.min(c.to, t) / c.duration); } };
   }
 
   function renderClips() {
@@ -381,23 +473,34 @@
         meta.className = 'meta';
         meta.textContent = `${c.isVideo ? 'Sound from video · ' : ''}${fmt(c.duration)} long`;
         li.appendChild(meta);
-        let partLabel;
+        const trimmer = canTrim(c) ? makeTrimmer(c) : null;
+        if (trimmer) li.appendChild(trimmer.el);
         const part = document.createElement('div');
         part.className = 'part';
-        part.innerHTML = '<button type="button" class="btn ghost">▶ Play</button><span class="muted small"></span>';
-        partLabel = part.querySelector('span');
-        partLabel.textContent = c.duration > config.maxClipSeconds ? `We'll use the first ${config.maxClipSeconds} seconds` : '';
+        part.innerHTML = '<button type="button" class="btn ghost">▶ Play</button>';
         const pb = part.querySelector('button');
         pb.addEventListener('click', () => {
           if (clipPreview && clipPreview.btn === pb) return stopClipPreview();
           stopClipPreview(); stopAudition();
-          const audio = new Audio(c.url);
-          clipPreview = { audio, btn: pb };
+          // A decoded recording plays as just the kept part, so it stops exactly where the cut is.
+          const url = c.pcm ? URL.createObjectURL(wavBlob(c.pcm, c.rate, c.from, c.to)) : c.url;
+          const offset = c.pcm ? c.from : 0;
+          const audio = new Audio(url);
+          let raf = 0;
+          const tick = () => {
+            const t = offset + audio.currentTime;
+            if (!c.pcm && t >= c.to) return stopClipPreview();
+            if (trimmer && !audio.paused && t >= c.from) trimmer.playhead(t);
+            raf = requestAnimationFrame(tick);
+          };
+          clipPreview = { audio, btn: pb, done: () => { cancelAnimationFrame(raf); if (trimmer) trimmer.playhead(null); if (c.pcm) URL.revokeObjectURL(url); } };
           pb.textContent = '■ Stop';
-          audio.addEventListener('loadedmetadata', () => { audio.currentTime = c.from; audio.play().catch((err) => report('clip-play', err && err.message, c)); }, { once: true });
-          audio.addEventListener('error', () => report('clip-load', audio.error && audio.error.code, c));
-          audio.addEventListener('timeupdate', () => { if (audio.currentTime >= c.to) stopClipPreview(); });
-          audio.addEventListener('ended', stopClipPreview);
+          const start = () => audio.play().catch((err) => { if (clipPreview && clipPreview.audio === audio) report('clip-play', err && err.message, c); });
+          if (c.pcm) start();
+          else audio.addEventListener('loadedmetadata', () => { audio.currentTime = c.from; start(); }, { once: true });
+          audio.addEventListener('error', () => { if (clipPreview && clipPreview.audio === audio) report('clip-load', audio.error && audio.error.code, c); });
+          audio.addEventListener('ended', () => { if (clipPreview && clipPreview.audio === audio) stopClipPreview(); });
+          raf = requestAnimationFrame(tick);
         });
         li.appendChild(part);
         if (c.note) li.insertAdjacentHTML('beforeend', `<span class="meta">${c.note}</span>`);
@@ -461,7 +564,6 @@
       if (pcm.length < rate * 0.5 || peak < 0.0002) { report('decoded-silent', `peak ${peak.toFixed(6)} len ${(pcm.length / rate).toFixed(1)}`, c); throw new Error('silent decode'); }
       c.pcm = pcm; c.rate = rate;
       c.duration = pcm.length / rate;
-      c.url = URL.createObjectURL(wavBlob(pcm, rate, 0, Math.min(c.duration, 600)));
     } catch {
       // Fall back to uploading the original file; the server pulls out the sound.
       if (c.file.size > 250 * 1024 * 1024) {
@@ -470,13 +572,16 @@
         return renderClips();
       }
       if (!c.url) c.url = URL.createObjectURL(c.file);
-      c.duration = c.duration || (await mediaDuration(c.url)) || 30;
-      
+      c.duration = c.duration || (await mediaDuration(c.url));
+      if (!c.duration) { c.duration = 30; c.guessed = true; } // can't be read here, so there is nothing to trim against
     }
     c.from = 0;
     c.to = Math.min(c.duration, config.maxClipSeconds);
     c.status = 'ready';
     renderClips();
+    // the trimmer lands below the fold on phones, so bring it into view
+    const card = $('#clipList').children[state.clips.indexOf(c)];
+    if (card && flowStep === 1 && !$('#create').hidden) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   function addFiles(files) {
@@ -1170,7 +1275,7 @@
   $('#deleteDownload').addEventListener('click', async () => {
     if (!delTarget) return;
     const url = `/media/${encodeURIComponent(delTarget.id)}.mp3?v=${delTarget.look || 0}`;
-    const name = `${(delTarget.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
+    const name = `${(delTarget.title || 'little-humbubs').replace(/[^\w -]+/g, '').trim() || 'little-humbubs'}.mp3`;
     const btn = $('#deleteDownload');
     btn.disabled = true;
     try {
@@ -1354,7 +1459,7 @@
     $('#videoStatus').textContent = '';
     if (video.id === url) return;
     video.id = url; video.file = null; // the address changes with the photo
-    const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp4`;
+    const name = `${(d.title || 'little-humbubs').replace(/[^\w -]+/g, '').trim() || 'little-humbubs'}.mp4`;
     video.loading = fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.blob(); })
       .then((b) => { if (video.id === url) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
       .catch(() => null);
@@ -1414,7 +1519,7 @@
     $('#downloadLink').href = d.downloadUrl;
     if (audioFile.id === url) return;
     audioFile.id = url; audioFile.file = null;
-    const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
+    const name = `${(d.title || 'little-humbubs').replace(/[^\w -]+/g, '').trim() || 'little-humbubs'}.mp3`;
     fetch(url).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === url) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
   }
   const isPhone = () => matchMedia('(pointer: coarse)').matches;
@@ -1641,7 +1746,7 @@
   async function openSurvey(afterShare) {
     $('#surveyTitle').textContent = afterShare ? 'Got a minute?' : 'Quick feedback';
     $('#surveyIntro').textContent = afterShare
-      ? 'Thanks for trying Little HumBub! A few taps tell us what to build next. Skip anything you like.'
+      ? 'Thanks for trying Little HumBub’s! A few taps tell us what to build next. Skip anything you like.'
       : 'Tap whatever fits. Skip anything you like.';
     $('#surveyForm').hidden = false;
     $('#surveyThanks').hidden = true;

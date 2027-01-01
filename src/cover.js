@@ -1,4 +1,4 @@
-// Writes "I made this '<name>' soundscape with Little HumBub" onto the Little HumBub cover (public/cover-*.jpg,
+// Writes "I made this '<name>' soundscape with Little HumBub’s" onto the Little HumBub’s cover (public/cover-*.jpg,
 // made by scripts/make-covers.js). ffmpeg-static has no drawtext, but it has
 // libass, so the name is laid out as a one-line subtitle in our own font.
 const fs = require('fs');
@@ -27,7 +27,7 @@ function makeCover(kind, title, out, art) {
   const base = kind === 'art' ? path.join('music-art', `${art}-tall.jpg`) : L.base;
   const ink = kind !== 'art' ? '1F3137' : DARK_ART.includes(art) ? 'DBEBF4' : '2B2D85'; // blue, green, red
   const name = assText(title);
-  const line = name ? `I made this \u2018${name}\u2019 soundscape with Little HumBub` : 'I made this soundscape with Little HumBub';
+  const line = name ? `I made this \u2018${name}\u2019 soundscape with Little HumBub’s` : 'I made this soundscape with Little HumBub’s';
   // shorter lines bigger; long names wrap onto more lines
   const size = Math.round(L.w * (line.length <= 50 ? 0.095 : line.length <= 70 ? 0.08 : 0.066));
   const ass = `[Script Info]

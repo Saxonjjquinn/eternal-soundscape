@@ -1,8 +1,8 @@
-# Little HumBub (prototype)
+# Little HumBub’s (prototype)
 
 Parents upload candid recordings of their kids. The app blends them with a soft ambient bed into a soundscape that family can **download as an MP3** or **play from a shareable link** on a tablet, phone or smart display.
 
-*The app name is written "Little HumBub" (that exact spelling). The Render service and web address still use the old name, `little-echoes`.*
+*The app name is written "Little HumBub’s" (that exact spelling). The Render service and web address still use the old name, `little-echoes`.*
 
 ## The flow
 
@@ -44,7 +44,7 @@ Anyone can make and preview a soundscape. Downloading or sharing asks for an ema
 
 ## How the mix works (`src/mixer.js`)
 
-1. Each clip is cut to the chosen part (max 60 s), silence is trimmed from both ends, rumble and hiss are reduced and loudness is evened out.
+1. Each clip is cut to the part chosen with the trimmer in step 1 (max 60 s), silence is trimmed from both ends, rumble and hiss are reduced and loudness is evened out.
 2. Voices are laid out with natural, uneven gaps (mostly 10 to 20 s, sometimes a longer rest). Every recording plays once before any repeats, never the same one twice in a row, each placed slightly left or right at a slightly different level. Gaps shrink automatically so every recording fits if it can.
 3. Up to three ambient layers loop to the chosen length. The first fades in at the start and the others drift in one after another, each slowly "breathing" in volume. Together they dip gently while a child is speaking.
 4. Optional moments (chimes, music box, singing bowl) go in some of the quiet stretches.
