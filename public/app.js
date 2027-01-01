@@ -371,6 +371,7 @@
       li.querySelector('.remove').addEventListener('click', () => {
         stopClipPreview();
         if (c.url) URL.revokeObjectURL(c.url);
+        dropCleaned(c);
         state.clips.splice(i, 1);
         renderClips();
       });
@@ -384,19 +385,29 @@
         let partLabel;
         const part = document.createElement('div');
         part.className = 'part';
-        part.innerHTML = '<button type="button" class="btn ghost">▶ Play</button><span class="muted small"></span>';
+        part.innerHTML = '<button type="button" class="btn ghost">▶ Play</button><button type="button" class="btn ghost clean"></button><span class="muted small"></span>';
         partLabel = part.querySelector('span');
         partLabel.textContent = c.duration > config.maxClipSeconds ? `We'll use the first ${config.maxClipSeconds} seconds` : '';
+        const cb = part.querySelector('.clean');
+        cb.hidden = !c.pcm; // recordings only the server can read aren't cleaned
+        cb.disabled = !!c.cleaning;
+        cb.textContent = c.cleaning ? 'Cleaning up…' : c.clean ? '✓ Noise reduced' : 'Reduce noise';
+        cb.setAttribute('aria-pressed', String(!!c.clean));
+        cb.addEventListener('click', () => toggleClean(c));
         const pb = part.querySelector('button');
         pb.addEventListener('click', () => {
           if (clipPreview && clipPreview.btn === pb) return stopClipPreview();
           stopClipPreview(); stopAudition();
-          const audio = new Audio(c.url);
+          // the cleaned copy only holds the part we use, so it starts at that part's start
+          const copy = cleanCopy(c);
+          const from = copy ? c.from - copy.from : c.from;
+          const to = copy ? c.to - copy.from : c.to;
+          const audio = new Audio(copy ? copy.url : c.url);
           clipPreview = { audio, btn: pb };
           pb.textContent = '■ Stop';
-          audio.addEventListener('loadedmetadata', () => { audio.currentTime = c.from; audio.play().catch((err) => report('clip-play', err && err.message, c)); }, { once: true });
+          audio.addEventListener('loadedmetadata', () => { audio.currentTime = from; audio.play().catch((err) => report('clip-play', err && err.message, c)); }, { once: true });
           audio.addEventListener('error', () => report('clip-load', audio.error && audio.error.code, c));
-          audio.addEventListener('timeupdate', () => { if (audio.currentTime >= c.to) stopClipPreview(); });
+          audio.addEventListener('timeupdate', () => { if (audio.currentTime >= to) stopClipPreview(); });
           audio.addEventListener('ended', stopClipPreview);
         });
         li.appendChild(part);
@@ -406,6 +417,50 @@
     });
     renderLengths();
     renderMixer();
+  }
+
+  // ---------- reducing background noise ----------
+  // Done on this device (clean.js), for the part of the recording we use. The
+  // original is kept, so it can be switched off again or compared by ear.
+  const cleanFits = (c) => !!c.cleaned && c.from >= c.cleaned.from && c.to <= c.cleaned.to;
+  const cleanCopy = (c) => (c.clean && cleanFits(c) ? c.cleaned : null);
+  function dropCleaned(c) {
+    if (c.cleaned) URL.revokeObjectURL(c.cleaned.url);
+    c.cleaned = null;
+  }
+  async function makeClean(c) {
+    if (cleanFits(c)) return;
+    const { from, to } = c;
+    const { cleanVoice } = await import('/clean.js');
+    const { pcm, lostDb } = await cleanVoice(c.pcm.slice(Math.floor(from * c.rate), Math.ceil(to * c.rate)), c.rate);
+    if (lostDb > 12) throw Object.assign(new Error('too much lost'), { lost: true });
+    dropCleaned(c);
+    c.cleaned = { from, to, pcm, url: URL.createObjectURL(wavBlob(pcm, c.rate)) };
+  }
+  async function toggleClean(c) {
+    if (c.cleaning) return;
+    stopClipPreview();
+    c.note = '';
+    if (c.clean) { c.clean = false; return renderClips(); }
+    c.cleaning = true;
+    renderClips();
+    try {
+      await makeClean(c);
+      c.clean = true;
+      c.note = 'Have a listen. To go back to the original, tap “Noise reduced”.';
+    } catch (err) {
+      if (!err.lost) report('clean', err && err.message, c);
+      c.note = err.lost ? 'That took away too much of the voice, so we kept the original.' : 'We couldn\'t reduce the noise in this one, so we kept the original.';
+    }
+    c.cleaning = false;
+    renderClips();
+  }
+  // If the chosen part of a recording moved since it was cleaned, clean the new part.
+  async function refreshClean() {
+    for (const c of state.clips) {
+      if (!c.clean || cleanFits(c)) continue;
+      try { await makeClean(c); } catch { c.clean = false; c.note = 'We couldn\'t reduce the noise in this part, so we used the original.'; renderClips(); }
+    }
   }
 
   // Decode in the browser where we can: it lets us play the recording in the
@@ -583,7 +638,7 @@
     }
     while (layerCount() > tier().maxLayers) state.ambience.pop();
     if (state.minutes > tier().maxMinutes) state.minutes = tier().maxMinutes;
-    while (state.clips.length > tier().maxClips) { const c = state.clips.pop(); if (c.url) URL.revokeObjectURL(c.url); }
+    while (state.clips.length > tier().maxClips) { const c = state.clips.pop(); if (c.url) URL.revokeObjectURL(c.url); dropCleaned(c); }
     renderAll();
   }
 
@@ -905,7 +960,7 @@
   // What the soundscape is made from (not the title), so we know if a preview is still current.
   function fingerprint() {
     return JSON.stringify([state.ambience, state.music, state.bgLevel, state.musicLevel, state.voiceLevel, state.vol, state.moments, state.minutes, state.photo && state.photo.size,
-      state.clips.map((c) => [c.name, c.from, c.to, c.file.size])]);
+      state.clips.map((c) => [c.name, c.from, c.to, c.file.size, !!c.clean])]);
   }
   let preview = null; // { id, fp, data }
 
@@ -913,6 +968,7 @@
   function checkReady(forPreview) {
     if (!state.clips.length) return ['Add at least one recording first.', 1];
     if (state.clips.some((c) => c.status !== 'ready')) return ['Hang on, still reading a recording…', 0];
+    if (state.clips.some((c) => c.cleaning)) return ['Hang on, still reducing the noise…', 0];
     if (!state.music) return ['Pick a piece of music to carry on.', 2];
     if (!forPreview && !$('#consent').checked) return ['Please tick the permission box.', 4];
     return '';
@@ -946,7 +1002,9 @@
     state.clips.forEach((c) => {
       if (c.pcm) {
         // already decoded: send just the chosen part as a small WAV
-        fd.append('clips', new File([wavBlob(c.pcm, c.rate, c.from, c.to)], `${c.name}.wav`, { type: 'audio/wav' }));
+        const copy = cleanCopy(c);
+        const wav = copy ? wavBlob(copy.pcm, c.rate, c.from - copy.from, c.to - copy.from) : wavBlob(c.pcm, c.rate, c.from, c.to);
+        fd.append('clips', new File([wav], `${c.name}.wav`, { type: 'audio/wav' }));
         info.push({ name: c.name });
       } else {
         fd.append('clips', c.file, c.file.name);
@@ -984,6 +1042,7 @@
     // then it's allowed to play the preview when it arrives.
     primeAudio($('#previewAudio'));
     try {
+      await refreshClean();
       const data = await send('/api/soundscapes', { method: 'POST', body: buildForm(true) }, 'Making your preview…');
       preview = { id: data.id, fp, data };
       $('#previewBox').hidden = false;
@@ -1021,6 +1080,7 @@
         data = await send(`/api/soundscapes/${preview.id}/keep`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: $('#title').value.trim() }) }, 'Saving your soundscape…');
         data.editKey = editKey;
       } else {
+        await refreshClean();
         data = await send('/api/soundscapes', { method: 'POST', body: buildForm(false) }, 'Weaving your soundscape…');
       }
       preview = null;
@@ -1334,6 +1394,7 @@
     if (flowStep === 1) {
       if (!state.clips.length) return showError('Add at least one recording to carry on.');
       if (state.clips.some((c) => c.status !== 'ready')) return showError('Hang on, still reading a recording…');
+      if (state.clips.some((c) => c.cleaning)) return showError('Hang on, still reducing the noise…');
     }
     if (flowStep === 2 && !state.music) return showError('Pick a piece of music to carry on.');
     stopAudition(); stopClipPreview();
@@ -1439,7 +1500,7 @@
 
   $('#againBtn').addEventListener('click', () => {
     $('#resultAudio').pause();
-    state.clips.forEach((c) => c.url && URL.revokeObjectURL(c.url));
+    state.clips.forEach((c) => { if (c.url) URL.revokeObjectURL(c.url); dropCleaned(c); });
     state.clips = [];
     $('#title').value = '';
     freeLook(state.photo);
