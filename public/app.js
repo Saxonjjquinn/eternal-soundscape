@@ -1275,7 +1275,7 @@
   $('#deleteDownload').addEventListener('click', async () => {
     if (!delTarget) return;
     const url = `/media/${encodeURIComponent(delTarget.id)}.mp3?v=${delTarget.look || 0}`;
-    const name = `${(delTarget.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
+    const name = `${(delTarget.title || 'little-humbubs').replace(/[^\w -]+/g, '').trim() || 'little-humbubs'}.mp3`;
     const btn = $('#deleteDownload');
     btn.disabled = true;
     try {
@@ -1457,7 +1457,7 @@
     $('#videoStatus').textContent = '';
     if (video.id === url) return;
     video.id = url; video.file = null; // the address changes with the photo
-    const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp4`;
+    const name = `${(d.title || 'little-humbubs').replace(/[^\w -]+/g, '').trim() || 'little-humbubs'}.mp4`;
     video.loading = fetch(url).then((r) => { if (!r.ok) throw new Error(); return r.blob(); })
       .then((b) => { if (video.id === url) video.file = new File([b], name, { type: 'video/mp4' }); return video.file; })
       .catch(() => null);
@@ -1517,7 +1517,7 @@
     $('#downloadLink').href = d.downloadUrl;
     if (audioFile.id === url) return;
     audioFile.id = url; audioFile.file = null;
-    const name = `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`;
+    const name = `${(d.title || 'little-humbubs').replace(/[^\w -]+/g, '').trim() || 'little-humbubs'}.mp3`;
     fetch(url).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b && audioFile.id === url) audioFile.file = new File([b], name, { type: 'audio/mpeg' }); }).catch(() => {});
   }
   const isPhone = () => matchMedia('(pointer: coarse)').matches;
@@ -1562,7 +1562,7 @@
   async function openSurvey(afterShare) {
     $('#surveyTitle').textContent = afterShare ? 'Got a minute?' : 'Quick feedback';
     $('#surveyIntro').textContent = afterShare
-      ? 'Thanks for trying Little HumBub! A few taps tell us what to build next. Skip anything you like.'
+      ? 'Thanks for trying Little HumBub’s! A few taps tell us what to build next. Skip anything you like.'
       : 'Tap whatever fits. Skip anything you like.';
     $('#surveyForm').hidden = false;
     $('#surveyThanks').hidden = true;
