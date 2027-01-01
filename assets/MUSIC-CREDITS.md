@@ -1,6 +1,6 @@
 # Where the music comes from
 
-The pieces were written for Little HumBub (`scripts/make-recorded-music.js`). They are played on these recordings of real instruments. Checked December 2026.
+The pieces were written for Little HumBub’s (`scripts/make-recorded-music.js`). They are played on these recordings of real instruments. Checked December 2026.
 
 | Instrument | Recordings | Licence |
 |---|---|---|

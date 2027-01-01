@@ -1,4 +1,4 @@
-// Little HumBub flat colour palette: one solid colour per sound.
+// Little HumBub’s flat colour palette: one solid colour per sound.
 // Shared by the app (app.js) and the listen page (player.html).
 (function () {
   // Saxon's palette, from their stacked-shapes picture. Red is left out here: it is

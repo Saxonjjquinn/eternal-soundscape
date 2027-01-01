@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{{TITLE}} · Little HumBub</title>
-  <meta name="description" content="A {{THEME_NAME}} soundscape made with Little HumBub. Press play and let it fill the room.">
+  <title>{{TITLE}} · Little HumBub’s</title>
+  <meta name="description" content="A {{THEME_NAME}} soundscape made with Little HumBub’s. Press play and let it fill the room.">
   <meta property="og:title" content="{{TITLE}}">
-  <meta property="og:description" content="A {{THEME_NAME}} soundscape made with Little HumBub. Tap to listen.">
+  <meta property="og:description" content="A {{THEME_NAME}} soundscape made with Little HumBub’s. Tap to listen.">
   {{OG_IMAGE}}
   <meta name="theme-color" content="#F4EBDB">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -116,7 +116,7 @@
     <button class="ctl" id="share" type="button">↗ Share</button>
   </div>
 
-  <footer>Made with <a href="/">Little HumBub</a></footer>
+  <footer>Made with <a href="/">Little HumBub’s</a></footer>
 
   <audio id="audio" preload="auto"></audio>
   <script src="/palette.js"></script>
@@ -145,7 +145,7 @@
       let loopOn = true;
 
       document.getElementById('download').href = d.downloadUrl;
-      // Close (×). When they came here from Little HumBub it goes back to the
+      // Close (×). When they came here from Little HumBub’s it goes back to the
       // share/save screen for this soundscape (the app keeps it in its address as
       // ?made=<id>), or to whichever other page of ours they came from.
       const closeBtn = document.getElementById('close');
@@ -221,7 +221,7 @@
         wa.ctx = new AC();
         wa.ready = (async () => {
           const data = await fetch(d.audioUrl).then((r) => r.arrayBuffer());
-          fileForShare = new File([data.slice(0)], `${(d.title || 'little-humbub').replace(/[^\w -]+/g, '').trim() || 'little-humbub'}.mp3`, { type: 'audio/mpeg' });
+          fileForShare = new File([data.slice(0)], `${(d.title || 'little-humbubs').replace(/[^\w -]+/g, '').trim() || 'little-humbubs'}.mp3`, { type: 'audio/mpeg' });
           const decoded = await new Promise((res, rej) => { const p = wa.ctx.decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); });
           wa.buf = trimPadding(decoded);
           wa.gain = wa.ctx.createGain();
@@ -339,7 +339,7 @@
       document.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); toggle(); } });
 
       if ('mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: d.title, artist: 'Little HumBub', album: d.themeName });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: d.title, artist: 'Little HumBub’s', album: d.themeName });
         navigator.mediaSession.setActionHandler('play', () => { if (!wa.playing) toggle(); });
         navigator.mediaSession.setActionHandler('pause', () => { if (wa.playing || !audio.paused) toggle(); });
       }
