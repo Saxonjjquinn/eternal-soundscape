@@ -29,6 +29,11 @@
     h1 { font-family: "Archivo", "Arial Black", Arial, sans-serif; font-stretch: 125%; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-size: clamp(2rem, 9vw, 3.2rem); margin: 0 0 22px; overflow-wrap: anywhere; }
     .now { border-radius: 30px; background: var(--now, #293E93) center / cover no-repeat; color: var(--on, #fff); min-height: min(78vw, 380px); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; isolation: isolate; }
     .now.pic::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(20, 16, 28, .42); }
+    /* the drawings stay bright, so words and buttons over them sit on light shapes */
+    .now.art h2 { align-self: flex-start; background: var(--bg); border-radius: 18px; padding: 6px 14px 8px; }
+    .now.art .seek { background: var(--bg); border-radius: 999px; padding: 4px 14px; }
+    .now.art .keys button { background: var(--bg); }
+    .now.art .keys .play { background: #fff; }
     .now h2 { margin: 0; font-size: 1.5rem; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
     .keys { display: flex; align-items: center; justify-content: center; gap: 22px; }
     .keys button { border: 0; border-radius: 50%; display: grid; place-items: center; width: 60px; height: 60px; background: rgba(255, 255, 255, .3); color: inherit; }
@@ -94,7 +99,9 @@
       const audioUrl = (t) => `${base}/audio/${encodeURIComponent(t.key)}.mp3`;
       const photoUrl = (t) => `${base}/photo/${encodeURIComponent(t.key)}.jpg`;
       const colour = (t) => window.LE_PALETTE.flatColor(t.sound);
-      const textOn = window.LE_PALETTE.textOn || (() => '#fff');
+      const textOn = window.LE_PALETTE.textOn;
+      // their photo, or the picture drawn for the music they chose
+      const picture = (t) => (t.photo ? photoUrl(t) : t.art ? `/music-art/${encodeURIComponent(t.art)}-square.svg` : '');
       const fmt = (s) => { const n = Math.round(s || 0); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
       const PLAY = '<path d="M7 4.5v15l13-7.5z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
 
@@ -109,7 +116,7 @@
         b.type = 'button'; b.className = 'track';
         const pic = document.createElement('span');
         pic.className = 'thumb'; pic.style.backgroundColor = colour(t); pic.style.color = textOn(colour(t));
-        if (t.photo) pic.style.backgroundImage = `url("${photoUrl(t)}")`; else pic.textContent = i + 1;
+        if (picture(t)) pic.style.backgroundImage = `url("${picture(t)}")`; else pic.textContent = i + 1;
         const name = document.createElement('span'); name.className = 'name'; name.textContent = t.title;
         const len = document.createElement('span'); len.className = 'len'; len.textContent = fmt(t.seconds);
         b.append(pic, name, len);
@@ -127,12 +134,13 @@
         counted = null;
         $('title').textContent = t.title;
         $('now').style.setProperty('--now', colour(t));
-        $('now').style.setProperty('--on', t.photo ? '#fff' : textOn(colour(t)));
-        $('now').style.backgroundImage = t.photo ? `url("${photoUrl(t)}")` : '';
+        $('now').style.setProperty('--on', t.photo ? '#fff' : t.art ? 'var(--ink)' : textOn(colour(t)));
+        $('now').style.backgroundImage = picture(t) ? `url("${picture(t)}")` : '';
+        $('now').classList.toggle('art', !t.photo && !!t.art);
         $('now').classList.toggle('pic', t.photo);
         rows.forEach((r, n) => r.setAttribute('aria-current', String(n === i)));
         showTime();
-        if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: d.app, album: d.name, artwork: t.photo ? [{ src: photoUrl(t), type: 'image/jpeg' }] : [] });
+        if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: d.app, album: d.name, artwork: picture(t) ? [{ src: new URL(t.photo ? picture(t) : picture(t).replace('.svg', '.jpg'), location.href).href, type: 'image/jpeg' }] : [] });
       }
       function start() {
         const p = audio.play();

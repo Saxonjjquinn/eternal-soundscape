@@ -1,5 +1,5 @@
 {
-  "name": "little-humbub",
+  "name": "little-humbubs",
   "version": "0.1.0",
   "description": "Turn candid recordings of kids into gentle ambient soundscapes to share with family.",
   "main": "src/server.js",

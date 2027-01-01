@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Little HumBub · Little voices, softly filling the room</title>
+  <title>Little HumBub’s · Softly filling the room</title>
   <meta name="description" content="Weave candid recordings of your kids into soft lo-fi music, ambient sounds and gentle white noise. Download it, or share a link that plays on any tablet or speaker.">
-  <meta name="theme-color" content="#DED9BF">
+  <meta name="theme-color" content="#F4EBDB">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Little HumBub">
-  <meta property="og:title" content="Little HumBub · Little voices, softly filling the room">
+  <meta property="og:site_name" content="Little HumBub’s">
+  <meta property="og:title" content="Little HumBub’s · Softly filling the room">
   <meta property="og:description" content="Weave candid recordings of your kids into soft music and gentle sound, to play at home or send to family.">
   <meta property="og:url" content="https://little-echoes.onrender.com/">
   <meta property="og:image" content="https://little-echoes.onrender.com/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Little voices, softly filling the room. Two drawn kids with hearts.">
+  <meta property="og:image:alt" content="Little HumBub’s, softly filling the room. Two drawn kids with hearts.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://little-echoes.onrender.com/og.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,8 +23,9 @@
   <link rel="stylesheet" href="/app.css">
 </head>
 <body class="at-home">
+  <div class="page" id="page">
   <header class="top">
-    <a class="brand" href="/" aria-label="Little HumBub"><img src="/echo.svg" alt=""><b class="word">Little <span>HumBub</span></b></a>
+    <a class="brand" href="/" aria-label="Little HumBub’s"><img src="/echo.svg" alt=""><b class="word">Little <span>HumBub’s</span></b></a>
     <div class="top-right">
       <button class="chip-btn" id="feedbackTop" type="button"><span class="ft-long">Tell me what you think</span><span class="ft-short">Survey</span></button>
       <button class="chip-btn" id="loginTop" type="button">Log in</button>
@@ -38,9 +39,8 @@
     <!-- One screen: headline, intro and the button to step 1. Saved soundscapes, if any, sit underneath -->
     <section class="home" id="home">
       <div class="opener">
-        <img class="mascot" src="/echo.svg" alt="">
-        <h1>Little <span>HumBub’s</span> softly filling the room</h1>
-        <p class="lede">Create simple ambient soundscapes of your little ones, woven into soft music and gentle sounds to play at home or send to family.</p>
+        <h1>Little <span>HumBub’s</span>, softly filling the&nbsp;room.</h1>
+        <p class="lede">Create simple soundscapes from recordings of your little ones, mixed into soft music and gentle sounds to play at home or to send to family.</p>
         <button class="start" id="startBtn" type="button"><i aria-hidden="true">→</i><b>Let’s create</b></button>
       </div>
       <div class="mine" id="mine" hidden>
@@ -74,7 +74,8 @@
           <h2 class="title plain">Add your <b id="clipWord">recordings</b></h2>
         </label>
         <div class="drop-notes">
-          <p class="muted" id="clipHint"></p>
+          <p class="muted">Upload an audio file, record in app, or upload a video and we’ll use its audio.</p>
+          <p class="muted"><em>eg: Kids’ candid giggling, playing, talking, singing happy birthday, singing lullabies, personal messages to loved ones.</em></p>
         </div>
         <p class="small" id="clipUpsell"></p>
         <div class="or-record">
@@ -90,23 +91,23 @@
 
       <section class="step" data-step="2" hidden>
         <p class="label">Step 2 of 4</p>
-        <h2 class="title" id="soundTitle">Add <span id="soundCount">one sound</span></h2>
-        <p class="muted" id="bgHint"></p>
-        <div class="tiles" id="bgList" role="group" aria-label="Background sounds"></div>
-        <div class="subq" hidden>
-          <div class="label-row"><span class="vol-label">Volume</span></div>
-          <div class="levels" id="bgLevel" role="radiogroup" aria-label="Background sound volume"></div>
-        </div>
-      </section>
-
-      <section class="step" data-step="3" hidden>
-        <p class="label">Step 3 of 4</p>
         <h2 class="title">Pick your <span>music</span></h2>
         <p class="muted" id="musicHint"></p>
         <div class="tiles" id="musicList" role="group" aria-label="Music"></div>
         <div class="subq" hidden>
           <div class="label-row"><span class="vol-label">Volume</span></div>
           <div class="levels" id="musicLevel" role="radiogroup" aria-label="Music volume"></div>
+        </div>
+      </section>
+
+      <section class="step" data-step="3" hidden>
+        <p class="label">Step 3 of 4</p>
+        <h2 class="title" id="soundTitle">Add <span id="soundCount">one sound</span></h2>
+        <p class="muted" id="bgHint"></p>
+        <div class="tiles" id="bgList" role="group" aria-label="Background sounds"></div>
+        <div class="subq" hidden>
+          <div class="label-row"><span class="vol-label">Volume</span></div>
+          <div class="levels" id="bgLevel" role="radiogroup" aria-label="Background sound volume"></div>
         </div>
       </section>
 
@@ -121,15 +122,6 @@
         <div class="subq">
           <span class="label">Name</span>
           <input class="text" id="title" maxlength="80" placeholder="e.g. Mia's rainy afternoon">
-        </div>
-        <div class="subq">
-          <div class="photo-row">
-            <label class="btn" id="photoPick"><input type="file" id="photoInput" accept="image/*,video/*" hidden><span id="photoLabel">＋ Add a photo or video</span></label>
-            <img id="photoThumb" alt="Your photo" hidden>
-            <video id="videoThumb" muted playsinline loop autoplay hidden></video>
-            <button type="button" class="remove" id="photoRemove" hidden>Remove</button>
-          </div>
-          <p class="muted small">Upload an image or video to show behind your recording when you download or share it. A video plays behind the audio when you tap play (we use up to the first 20 seconds, without its sound).</p>
         </div>
         <div class="subq" id="saveTo" hidden>
           <span class="label">Save to folder</span>
@@ -148,13 +140,6 @@
       <div class="preview-box" id="previewBox" hidden>
         <audio id="previewAudio" controls loop preload="auto"></audio>
         <p class="muted small" id="previewNote"></p>
-      </div>
-
-      <div class="flow-bar">
-        <button class="icon-btn lg" id="backBtn" type="button" aria-label="Back">←</button>
-        <button class="icon-btn lg" id="previewBtn" type="button" aria-label="Preview the soundscape" title="Preview">▶</button>
-        <button class="btn primary big arrow" id="nextBtn" type="button"><span id="nextLabel">Next</span> <i aria-hidden="true">→</i></button>
-        <button class="btn primary big arrow" id="submitBtn" type="submit" hidden>Create <i aria-hidden="true">→</i></button>
       </div>
     </form>
 
@@ -175,6 +160,14 @@
       <audio id="resultAudio" loop preload="metadata" hidden></audio>
       <div class="timeline" id="timeline" aria-label="Timeline of your soundscape" hidden></div>
 
+      <!-- photo or video: goes on the card, the page family open, the video and the MP3 cover -->
+      <input type="file" id="photoInput" accept="image/*,video/*" hidden>
+      <div class="look-row">
+        <button type="button" class="btn" id="photoPick"><span id="photoLabel">＋ Add a photo or video</span></button>
+        <button type="button" class="btn" id="lookBtn">Preview</button>
+      </div>
+      <p class="error" id="lookError" role="alert"></p>
+
       <button class="btn primary big arrow wide" type="button" id="shareBtn"><span id="shareLabel">Share with loved ones or upload</span> <i aria-hidden="true">↗</i></button>
       <div class="three">
         <a class="btn" id="downloadLink" href="#" hidden>Download</a>
@@ -194,8 +187,8 @@
         <p class="muted small" id="videoStatus" role="status"></p>
         <details class="howto" id="videoHowto">
           <summary>How to put your own videos over it</summary>
-          <p><strong>Instagram Reels:</strong> tap Instagram Reels above (or save the video), then in Instagram choose Reel. To play the soundscape under your own clips, start a new Reel, add your clips, tap Audio, then Import, and pick the Little HumBub video.</p>
-          <p><strong>TikTok:</strong> tap TikTok above (or save the video) and pick TikTok. TikTok can't take sound from a saved video, so the easiest way is to post the Little HumBub video set to "Only me", then tap its sound and choose "Use this sound" to film or add your clips over it.</p>
+          <p><strong>Instagram Reels:</strong> tap Instagram Reels above (or save the video), then in Instagram choose Reel. To play the soundscape under your own clips, start a new Reel, add your clips, tap Audio, then Import, and pick the Little HumBub’s video.</p>
+          <p><strong>TikTok:</strong> tap TikTok above (or save the video) and pick TikTok. TikTok can't take sound from a saved video, so the easiest way is to post the Little HumBub’s video set to "Only me", then tap its sound and choose "Use this sound" to film or add your clips over it.</p>
         </details>
       </div>
 
@@ -211,8 +204,9 @@
       <p class="muted small center">Anyone with the link can listen. Open it on the grandparents' tablet or a smart display and press play. It loops by default.</p>
     </section>
   </main>
+  </div>
 
-  <footer class="foot muted small">Prototype. Ambient sounds are generated by Little HumBub. Uploaded recordings are deleted once your mix is made.<br><a href="/privacy">Privacy</a></footer>
+  <footer class="foot muted small">Prototype. Ambient sounds are generated by Little HumBub’s. Uploaded recordings are deleted once your mix is made.<br><a href="/privacy">Privacy</a></footer>
 
   <div class="overlay" id="working" hidden>
     <div class="working-card">
@@ -220,6 +214,14 @@
       <p id="workingText">Weaving your soundscape…</p>
       <p class="muted small">This usually takes under 30 seconds.</p>
     </div>
+  </div>
+
+  <!-- outside the scrolling part, so it cannot drift up the screen on iPhones -->
+  <div class="flow-bar">
+    <button class="icon-btn lg" id="backBtn" type="button" aria-label="Back">←</button>
+    <button class="icon-btn lg" id="previewBtn" type="button" aria-label="Preview the soundscape" title="Preview">▶</button>
+    <button class="btn primary big arrow" id="nextBtn" type="button"><span id="nextLabel">Next</span> <i aria-hidden="true">→</i></button>
+    <button class="btn primary big arrow" id="submitBtn" type="submit" form="create" hidden>Create <i aria-hidden="true">→</i></button>
   </div>
 
   <dialog id="cropDialog" class="crop-dialog">
@@ -230,9 +232,25 @@
       <div class="crop-zoom"><button type="button" class="icon-btn lg" id="cropZoomOut" aria-label="Zoom out">－</button><button type="button" class="icon-btn lg" id="cropZoomIn" aria-label="Zoom in">＋</button></div>
       <div class="two">
         <button class="btn quiet" value="cancel">Cancel</button>
-        <button class="btn primary" value="use">Use this</button>
+        <button class="btn primary" value="use">Preview it</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="lookDialog" class="look-dialog" aria-labelledby="lookTitle">
+    <div class="dlg-head"><h2 id="lookTitle">Preview</h2><button type="button" class="icon-btn" id="lookClose" aria-label="Close">×</button></div>
+    <div class="look-tabs" role="group" aria-label="What to preview">
+      <button type="button" class="chip-btn" id="lookTabLink">Link</button>
+      <button type="button" class="chip-btn" id="lookTabVideo">Video</button>
+    </div>
+    <div class="look-frame" id="lookFrame"></div>
+    <p class="muted small center" id="lookNote" role="status"></p>
+    <p class="error" id="lookDlgError" role="alert"></p>
+    <div class="two" id="lookActions">
+      <button type="button" class="btn" id="lookChange">Change</button>
+      <button type="button" class="btn primary" id="lookUse">Use this</button>
+      <button type="button" class="btn" id="lookRemove">Remove</button>
+    </div>
   </dialog>
 
   <dialog id="surveyDialog" class="survey-dialog">
@@ -248,7 +266,7 @@
     </form>
     <div id="surveyThanks" hidden>
       <h2>Thank you!</h2>
-      <p class="muted">This really helps us shape Little HumBub.</p>
+      <p class="muted">This really helps us shape Little HumBub’s.</p>
       <button type="button" class="btn primary wide" id="surveyDone">Close</button>
     </div>
   </dialog>
@@ -306,7 +324,7 @@
         <p class="muted" id="signinIntro">Making and listening is free. To download or share, pop in your email. No password: we'll send you a code.</p>
         <div id="googleBox" hidden><div id="googleBtn"></div><p class="or-line muted small"><span>or</span></p></div>
         <input class="text" type="email" id="siEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" aria-label="Your email">
-        <label class="check tight"><input type="checkbox" id="siMarketing"> Send me occasional news and offers from Little HumBub. You can stop any time.</label>
+        <label class="check tight"><input type="checkbox" id="siMarketing"> Send me occasional news and offers from Little HumBub’s. You can stop any time.</label>
         <p class="muted small">By continuing you agree to our <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>. Family you share with never need to sign up.</p>
         <p class="error" id="siError" role="alert"></p>
         <button class="btn primary wide" id="siSend">Continue</button>
@@ -342,13 +360,13 @@
 
   <dialog id="plusDialog">
     <form method="dialog">
-      <div class="dlg-head"><h2>Little HumBub <span class="grey">Plus</span></h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <div class="dlg-head"><h2>Little HumBub’s <span class="grey">Plus</span></h2><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
       <ul class="perks">
         <li>Every sound and every piece of music</li>
         <li>Layer as many sounds as you like, plus music</li>
         <li>Up to 8 voice clips per soundscape</li>
       </ul>
-      <p class="muted small">Testing Little HumBub? Enter the tester code to unlock Plus on this device.</p>
+      <p class="muted small">Testing Little HumBub’s? Enter the tester code to unlock Plus on this device.</p>
       <p class="ask-sax"><strong>No code? Ask Sax for the code.</strong></p>
       <input class="text" id="plusCodeInput" placeholder="e.g. ECHO-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Tester code">
       <p class="error" id="plusCodeError" role="alert"></p>
