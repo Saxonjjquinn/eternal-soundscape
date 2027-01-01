@@ -590,7 +590,7 @@ app.get('/admin/users.csv', (req, res) => {
   const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const onlyMk = 'marketing' in req.query;
   const rows = userRows().filter((r) => !onlyMk || r.marketing === 'yes');
-  res.attachment(onlyMk ? 'little-humbub-marketing-list.csv' : 'little-humbub-users.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
+  res.attachment(onlyMk ? 'little-humbubs-marketing-list.csv' : 'little-humbubs-users.csv').type('text/csv').send([cols.join(','), ...rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\n'));
 });
 app.get('/admin/users', (req, res) => {
   if (!feedbackKeyOk(req.query.key)) return res.status(403).send('Wrong or missing key.');
